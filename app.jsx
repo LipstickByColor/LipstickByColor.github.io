@@ -4819,8 +4819,8 @@ function App() {
       </>
       )}
 
-      {/* Tool pages ship a static write-up after #root (see build-pages.js); seat it above the footer */}
-      <div style={{ display: mode === PAGE_MODE ? 'block' : 'none' }}
+      {/* Home and the tool pages ship a static write-up after #root (see build-pages.js); seat it above the footer */}
+      <div style={{ display: mode === (PAGE_MODE || 'landing') ? 'block' : 'none' }}
         ref={el => { const copy = document.getElementById('page-copy'); if (el && copy && copy.parentNode !== el) el.appendChild(copy); }} />
 
       {/* Footer, the same as on the other pages (.site-foot), but the site name is plain text: a link

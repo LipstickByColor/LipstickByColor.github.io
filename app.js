@@ -8862,7 +8862,7 @@ function App() {
     ref: resultsRef
   }, resultsEl))), /*#__PURE__*/React.createElement("div", {
     style: {
-      display: mode === PAGE_MODE ? 'block' : 'none'
+      display: mode === (PAGE_MODE || 'landing') ? 'block' : 'none'
     },
     ref: el => {
       const copy = document.getElementById('page-copy');

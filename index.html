@@ -375,6 +375,35 @@
   }
 }
 </script>
+<!-- home-copy -->
+<style>
+  /* Write-up under the tool; app.js seats it above the footer once mounted */
+  .page-copy { position: relative; z-index: 1; border-top: 1px solid var(--border); padding: 44px 24px 52px; }
+  .page-copy-inner { max-width: 680px; margin: 0 auto; }
+  .page-copy h2 { font-family: 'Gloock', serif; font-weight: 400; font-size: 27px; line-height: 1.2; color: var(--espresso); margin-bottom: 14px; }
+  .page-copy h3 { font-family: 'Gloock', serif; font-weight: 400; font-size: 19px; line-height: 1.3; color: var(--espresso); margin: 28px 0 8px; }
+  .page-copy p { font-size: 15px; line-height: 1.7; color: var(--text-body); margin-bottom: 12px; }
+  .page-copy a { color: var(--blush-deep); text-decoration: underline; text-underline-offset: 3px; }
+  .page-copy-links { display: flex; flex-wrap: wrap; gap: 10px; }
+  .page-copy-links a { padding: 7px 14px; border: 1px solid var(--border); border-radius: 20px; background: #fff; color: var(--espresso); text-decoration: none; font-size: 13px; }
+  .page-copy-links a:hover { border-color: var(--blush); }
+  .page-copy-links a:has(.chart-chip-swatch) { display: inline-flex; align-items: center; gap: 8px; padding-left: 8px; }
+  .chart-chip-swatch { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(42,26,20,0.12); }
+  .page-copy .wheel-family { font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--espresso); margin: 22px 0 8px; }
+  .wheel-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; }
+  .page-copy .wheel-cards a { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; text-decoration: none; color: var(--espresso); }
+  .page-copy .wheel-cards a:hover { border-color: var(--blush); }
+  .wheel-card-swatch { height: 44px; }
+  .wheel-card-name { padding: 7px 9px 0; font-size: 13px; font-weight: 500; line-height: 1.25; color: var(--blush-deep); }
+  .wheel-card-count { padding: 2px 9px 0; font-size: 11px; color: var(--text-body); }
+  .wheel-card-hex { padding: 2px 9px 8px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--text-body); }
+  .page-copy .wheel-after { margin-top: 24px; }
+  @media (max-width: 540px) { .page-copy { padding: 32px 16px 40px; } .page-copy h2 { font-size: 26px; } }
+</style>
+<style>
+  .landing-main { flex: none; min-height: calc(100vh - 64px); min-height: calc(100lvh - 64px); }
+</style>
+<!-- /home-copy -->
 </head>
 <body>
 <div id="root">
@@ -394,5 +423,32 @@
     </nav>
   </main>
 </div>
+<!-- home-copy -->
+<section id="page-copy" class="page-copy">
+  <div class="page-copy-inner">
+    <h2>How the lipstick color finder works</h2>
+    <p>Choose a color and see the lipsticks closest to it, from over 24,000 lip products. Start from the color wheel, a lipstick you know, a photo, or a hex code.</p>
+    <h3>Four ways to find a lipstick color</h3>
+    <p><a href="/color-wheel/">Color wheel</a>: browse 46 shades. <a href="/dupe-finder/">Dupe finder</a>: search a lipstick by brand and shade. <a href="/photo-match/">Photo match</a>: tap a color in a photo. <a href="/lipstick-color-chart/">Color chart</a>: choose any color or enter a hex code.</p>
+    <h3>Where the colors come from</h3>
+    <p>Each color is measured from product photos, then compared with ΔE, a measure of how different two colors look. Lighting and your natural lip color can change how a shade looks in real life. Read more in <a href="/color-science/">Color science</a> and <a href="/about/">How it works</a>.</p>
+    <h3>Color guides and popular dupe pages</h3>
+    <p class="page-copy-links">
+      <a href="/guides/red-lipstick/">Red lipstick guide</a>
+      <a href="/guides/pink-lipstick/">Pink lipstick guide</a>
+      <a href="/dupe-finder/mac/ruby-woo/">MAC Ruby Woo dupes</a>
+      <a href="/dupe-finder/charlotte-tilbury/pillow-talk/">Charlotte Tilbury Pillow Talk dupes</a>
+      <a href="/dupe-finder/pat-mcgrath/elson-4/">Pat McGrath Labs Elson 4 dupes</a>
+      <a href="/dupe-finder/chanel/99-pirate/">Chanel 99 Pirate dupes</a>
+      <a href="/dupe-finder/chanel/49-ever-red/">Chanel 49 Ever Red dupes</a>
+      <a href="/dupe-finder/dior/100-forever-nude-look/">Dior 100 Forever Nude Look dupes</a>
+      <a href="/dupe-finder/dior/422-rose-des-vents/">Dior 422 Rose des Vents dupes</a>
+      <a href="/dupe-finder/dior/670-rose-blues/">Dior 670 Rose Blues dupes</a>
+      <a href="/dupe-finder/bobbi-brown/blue-raspberry/">Bobbi Brown Blue Raspberry dupes</a>
+      <a href="/dupe-finder/mac/velvet-teddy/">MAC Velvet Teddy dupes</a>
+    </p>
+  </div>
+</section>
+<!-- /home-copy -->
 </body>
 </html>
