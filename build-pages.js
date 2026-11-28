@@ -186,7 +186,32 @@ const PAGE_CSS = `<style>
   @media (max-width: 540px) { .page-copy { padding: 32px 16px 40px; } .page-copy h2 { font-size: 26px; } }
 </style>`;
 
-const template = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+// Home's write-up, under the landing cards. Written into index.html between the home-copy
+// comments; the tool pages are made from index.html without it.
+const HOME_COPY = `
+    <h2>How the lipstick color finder works</h2>
+    <p>Choose a color and see the lipsticks closest to it, from over 24,000 lip products. Start from the color wheel, a lipstick you know, a photo, or a hex code.</p>
+    <h3>Four ways to find a lipstick color</h3>
+    <p><a href="/color-wheel/">Color wheel</a>: browse 46 shades. <a href="/dupe-finder/">Dupe finder</a>: search a lipstick by brand and shade. <a href="/photo-match/">Photo match</a>: tap a color in a photo. <a href="/lipstick-color-chart/">Color chart</a>: choose any color or enter a hex code.</p>
+    <h3>Where the colors come from</h3>
+    <p>Each color is measured from product photos, then compared with ΔE, a measure of how different two colors look. Lighting and your natural lip color can change how a shade looks in real life. Read more in <a href="/color-science/">Color science</a> and <a href="/about/">How it works</a>.</p>
+    <h3>Color guides and popular dupe pages</h3>
+    <p class="page-copy-links">
+      <a href="/guides/red-lipstick/">Red lipstick guide</a>
+      <a href="/guides/pink-lipstick/">Pink lipstick guide</a>${DUPE_SHADES.map(s => `
+      <a href="${dupePageUrl(s)}">${esc(s.name)} dupes</a>`).join('')}
+    </p>`;
+
+// Home only: the landing cards fill the first screen, so the write-up starts below it.
+// 64px is under the header's shortest height (71px, on tablets). lvh is the screen with a phone's toolbars hidden.
+const HOME_CSS = `<style>
+  .landing-main { flex: none; min-height: calc(100vh - 64px); min-height: calc(100lvh - 64px); }
+</style>`;
+
+const indexFile = path.join(__dirname, 'index.html');
+const template = fs.readFileSync(indexFile, 'utf8')
+  .replace(/<!-- home-copy -->[\s\S]*?<!-- \/home-copy -->\n/g, '');
+const homeBlock = html => `<!-- home-copy -->\n${html}\n<!-- /home-copy -->\n`;
 const homeDescription = template.match(/<meta name="description" content="([^"]*)"/)[1];
 const homeImageAlt = template.match(/<meta property="og:image:alt" content="([^"]*)"/)[1];
 
@@ -198,6 +223,14 @@ function swap(html, from, to) {
 function swapRe(html, re, to) {
   if (!re.test(html)) throw new Error(`build-pages: index.html does not match ${re}`);
   return html.replace(re, to);
+}
+
+{
+  let home = swap(template, '</head>\n<body>', `${homeBlock(`${PAGE_CSS}\n${HOME_CSS}`)}</head>\n<body>`);
+  home = swap(home, '</div>\n</body>',
+    `</div>\n${homeBlock(`<section id="page-copy" class="page-copy">\n  <div class="page-copy-inner">${HOME_COPY}\n  </div>\n</section>`)}</body>`);
+  fs.writeFileSync(indexFile, home);
+  console.log('wrote the write-up in index.html');
 }
 
 for (const page of PAGES) {
