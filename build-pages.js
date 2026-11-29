@@ -7,7 +7,7 @@ const path = require('path');
 const { SHADES: DUPE_SHADES, pageUrl: dupePageUrl } = require('./dupe-shades');
 
 const SITE = 'https://lipstickcolorfinder.com';
-const HOME_TITLE = 'Lipstick Color Finder: Any Lipstick or Dupe by Color';
+const HOME_TITLE = 'Lipstick Color Finder: 24,000+ Lipsticks, Glosses & Balms';
 const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
 // The wheel's colors as small cards (swatch, name, lipstick count, hex), grouped by family
@@ -195,6 +195,22 @@ const HOME_COPY = `
     <p><a href="/color-wheel/">Color wheel</a>: browse 46 shades. <a href="/dupe-finder/">Dupe finder</a>: search a lipstick by brand and shade. <a href="/photo-match/">Photo match</a>: tap a color in a photo. <a href="/lipstick-color-chart/">Color chart</a>: choose any color or enter a hex code.</p>
     <h3>Where the colors come from</h3>
     <p>Each color is measured from product photos, then compared with ΔE, a measure of how different two colors look. Lighting and your natural lip color can change how a shade looks in real life. Read more in <a href="/color-science/">Color science</a> and <a href="/about/">How it works</a>.</p>
+    <h3>Lipstick, lip gloss, lip balm and more</h3>
+    <p class="home-brands"><strong>Types:</strong> bullet lipstick, liquid lipstick, lip gloss, lip balm, lip oil, lip stain, lip tint, lip liner, lip pencil, lip crayon</p>
+    <p class="home-brands"><strong>Finishes:</strong> matte, semi-matte, satin, cream, glossy, shimmer, sheer</p>
+    <h3>Lipstick brands you can search</h3>
+    <p>Search 520+ brands at every price, including:</p>
+    <p class="home-brands"><strong>Drugstore:</strong> Maybelline, NYX Professional Makeup, L'Oréal, Revlon, e.l.f., CoverGirl, Milani, Wet n Wild</p>
+    <p class="home-brands"><strong>Prestige:</strong> MAC, NARS, Clinique, Lancôme, Estée Lauder, Huda Beauty, Too Faced, Urban Decay, Anastasia Beverly Hills</p>
+    <p class="home-brands"><strong>Luxury:</strong> Chanel, Dior, Yves Saint Laurent, Tom Ford, Armani Beauty, Givenchy, Gucci, Valentino, Prada</p>
+    <p class="home-brands"><strong>Makeup artist:</strong> Charlotte Tilbury, Makeup by Mario, Patrick Ta, Bobbi Brown, Laura Mercier, Lisa Eldridge</p>
+    <p class="home-brands"><strong>K-beauty:</strong> rom&amp;nd, Peripera, 3CE, fwee, Dinto, Amuse, Hera, TirTir</p>
+    <p class="home-brands"><strong>Newer brands:</strong> Rare Beauty, Rhode, Summer Fridays, Glossier, Milk Makeup, Sacheu, Wonderskin, Refy, Kylie Cosmetics, Haus Labs, r.e.m. beauty, Florence by Mills</p>
+    <p class="home-brands"><strong>Black-founded:</strong> Fenty Beauty, Pat McGrath Labs, Juvia's Place, The Lip Bar, Danessa Myricks Beauty, Mented Cosmetics</p>
+    <p class="home-brands"><strong>Indie:</strong> ColourPop, Lime Crime, Melt Cosmetics, Half Magic, About-Face, Sugarpill</p>
+    <p class="home-brands"><strong>C-beauty:</strong> Joocyee, Judydoll, Florasis, Girlcult, Flower Knows</p>
+    <p class="home-brands"><strong>J-beauty:</strong> Shiseido, Shu Uemura, SUQQU, Addiction Tokyo, Decorté, RMK, Canmake, Clé de Peau Beauté</p>
+    <p class="home-brands"><strong>Clean:</strong> ILIA, Kosas, Saie, Merit, Tower 28, RMS Beauty, Jones Road</p>
     <h3>Color guides and popular dupe pages</h3>
     <p class="page-copy-links">
       <a href="/guides/red-lipstick/">Red lipstick guide</a>
@@ -206,6 +222,8 @@ const HOME_COPY = `
 // 64px is under the header's shortest height (71px, on tablets). lvh is the screen with a phone's toolbars hidden.
 const HOME_CSS = `<style>
   .landing-main { flex: none; min-height: calc(100vh - 64px); min-height: calc(100lvh - 64px); }
+  .page-copy .home-brands { margin-bottom: 6px; }
+  .page-copy .home-brands strong { font-weight: 600; color: var(--espresso); }
 </style>`;
 
 const indexFile = path.join(__dirname, 'index.html');
@@ -250,7 +268,7 @@ for (const page of PAGES) {
   }, null, 2);
 
   let html = template;
-  html = swap(html, HOME_TITLE, esc(page.title));
+  html = swap(html, esc(HOME_TITLE), esc(page.title));
   html = swap(html, homeDescription, esc(page.description));
   html = swap(html, `content="${SITE}/"`, `content="${url}"`);
   html = swap(html, `<link rel="canonical" href="${SITE}/"`, `<link rel="canonical" href="${url}"`);
