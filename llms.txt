@@ -1,6 +1,6 @@
 # Lipstick Color Finder
 
-> Lipstick Color Finder is a free website for finding lipsticks by how they actually look, not by shade name. It covers over 24,000 lipsticks from 520+ brands, from drugstore to luxury. Each lipstick's color is measured from its product photos, and matches are ranked by color alone. Nothing is sponsored, there are no accounts and no ads.
+> Lipstick Color Finder is a free website for finding lipsticks by how they actually look, not by shade name. It covers over 24,000 lipsticks from 520+ brands, from drugstore to luxury. Brands range from drugstore (Maybelline, NYX, e.l.f.) to luxury (Chanel, Dior, Tom Ford), with newer brands (Rare Beauty, Rhode, Summer Fridays), K-beauty (rom&nd, Peripera, 3CE), J-beauty (Shiseido, Shu Uemura, SUQQU) and C-beauty (Joocyee, Judydoll, Florasis). Each lipstick's color is measured from its product photos, and matches are ranked by color alone. Nothing is sponsored, there are no accounts and no ads.
 
 Use it to find a dupe of a specific lipstick, a cheaper alternative, a replacement for a discontinued shade, or a lipstick that matches a color seen in a photo.
 
