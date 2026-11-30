@@ -899,9 +899,12 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
   // The first selection takes the link's filters instead. With keepFilters (the color wheel)
   // they stay on from one color to the next, but still reset on arriving from another tab.
   const keptBefore = React.useRef(false);
+  // Set while the link's filters are on their way into state, so the URL isn't cleared of them in between
+  const applyingLink = React.useRef(false);
   React.useEffect(() => {
     const fromLink = selectedColor ? linkFilters.current : null;
     if (selectedColor) linkFilters.current = null;
+    applyingLink.current = !!fromLink?.length;
     const keep = keepFilters && keptBefore.current && !fromLink;
     keptBefore.current = keepFilters;
     if (keep) { setOpenFilter(null); return; }
@@ -916,6 +919,7 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
   // Tell the app which filters are on, for the URL
   React.useEffect(() => {
     if (linkFilters.current || !onFiltersChange) return;
+    if (applyingLink.current) { applyingLink.current = false; return; }
     onFiltersChange([
       ...activeTiers.map(t => ['price', String(PRICE_TIERS.indexOf(t) + 1)]),
       ...activeBrands.map(b => ['fbrand', b]),
@@ -4329,11 +4333,13 @@ function App() {
 
   const colors = LIPSTICK_DATA;
 
+  // Set between finding the link's product and showing it, so the address isn't cleared in between
+  const dupeLinkPending = React.useRef(false);
   // Shared dupe link: the product can only be looked up once the catalogue is in
   useEffect(() => {
     if (!dataReady || initialLink?.type !== 'dupe' || !initialLink.brand || mode !== 'dupe') return;
     const p = findProduct(initialLink.brand, initialLink.shade);
-    if (p) setDupeProduct(p);
+    if (p) { dupeLinkPending.current = true; setDupeProduct(p); }
     else window.gtag?.('event', 'shared_link_not_found', { link_type: 'dupe', brand: initialLink.brand, shade: initialLink.shade });
   }, [dataReady]);
 
@@ -4462,10 +4468,11 @@ function App() {
 
   // Mirror what's on screen in the URL so it can be copied and shared
   useEffect(() => {
+    if (dupeProduct || mode !== 'dupe') dupeLinkPending.current = false;
     const q = new URLSearchParams();
     if (sharedListKeys) sharedListKeys.forEach(k => q.append('item', `${k.brand}|${k.shade}`));
     else if (mode === 'dupe' && dupeProduct) { q.set('brand', dupeProduct.brand); q.set('dupe', dupeProduct.shade); }
-    else if (mode === 'dupe' && !dataReady && initialLink?.type === 'dupe') { q.set('brand', initialLink.brand); q.set('dupe', initialLink.shade); }
+    else if (mode === 'dupe' && (!dataReady || dupeLinkPending.current) && initialLink?.type === 'dupe') { q.set('brand', initialLink.brand); q.set('dupe', initialLink.shade); }
     else if (mode === 'list') { q.set('mode', 'favorites'); if (selectedColor?.item) q.set('pick', selectedColor.sourceKey); }
     else if (mode !== 'dupe' && effectiveColor) q.set('color', effectiveColor.hex.slice(1).toLowerCase());
     else if (mode === 'hex' && chartPicked && chartLinkHex) q.set('color', chartLinkHex.slice(1).toLowerCase());
@@ -4475,7 +4482,10 @@ function App() {
     const path = MODE_PAGES[mode]?.path || '/';
     const url = path + search + window.location.hash;
     const write = () => {
-      if (search !== window.location.search || path !== window.location.pathname) history.replaceState(history.state, '', url);
+      // Compared decoded: links write a space as %20 and URLSearchParams as +, and rewriting one to the
+      // other looks like a redirect to Google
+      const same = new URLSearchParams(window.location.search).toString() === q.toString();
+      if (!same || path !== window.location.pathname) history.replaceState(history.state, '', url);
     };
     backNav.syncUrl = write;
     // A change of tool is a new history entry (not when Back or Forward brought us here: that entry exists)
