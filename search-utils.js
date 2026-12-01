@@ -141,6 +141,42 @@ function nearShades(q, items) {
     .slice(0, 40).map(x => x.p);
 }
 
+// Words that describe a lipstick rather than name its shade ("999 matte")
+const SHADE_GENERIC = new Set([...SHADE_FILLER, 'matte', 'satin', 'satiny', 'velvet', 'metallic', 'cream', 'creamy', 'creme', 'gloss', 'glossy',
+  'sheer', 'shimmer', 'shine', 'liquid', 'finish', 'color', 'colour', 'balm', 'stain', 'limited', 'edition', 'new', 'mini', 'refill']);
+// One-word names too common to list on their own when other words don't match
+const SHADE_COMMON = new Set(['red', 'pink', 'nude', 'rose', 'beige', 'brown', 'coral', 'natural', 'honey', 'bare', 'be', 'berry', 'plum',
+  'peach', 'orange', 'purple', 'mauve', 'black', 'white', 'clear', 'cocoa', 'kiss', 'paris', 'love', 'me', 'my', 'a', 'no', 'and', 'of', 'de', 'n', 's']);
+// Shades among `items` (one or more brands) whose own name is fully typed in
+// `words`, whatever else was typed: "creamy lip color blue raspberry 5" finds
+// "blue raspberry". Numbers in a name are optional ("pirate" finds "99
+// pirate") unless they are the whole name ("999"). The other words set the
+// order: rarer words in the brand count more.
+function looseShades(words, items) {
+  const want = new Set(normShade(words.join(' ')).split(' ').filter(w => w && !SHADE_FILLER.has(w)));
+  if (want.size < 2) return [];
+  const uses = {}, hits = [];
+  for (const { p, key, full } of items) {
+    const have = new Set(full.split(' '));
+    const matched = [...want].filter(w => have.has(w));
+    for (const w of matched) uses[w] = (uses[w] || 0) + 1;
+    if (!matched.length) continue;
+    const brand = normShade(p.brand).split(' ');
+    const own = [...new Set(key.split(' '))].filter(w => !SHADE_GENERIC.has(w) && !brand.includes(w));
+    const letters = own.filter(w => !/^\d+$/.test(w));
+    const name = letters.length ? letters : own.filter(w => w.length > 1);
+    if (!name.length || !name.every(w => want.has(w))) continue;
+    if (name.length === 1 && SHADE_COMMON.has(name[0])) continue;
+    hits.push({ p, name, matched, unmatched: have.size - matched.length });
+  }
+  // Drop "raspberry" when "blue raspberry" was found
+  const names = [...new Map(hits.map(h => [h.name.join(' '), h.name])).values()];
+  const best = hits.filter(h => !names.some(n => n.length > h.name.length && h.name.every(w => n.includes(w))));
+  for (const h of best) h.score = h.matched.reduce((t, w) => t + Math.log(1 + items.length / uses[w]), 0);
+  return best.sort((x, y) => y.score - x.score || x.unmatched - y.unmatched || x.p.shade.localeCompare(y.p.shade))
+    .slice(0, 40).map(h => h.p);
+}
+
 // Brands a search names. Ignores case, accents, spaces and punctuation, so
 // "smash box", "loreal" and "elf" still find their brands; other names ("ysl")
 // count too.
@@ -170,9 +206,10 @@ function matchBrands(query, { brandKeys, brandCounts }) {
 // brand does either (`brandMatches`, from matchBrands), typos are allowed in
 // both parts ("nars gols", "rimmel's 136 balistic"). The shade part can also
 // name the product line ("dior addict") or put the words in another order
-// ("revlon naughty plum 045"). A brand found with no shade to match gives
+// ("revlon naughty plum 045"). When none of that matches, a brand anywhere in
+// the search plus a shade's full name is enough (looseShades; `noExtra` skips it). A brand found with no shade to match gives
 // { route: 'brand_only' } and an empty list. Otherwise { route, list }, or null.
-function findShades(query, { brandKeys, brandCounts, shadeIndex }, brandMatches) {
+function findShades(query, { brandKeys, brandCounts, shadeIndex }, brandMatches, noExtra = false) {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   // Brand found with no shade to match: as typed, and with typos allowed
   const missed = { exact: null, typos: null };
@@ -206,6 +243,20 @@ function findShades(query, { brandKeys, brandCounts, shadeIndex }, brandMatches)
     }
     return null;
   };
+  // Extra words ("dior 999 forever matte"), tried once nothing else matches
+  const extraWords = () => {
+    if (noExtra) return null;
+    for (let k = words.length - 1; k >= 1; k--) {
+      for (let at = 0; at + k <= words.length; at++) {
+        const head = normSearch(words.slice(at, at + k).join(' '));
+        const hit = new Set(brandKeys.filter(x => x.heads.includes(head)).map(x => x.b));
+        if (!hit.size) continue;
+        const loose = looseShades([...words.slice(0, at), ...words.slice(at + k)], shadeIndex.filter(x => hit.has(x.p.brand)));
+        if (loose.length) return { route: 'brand_shade', list: loose };
+      }
+    }
+    return null;
+  };
   const exact = brandShade(false, false);
   if (exact) return exact;
   const q = normShade(query);
@@ -230,12 +281,14 @@ function findShades(query, { brandKeys, brandCounts, shadeIndex }, brandMatches)
   // "nu insouciant" here): try again without words that have digits in them
   const noNumbers = words.filter(w => !/\d/.test(w));
   if (noNumbers.length && noNumbers.length < words.length && noNumbers.some(w => w.replace(/[^a-z]/g, '').length >= 3)) {
-    const again = findShades(noNumbers.join(' '), { brandKeys, brandCounts, shadeIndex }, brandMatches);
+    const again = findShades(noNumbers.join(' '), { brandKeys, brandCounts, shadeIndex }, brandMatches, true);
     if (again?.list.length) return again;
   }
-  if (brandMatches.length) return null;
+  if (brandMatches.length) return extraWords();
   const near = brandShade(true, false) || brandShade(true, true);
   if (near) return near;
+  const extra = extraWords();
+  if (extra) return extra;
   // A brand typed as such but none of its shades: say so rather than guess
   // shades of other brands from the whole search. A brand only found with
   // typos ("pillow" for Mellow) comes after that guess.
