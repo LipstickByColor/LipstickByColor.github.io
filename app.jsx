@@ -3535,7 +3535,10 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
     const words = items.filter(x => wordsHit(rest, x.full)).map(x => x.p);
     if (words.length) return words.sort((a, b) => a.shade.localeCompare(b.shade));
     // Nothing matches as typed: shades of the brand a typo or two away
-    return nearShades(normSearch(rest), items);
+    const near = nearShades(normSearch(rest), items);
+    if (near.length) return near;
+    // Extra words ("creamy blue raspberry 5")
+    return looseShades(rest.split(' '), items);
   }, [brand, shadeQuery, shadeIndex, brandKeys]);
 
   // Nothing in this brand: the search may name another brand ("mac" after
