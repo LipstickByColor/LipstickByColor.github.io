@@ -226,14 +226,16 @@ function matchData(matches) {
   };
   return JSON.stringify(out).replace(/</g, '\\u003c');
 }
+// Names and hex codes are kept as written when a browser translates the page
+const nt = t => `<span translate="no">${t}</span>`;
 const card = (s, src) => (p, i) => `
           <li><a class="card" href="${finderUrl(p)}" data-match="${matchKey(p)}">
             <span class="card-img">${p.img ? `<img src="${p.img}" alt="${esc(fullName(p))}" width="112" height="112" loading="lazy" decoding="async">` : ''}<span class="rank">${String(i + 1).padStart(2, '0')}</span></span>
             <span class="pair" role="img" aria-label="${esc(s.short)} color beside ${esc(titleCase(p.shade))} color"><span style="background:${src.hex}"></span><span style="background:${p.hex}"></span></span>
             <span class="card-body">
-              <span class="card-brand">${esc(brandName(p.brand))}</span>
-              <span class="card-shade">${esc(titleCase(p.shade))}</span>
-              <span class="card-meta">${esc([titleCase(p.product), p.finish, FORMATS[p.format] || p.format, p.tier].filter(Boolean).join(' · '))}</span>
+              <span class="card-brand" translate="no">${esc(brandName(p.brand))}</span>
+              <span class="card-shade" translate="no">${esc(titleCase(p.shade))}</span>
+              <span class="card-meta">${[p.product && nt(esc(titleCase(p.product))), ...[p.finish, FORMATS[p.format] || p.format, p.tier].filter(Boolean).map(esc)].filter(Boolean).join(' · ')}</span>
               <span class="card-de">${tierName(p.d)}</span>
             </span>
           </a></li>`;
@@ -521,9 +523,9 @@ body:has(.detail[open]){overflow:hidden}
   <div class="tinted">
     <div class="in hero">
       <div class="hero-text">
-        <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/dupe-finder/">Dupe finder</a><span aria-hidden="true">/</span><span>${esc(brandName(src.brand))}</span><span aria-hidden="true">/</span><span aria-current="page">${esc(s.short)}</span></nav>
-        <h1>${esc(s.name)} dupes</h1>
-        <p class="lede">The lipsticks that look most like ${esc(s.short)}, out of over 24,000 we've measured. Ranked by color alone, from drugstore to luxury.</p>
+        <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/dupe-finder/">Dupe finder</a><span aria-hidden="true">/</span><span translate="no">${esc(brandName(src.brand))}</span><span aria-hidden="true">/</span><span aria-current="page" translate="no">${esc(s.short)}</span></nav>
+        <h1>${nt(esc(s.name))} dupes</h1>
+        <p class="lede">The lipsticks that look most like ${nt(esc(s.short))}, out of over 24,000 we've measured. Ranked by color alone, from drugstore to luxury.</p>
         <p class="trust"><span>Not sponsored</span><i aria-hidden="true"></i><span>Measured from product photos</span><i aria-hidden="true"></i><span>Updated ${updated}</span></p>
       </div>
       <div class="original">
@@ -535,8 +537,8 @@ body:has(.detail[open]){overflow:hidden}
         </div>
         <div class="original-text">
           <span class="original-label">The original</span>
-          <span class="original-name">${esc([s.short, productLine].filter(Boolean).join(' · '))}</span>
-          <div class="original-meta">${[src.finish, FORMATS[src.format] || src.format, src.tier, src.discontinued && 'Discontinued'].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}<span><i class="chip" aria-hidden="true" style="background:${src.hex}"></i>Measured ${src.hex.toUpperCase()}</span></div>
+          <span class="original-name" translate="no">${esc([s.short, productLine].filter(Boolean).join(' · '))}</span>
+          <div class="original-meta">${[src.finish, FORMATS[src.format] || src.format, src.tier, src.discontinued && 'Discontinued'].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}<span><i class="chip" aria-hidden="true" style="background:${src.hex}"></i>Measured ${nt(src.hex.toUpperCase())}</span></div>
         </div>
       </div>
     </div>
@@ -545,20 +547,20 @@ body:has(.detail[open]){overflow:hidden}
   <section class="in method" aria-label="How we find dupes">
     <div><span class="eyebrow">How we find dupes</span><a class="u" href="/color-science/">Read the color science →</a></div>
     <div><span class="num" aria-hidden="true">01</span><span class="step">Measure</span><p>We isolate the lipstick in each product photo and measure its visible color. Lighting and your natural lip color can affect how a shade appears in real life.</p></div>
-    <div><span class="num" aria-hidden="true">02</span><span class="step">Compare</span><p>Every shade is scored against ${esc(s.short)} by how different the two colors look to the eye.</p></div>
+    <div><span class="num" aria-hidden="true">02</span><span class="step">Compare</span><p>Every shade is scored against ${nt(esc(s.short))} by how different the two colors look to the eye.</p></div>
     <div><span class="num" aria-hidden="true">03</span><span class="step">Rank</span><p>Closest color matches first. Filter by finish, brand, or other preferences to narrow the results.</p></div>
   </section>
 
   <div class="in">
-${grid(`Closest color matches to ${esc(s.short)}`, `The 5 closest shades${finishNote(src)}, any brand, any price.`, top)}
-${grid(`Closest ${esc(s.short)} dupes under $15`, 'The 5 closest matches under $15.', budget)}
+${grid(`Closest color matches to ${nt(esc(s.short))}`, `The 5 closest shades${finishNote(src)}, any brand, any price.`, top)}
+${grid(`Closest ${nt(esc(s.short))} dupes under $15`, 'The 5 closest matches under $15.', budget)}
 
     <div class="cta-wrap"><section class="cta">
       <div class="cta-text">
         <span class="eyebrow">Not quite the one?</span>
-        <h2>See every ${esc(s.short)} match, filtered your way</h2>
+        <h2>See every ${nt(esc(s.short))} match, filtered your way</h2>
         <p>This page shows the top 5 overall and under $15. The ${s.chartHex ? 'Color chart' : 'Dupe Finder'} has every match and lets you filter by finish, brand, format and price, save favorites, and compare shades side by side.</p>
-        <a class="button" href="${allUrl(s, src)}">Filter all ${esc(s.short)} dupes →</a>
+        <a class="button" href="${allUrl(s, src)}">Filter all ${nt(esc(s.short))} dupes →</a>
       </div>
       <div class="filters">${filterRows.map(([label, pills]) => `
         <div><span class="filters-label">${label}</span>${pills.map(([text, f]) => `<a href="${allUrl(s, src, [f])}">${esc(text)}</a>`).join('')}</div>`).join('')}
@@ -586,7 +588,7 @@ ${grid(`Closest ${esc(s.short)} dupes under $15`, 'The 5 closest matches under $
     <nav class="more" aria-label="Dupes for other cult shades">
       <div class="more-head"><span class="eyebrow">Dupes for other cult shades</span><hr><a class="u" href="/dupe-finder/">Search any lipstick →</a><a class="u" href="/photo-match/">Match from a photo →</a></div>
       <div class="shades">${SHADES.filter(o => o !== s).map(o => `
-        <a href="${pageUrl(o)}"><i aria-hidden="true" style="background:${o.hex}"></i>${esc(o.name)}</a>`).join('')}
+        <a href="${pageUrl(o)}"><i aria-hidden="true" style="background:${o.hex}"></i>${nt(esc(o.name))}</a>`).join('')}
       </div>
     </nav>
   </div>
@@ -600,11 +602,11 @@ ${grid(`Closest ${esc(s.short)} dupes under $15`, 'The 5 closest matches under $
   <div class="detail-body">
     <div class="detail-head">
       <div class="detail-photo"><img alt="" width="240" height="240"></div>
-      <div class="detail-names"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
     </div>
     <div>
-      <div class="detail-strip"><span class="detail-src" style="background:${src.hex};color:${inkOn(src.hex)}">${esc(s.short)}</span><span class="detail-this">This lipstick</span></div>
-      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex"></span></div>
+      <div class="detail-strip"><span class="detail-src" translate="no" style="background:${src.hex};color:${inkOn(src.hex)}">${esc(s.short)}</span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
     </div>
     <dl class="detail-facts"></dl>
     <div class="detail-actions">
