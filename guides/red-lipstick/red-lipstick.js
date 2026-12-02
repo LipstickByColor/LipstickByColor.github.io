@@ -330,7 +330,9 @@
       const span = (cls, text) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; return s; };
       const dot = span('res-dot', ''); dot.style.background = r.hex;
       const text = span('res-text', '');
-      text.append(span('res-name', `${brandName(r.brand)} · ${titleCase(r.shade)}`), span('res-product', titleCase(r.product)));
+      const name = span('res-name', `${brandName(r.brand)} · ${titleCase(r.shade)}`), product = span('res-product', titleCase(r.product));
+      name.translate = product.translate = false; // names stay as written when the page is translated
+      text.append(name, product);
       btn.append(dot, text, span('res-tag', rc.ok ? KINDS[depthOf(r.lab_l) + '-' + toneOf(rc.h)] : 'Not a red: ' + rc.why));
       btn.addEventListener('click', () => {
         track('guide_search_add', { brand: r.brand, shade: r.shade, hex: r.hex });
