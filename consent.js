@@ -98,6 +98,51 @@ if (!window.pintrk) {
     gtag('event', 'nav_link_click', { target: pageName(a.pathname), location: pageName(location.pathname) });
   });
 
+  // Problems visitors hit, as js_error { message, reason: 'file:line', page_translated }, and app_crash
+  // when the error left the finder blank (React unmounts everything on an uncaught error).
+  // page_translated is the language a browser translated the page into, or 'no': Google Translate
+  // rewrites the page's text, which can break React's updates. Errors from browser extensions and
+  // ones with no detail ("Script error.") are skipped; at most 5 per page load, each message once.
+  function translatedTo() {
+    var html = document.documentElement;
+    return /\btranslated-(ltr|rtl)\b/.test(html.className) ? (html.lang || 'unknown') : 'no';
+  }
+  var errorsSent = {}, errorCount = 0, crashSent = false;
+  function reportError(err, file, line) {
+    var message = String((err && err.message) || err || '').trim();
+    file = String(file || (err && err.stack && (err.stack.match(/(https?:\/\/[^\s)]+?):(\d+):\d+/) || [])[1]) || '');
+    if (!message || /^Script error\.?$/.test(message) || /ResizeObserver loop/.test(message)) return;
+    if (/^(chrome|moz|safari|safari-web)-extension:/.test(file)) return;
+    if (errorsSent[message] || errorCount >= 5) return;
+    errorsSent[message] = true; errorCount++;
+    var where = (file.split('?')[0].split('/').pop() || 'inline') + (line ? ':' + line : '');
+    gtag('event', 'js_error', { message: message.slice(0, 100), reason: where, page_translated: translatedTo() });
+    setTimeout(function () {
+      var root = document.getElementById('root');
+      if (root && !root.firstChild && !crashSent) {
+        crashSent = true;
+        gtag('event', 'app_crash', { message: message.slice(0, 100), page_translated: translatedTo() });
+      }
+    }, 0);
+  }
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target !== window) return; // a failed image or script download, not a script error
+    reportError(e.error || e.message, e.filename, e.lineno);
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { reportError(e.reason); });
+
+  // page_translated { page_translated: language } once per page, when a browser translates it,
+  // so errors can be compared against how many translated visits there are
+  if (window.MutationObserver) {
+    var translateSent = false;
+    new MutationObserver(function () {
+      var lang = translatedTo();
+      if (lang === 'no' || /^en\b/i.test(lang) || translateSent) return; // wait for the new lang too
+      translateSent = true;
+      gtag('event', 'page_translated', { page_translated: lang });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'lang'] });
+  }
+
   if (stored || gpc || !askFirst) return;
 
   function showBanner() {
