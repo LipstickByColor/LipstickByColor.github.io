@@ -168,6 +168,13 @@ function ShadeChip({
 }
 
 // Visually-hidden text — screen readers only
+// Brand, shade and product names and hex codes are kept as written when a visitor's browser
+// translates the page (Google Translate turns "Pillow Talk" into a phrase no shop knows).
+const NoTr = ({
+  children
+}) => /*#__PURE__*/React.createElement("span", {
+  translate: "no"
+}, children);
 const srOnly = {
   position: 'absolute',
   width: 1,
@@ -343,7 +350,7 @@ function MatchCard({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: srOnly
-  }, "Brand: "), brandName(p.brand)), /*#__PURE__*/React.createElement("div", {
+  }, "Brand: "), /*#__PURE__*/React.createElement(NoTr, null, brandName(p.brand))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: TYPE.shade,
       fontFamily: 'Hanken Grotesk',
@@ -352,7 +359,7 @@ function MatchCard({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: srOnly
-  }, "Shade: "), titleCase(p.shade)), CARD_FORMATS.has(p.format) && /*#__PURE__*/React.createElement("div", {
+  }, "Shade: "), /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.shade))), CARD_FORMATS.has(p.format) && /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: TYPE.meta,
       fontFamily: 'Hanken Grotesk',
@@ -555,7 +562,7 @@ function MatchDetail({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: srOnly
-  }, "Brand: "), brandName(p.brand)), /*#__PURE__*/React.createElement("div", {
+  }, "Brand: "), /*#__PURE__*/React.createElement(NoTr, null, brandName(p.brand))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: 'Gloock',
       fontWeight: 400,
@@ -566,7 +573,7 @@ function MatchDetail({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: srOnly
-  }, "Shade: "), titleCase(p.shade)), /*#__PURE__*/React.createElement("div", {
+  }, "Shade: "), /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.shade))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: TYPE.value,
       lineHeight: 1.35,
@@ -574,7 +581,7 @@ function MatchDetail({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: srOnly
-  }, "Product: "), titleCase(p.product)), redName && /*#__PURE__*/React.createElement("div", {
+  }, "Product: "), /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.product))), redName && /*#__PURE__*/React.createElement("div", {
     style: {
       ...RED_LABEL_STYLE,
       fontSize: TYPE.eyebrow
@@ -634,7 +641,7 @@ function MatchDetail({
       fontSize: TYPE.body,
       color: 'var(--espresso-mid)'
     }
-  }, p.hex.toUpperCase(), !hideMatch && ` · ΔE ${p.distance.toFixed(1)}`))), /*#__PURE__*/React.createElement("dl", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, p.hex.toUpperCase()), !hideMatch && ` · ΔE ${p.distance.toFixed(1)}`))), /*#__PURE__*/React.createElement("dl", {
     style: {
       display: 'grid',
       gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))',
@@ -1798,7 +1805,7 @@ function ResultsTable({
       fontFamily: 'Hanken Grotesk',
       letterSpacing: '0.05em'
     }
-  }, selectedColor.hex.toUpperCase(), " \xB7 ", filtered.length, " match", filtered.length !== 1 ? 'es' : '', " ranked by color similarity"), redName && /*#__PURE__*/React.createElement("p", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, selectedColor.hex.toUpperCase()), " \xB7 ", filtered.length, " match", filtered.length !== 1 ? 'es' : '', " ranked by color similarity"), redName && /*#__PURE__*/React.createElement("p", {
     style: {
       ...RED_LABEL_STYLE,
       marginTop: 6
@@ -1918,7 +1925,7 @@ function ResultsTable({
       color: 'var(--espresso)',
       fontWeight: 600
     }
-  }, toneRamp.ramp[toneIdx]?.name.split('· ')[1] || 'variant'), " version \xB7 ", selectedColor.hex.toUpperCase())), toneIdx !== toneRamp.anchorIdx && /*#__PURE__*/React.createElement("button", {
+  }, toneRamp.ramp[toneIdx]?.name.split('· ')[1] || 'variant'), " version \xB7 ", /*#__PURE__*/React.createElement(NoTr, null, selectedColor.hex.toUpperCase()))), toneIdx !== toneRamp.anchorIdx && /*#__PURE__*/React.createElement("button", {
     onClick: () => setToneIdx(toneRamp.anchorIdx),
     style: {
       fontSize: 11,
@@ -2108,7 +2115,7 @@ function ResultsTable({
         transition: 'all 0.15s',
         whiteSpace: 'nowrap'
       }
-    }, brandName(b), active && /*#__PURE__*/React.createElement("span", {
+    }, /*#__PURE__*/React.createElement(NoTr, null, brandName(b)), active && /*#__PURE__*/React.createElement("span", {
       style: {
         marginLeft: 5,
         opacity: 0.6,
@@ -2338,7 +2345,7 @@ function ResultsTable({
       lineHeight: 1.5,
       color: 'var(--text-body)'
     }
-  }, !hiddenDiscontinued ? relaxGroup?.key === 'brand' && activeBrands.length === 1 ? /*#__PURE__*/React.createElement(React.Fragment, null, "No ", brandName(activeBrands[0]), " matches for this color.") : 'No matches for the selected filters.' : hiddenDiscontinued === 1 ? otherFilters ? 'The only match for these filters is discontinued.' : 'The only match here is discontinued.' : otherFilters ? `The ${hiddenDiscontinued} matches for these filters are discontinued.` : `All ${hiddenDiscontinued} matches here are discontinued.`), /*#__PURE__*/React.createElement("div", {
+  }, !hiddenDiscontinued ? relaxGroup?.key === 'brand' && activeBrands.length === 1 ? /*#__PURE__*/React.createElement(React.Fragment, null, "No ", /*#__PURE__*/React.createElement(NoTr, null, brandName(activeBrands[0])), " matches for this color.") : 'No matches for the selected filters.' : hiddenDiscontinued === 1 ? otherFilters ? 'The only match for these filters is discontinued.' : 'The only match here is discontinued.' : otherFilters ? `The ${hiddenDiscontinued} matches for these filters are discontinued.` : `All ${hiddenDiscontinued} matches here are discontinued.`), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       flexWrap: 'wrap',
@@ -3337,7 +3344,7 @@ function ShadeListItem({
     style: {
       fontSize: TYPE.title
     }
-  }, brandName(p.brand)), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, brandName(p.brand))), /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     style: {
       margin: '0 7px',
@@ -3349,7 +3356,7 @@ function ShadeListItem({
     style: {
       fontSize: TYPE.shade
     }
-  }, titleCase(p.shade)))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.shade))))), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1,
       display: 'flex',
@@ -3369,7 +3376,7 @@ function ShadeListItem({
       lineHeight: 1.35,
       color: 'var(--text-body)'
     }
-  }, p.photo ? 'From a photo' : titleCase(p.product)), /*#__PURE__*/React.createElement("div", {
+  }, p.photo ? 'From a photo' : /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.product))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: TYPE.micro,
       color: 'var(--text-muted)',
@@ -4103,7 +4110,7 @@ function ComparisonTray({
         overflow: 'hidden',
         overflowWrap: 'anywhere'
       }
-    }, titleCase(p.shade)), /*#__PURE__*/React.createElement("span", {
+    }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.shade))), /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: TYPE.micro,
         color: 'var(--text-muted)',
@@ -4111,7 +4118,7 @@ function ComparisonTray({
         overflow: 'hidden',
         textOverflow: 'ellipsis'
       }
-    }, brandName(p.brand)), expanded && /*#__PURE__*/React.createElement("span", {
+    }, /*#__PURE__*/React.createElement(NoTr, null, brandName(p.brand))), expanded && /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: TYPE.micro,
         color: 'var(--blush-deep)',
@@ -4221,14 +4228,14 @@ function ListPicker({
           textUnderlineOffset: 3
         } : {})
       }
-    }, favShade(p)), /*#__PURE__*/React.createElement("span", {
+    }, /*#__PURE__*/React.createElement(NoTr, null, favShade(p))), /*#__PURE__*/React.createElement("span", {
       style: {
         fontFamily: 'Hanken Grotesk',
         fontSize: 12,
         color: 'var(--text-muted)',
         lineHeight: 1.3
       }
-    }, favBrand(p))));
+    }, p.photo ? favBrand(p) : /*#__PURE__*/React.createElement(NoTr, null, favBrand(p)))));
   })));
 }
 
@@ -4571,7 +4578,7 @@ function PhotoPicker({
       color: 'var(--text-muted)',
       letterSpacing: '0.06em'
     }
-  }, sampledHex.toUpperCase()))), !sampledHex && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, sampledHex.toUpperCase())))), !sampledHex && /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1,
       fontSize: 13,
@@ -5770,7 +5777,7 @@ function ShadeZoomControl({
       background: back.hex,
       boxShadow: '0 0 0 1px var(--border)'
     }
-  }), "Return to ", back.hex.toUpperCase()));
+  }), "Return to ", /*#__PURE__*/React.createElement(NoTr, null, back.hex.toUpperCase())));
 }
 
 // Desktop: the current pick, beside the map. Its matches appear right under it once asked for.
@@ -5867,7 +5874,7 @@ function ShadeCard({
       color: 'var(--espresso-mid)',
       letterSpacing: '0.04em'
     }
-  }, c.hex.toUpperCase()))))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, c.hex.toUpperCase())))))), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       flexWrap: 'wrap',
@@ -5895,7 +5902,7 @@ function ShadeCard({
       color: 'var(--espresso-mid)',
       letterSpacing: '0.04em'
     }
-  }, color.hex.toUpperCase())), /*#__PURE__*/React.createElement(ShadeZoomControl, {
+  }, /*#__PURE__*/React.createElement(NoTr, null, color.hex.toUpperCase()))), /*#__PURE__*/React.createElement(ShadeZoomControl, {
     color: color,
     origin: origin,
     zoom: zoom,
@@ -6523,14 +6530,14 @@ function DupeFinder({
     }
   }, missedShade ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
     style: emptyNote
-  }, "No ", brandName(missedShade.brand), " shade matches \"", missedShade.rest, "\". It may not be in the catalogue."), /*#__PURE__*/React.createElement("button", {
+  }, "No ", /*#__PURE__*/React.createElement(NoTr, null, brandName(missedShade.brand)), " shade matches \"", missedShade.rest, "\". It may not be in the catalogue."), /*#__PURE__*/React.createElement("button", {
     onClick: () => pickBrand(missedShade.brand),
     style: {
       ...photoFallbackBtn,
       display: 'block',
       margin: '6px auto 0'
     }
-  }, "See all ", brandName(missedShade.brand), " shades")) : /*#__PURE__*/React.createElement("p", {
+  }, "See all ", /*#__PURE__*/React.createElement(NoTr, null, brandName(missedShade.brand)), " shades")) : /*#__PURE__*/React.createElement("p", {
     style: emptyNote
   }, "No brand or shade matches \"", brandQuery.trim(), "\". It may not be in the catalogue."), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -6591,7 +6598,7 @@ function DupeFinder({
       fontWeight: 500,
       color: 'var(--espresso)'
     }
-  }, brandName(b)), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, brandName(b))), /*#__PURE__*/React.createElement("span", {
     style: {
       fontFamily: 'Hanken Grotesk',
       fontSize: 11,
@@ -6659,7 +6666,7 @@ function DupeFinder({
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap'
     }
-  }, titleCase(p.shade)), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.shade))), /*#__PURE__*/React.createElement("span", {
     style: {
       fontFamily: 'Hanken Grotesk',
       fontSize: TYPE.micro,
@@ -6668,7 +6675,7 @@ function DupeFinder({
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap'
     }
-  }, brandName(p.brand), " \xB7 ", titleCase(p.product))))))) : /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, brandName(p.brand)), " \xB7 ", /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.product)))))))) : /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       flexDirection: 'column',
@@ -6689,7 +6696,7 @@ function DupeFinder({
       fontWeight: 500,
       color: 'var(--espresso)'
     }
-  }, brandName(brand)), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, brandName(brand))), /*#__PURE__*/React.createElement("button", {
     onClick: changeBrand,
     title: "Change brand",
     style: chipX
@@ -6739,7 +6746,7 @@ function DupeFinder({
     }
   }, /*#__PURE__*/React.createElement("p", {
     style: emptyNote
-  }, "No ", brandName(brand), " shades match \"", shadeQuery.trim(), "\"."), elsewhere ? /*#__PURE__*/React.createElement("div", {
+  }, "No ", /*#__PURE__*/React.createElement(NoTr, null, brandName(brand)), " shades match \"", shadeQuery.trim(), "\"."), elsewhere ? /*#__PURE__*/React.createElement("div", {
     style: {
       ...suggestBox,
       maxHeight: 308
@@ -6773,7 +6780,7 @@ function DupeFinder({
       fontWeight: 500,
       color: 'var(--espresso)'
     }
-  }, brandName(b)), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, brandName(b))), /*#__PURE__*/React.createElement("span", {
     style: {
       fontFamily: 'Hanken Grotesk',
       fontSize: 11,
@@ -6836,7 +6843,7 @@ function DupeFinder({
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap'
     }
-  }, titleCase(p.shade)), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.shade))), /*#__PURE__*/React.createElement("span", {
     style: {
       fontFamily: 'Hanken Grotesk',
       fontSize: TYPE.micro,
@@ -6845,7 +6852,7 @@ function DupeFinder({
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap'
     }
-  }, brandName(p.brand), " \xB7 ", titleCase(p.product)))))) : /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, brandName(p.brand)), " \xB7 ", /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.product))))))) : /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       flexWrap: 'wrap',
@@ -6932,7 +6939,7 @@ function DupeFinder({
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap'
     }
-  }, titleCase(p.shade)), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.shade))), /*#__PURE__*/React.createElement("span", {
     style: {
       fontFamily: 'Hanken Grotesk',
       fontSize: TYPE.micro,
@@ -6941,7 +6948,7 @@ function DupeFinder({
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap'
     }
-  }, titleCase(p.product), " \xB7 ", p.finish)))))) : /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.product)), " \xB7 ", p.finish)))))) : /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       flexDirection: 'column',
@@ -7012,7 +7019,7 @@ function DupeFinder({
       fontWeight: 500,
       color: 'var(--espresso)'
     }
-  }, brandName(product.brand)), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, brandName(product.brand))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: 'Gloock',
       fontSize: TYPE.name,
@@ -7020,14 +7027,14 @@ function DupeFinder({
       lineHeight: 1.2,
       marginTop: 2
     }
-  }, titleCase(product.shade)), product.product && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(product.shade))), product.product && /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: 'Hanken Grotesk',
       fontSize: TYPE.body,
       color: 'var(--text-muted)',
       marginTop: 4
     }
-  }, titleCase(product.product)), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(product.product))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: 'Hanken Grotesk',
       fontSize: TYPE.micro,
@@ -7035,7 +7042,7 @@ function DupeFinder({
       marginTop: 6,
       letterSpacing: '0.04em'
     }
-  }, product.hex.toUpperCase(), product.discontinued && /*#__PURE__*/React.createElement(DiscontinuedTag, null)))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, product.hex.toUpperCase()), product.discontinued && /*#__PURE__*/React.createElement(DiscontinuedTag, null)))), /*#__PURE__*/React.createElement("div", {
     className: "dupe-card-mobile",
     style: {
       alignItems: 'center',
@@ -7065,14 +7072,14 @@ function DupeFinder({
       fontWeight: 500,
       color: 'var(--espresso)'
     }
-  }, brandName(product.brand)), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, brandName(product.brand))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: 'Gloock',
       fontSize: 16,
       color: 'var(--espresso-mid)',
       lineHeight: 1.2
     }
-  }, titleCase(product.shade)), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(product.shade))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: 'Hanken Grotesk',
       fontSize: 10,
@@ -7080,7 +7087,7 @@ function DupeFinder({
       marginTop: 2,
       letterSpacing: '0.04em'
     }
-  }, product.hex.toUpperCase(), product.discontinued && /*#__PURE__*/React.createElement(DiscontinuedTag, null)))), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, product.hex.toUpperCase()), product.discontinued && /*#__PURE__*/React.createElement(DiscontinuedTag, null)))), /*#__PURE__*/React.createElement("button", {
     onClick: () => onSelect(null),
     style: {
       alignSelf: 'flex-start',
@@ -7195,14 +7202,14 @@ function DupeFinder({
       overflow: 'hidden',
       textOverflow: 'ellipsis'
     }
-  }, titleCase(p.shade)), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(p.shade))), /*#__PURE__*/React.createElement("span", {
     style: {
       fontFamily: 'Hanken Grotesk',
       fontSize: TYPE.micro,
       color: 'var(--text-muted)',
       lineHeight: 1.3
     }
-  }, brandName(p.brand))))))));
+  }, /*#__PURE__*/React.createElement(NoTr, null, brandName(p.brand)))))))));
 }
 
 // Mode icons for the in-app mode bar: one-color line versions of the landing card pictures,
@@ -8801,7 +8808,7 @@ function App() {
       color: 'var(--text-muted)',
       letterSpacing: '0.06em'
     }
-  }, selectedColor.hex.toUpperCase())), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, selectedColor.hex.toUpperCase()))), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
       // In dupe mode, clearing the pill starts the search over (brand included)
       if (mode === 'dupe') {
@@ -8853,7 +8860,7 @@ function App() {
         cursor: 'pointer',
         textAlign: 'left'
       }
-    }, "Explore shades near ", favShade(p), " \u2192"));
+    }, "Explore shades near ", /*#__PURE__*/React.createElement(NoTr, null, favShade(p)), " \u2192"));
   })(), mode === 'wheel' && /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 11,

@@ -121,6 +121,9 @@ function ShadeChip({ hex, height = 56, width = 10 }) {
 }
 
 // Visually-hidden text — screen readers only
+// Brand, shade and product names and hex codes are kept as written when a visitor's browser
+// translates the page (Google Translate turns "Pillow Talk" into a phrase no shop knows).
+const NoTr = ({ children }) => <span translate="no">{children}</span>;
 const srOnly = { position:'absolute', width:1, height:1, overflow:'hidden', clip:'rect(0 0 0 0)', whiteSpace:'nowrap' };
 
 // How many shades the comparison tray holds
@@ -190,10 +193,10 @@ function MatchCard({ p, wishlist, toggleWishlist, pinnedItems, togglePin, onOpen
       </div>
       <div style={{ padding:'8px 9px 9px', display:'flex', flexDirection:'column', gap:3, flex:1 }}>
         <div style={{ fontSize:TYPE.brand, color:'var(--espresso)', fontFamily:'Hanken Grotesk', fontWeight:700, letterSpacing:'0.06em', textTransform:'uppercase', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
-          <span style={srOnly}>Brand: </span>{brandName(p.brand)}
+          <span style={srOnly}>Brand: </span><NoTr>{brandName(p.brand)}</NoTr>
         </div>
         <div style={{ fontSize:TYPE.shade, fontFamily:'Hanken Grotesk', color:'var(--espresso-mid)', lineHeight:1.3 }}>
-          <span style={srOnly}>Shade: </span>{titleCase(p.shade)}
+          <span style={srOnly}>Shade: </span><NoTr>{titleCase(p.shade)}</NoTr>
         </div>
         {CARD_FORMATS.has(p.format) && (
           <div style={{ fontSize:TYPE.meta, fontFamily:'Hanken Grotesk', color:'var(--espresso-mid)', lineHeight:1.35 }}>
@@ -273,16 +276,16 @@ function MatchDetail({ p, source, onClose, wishlist, toggleWishlist, pinnedItems
             {/* Three levels: brand as a small label, the shade as the headline, the product line under it */}
             <div style={{ flex:1, minWidth:0, display:'flex', flexDirection:'column', justifyContent:'center', gap:6, overflowWrap:'anywhere' }}>
               <div style={{ fontSize:TYPE.body, fontWeight:700, letterSpacing:'0.06em', textTransform:'uppercase', color:'var(--espresso)' }}>
-                <span style={srOnly}>Brand: </span>{brandName(p.brand)}
+                <span style={srOnly}>Brand: </span><NoTr>{brandName(p.brand)}</NoTr>
               </div>
               <div style={{
                 fontFamily:'Gloock', fontWeight:400, fontSize:TYPE.shade, lineHeight:1.08, color:'var(--espresso)',
                 fontVariantNumeric:'lining-nums',
               }}>
-                <span style={srOnly}>Shade: </span>{titleCase(p.shade)}
+                <span style={srOnly}>Shade: </span><NoTr>{titleCase(p.shade)}</NoTr>
               </div>
               <div style={{ fontSize:TYPE.value, lineHeight:1.35, color:'var(--text-body)' }}>
-                <span style={srOnly}>Product: </span>{titleCase(p.product)}
+                <span style={srOnly}>Product: </span><NoTr>{titleCase(p.product)}</NoTr>
               </div>
               {redName && <div style={{ ...RED_LABEL_STYLE, fontSize:TYPE.eyebrow }}>{redName}</div>}
             </div>
@@ -302,7 +305,7 @@ function MatchDetail({ p, source, onClose, wishlist, toggleWishlist, pinnedItems
             <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:12 }}>
               {!hideMatch && <span style={{ fontSize:TYPE.match, fontWeight:600, color:'var(--blush-deep)' }}>{matchTier(p.distance)}</span>}
               <span style={{ fontFamily:'ui-monospace, Menlo, monospace', fontSize:TYPE.body, color:'var(--espresso-mid)' }}>
-                {p.hex.toUpperCase()}{!hideMatch && ` · ΔE ${p.distance.toFixed(1)}`}
+                <NoTr>{p.hex.toUpperCase()}</NoTr>{!hideMatch && ` · ΔE ${p.distance.toFixed(1)}`}
               </span>
             </div>
           </div>
@@ -1106,7 +1109,7 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
             </p>
           )}
           <p style={{ fontSize:11, color:'var(--text-muted)', marginTop:2, fontFamily:'Hanken Grotesk', letterSpacing:'0.05em' }}>
-            {selectedColor.hex.toUpperCase()} · {filtered.length} match{filtered.length !== 1 ? 'es' : ''} ranked by color similarity
+            <NoTr>{selectedColor.hex.toUpperCase()}</NoTr> · {filtered.length} match{filtered.length !== 1 ? 'es' : ''} ranked by color similarity
           </p>
           {/* Reds and pinks: tone and depth, by the red and pink guides' rules */}
           {redName && <p style={{ ...RED_LABEL_STYLE, marginTop:6 }}>{redName}</p>}
@@ -1170,7 +1173,7 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
             <span style={{ fontSize:11, fontFamily:'Hanken Grotesk', color:'var(--text-muted)', letterSpacing:'0.03em' }}>
               {toneIdx === toneRamp.anchorIdx
                 ? 'Showing close matches for your exact shade'
-                : <span>Matches for a <strong style={{ color:'var(--espresso)', fontWeight:600 }}>{toneRamp.ramp[toneIdx]?.name.split('· ')[1] || 'variant'}</strong> version · {selectedColor.hex.toUpperCase()}</span>}
+                : <span>Matches for a <strong style={{ color:'var(--espresso)', fontWeight:600 }}>{toneRamp.ramp[toneIdx]?.name.split('· ')[1] || 'variant'}</strong> version · <NoTr>{selectedColor.hex.toUpperCase()}</NoTr></span>}
             </span>
             {toneIdx !== toneRamp.anchorIdx && (
               <button onClick={() => setToneIdx(toneRamp.anchorIdx)} style={{
@@ -1277,7 +1280,7 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
                     color: active ? 'var(--espresso-mid)' : 'var(--text-muted)',
                     cursor:'pointer', fontFamily:'Hanken Grotesk', fontWeight: active ? 500 : 400,
                     letterSpacing:'0.04em', transition:'all 0.15s', whiteSpace:'nowrap',
-                  }}>{brandName(b)}{active && <span style={{ marginLeft:5, opacity:0.6, fontSize:10 }}>✕</span>}</button>
+                  }}><NoTr>{brandName(b)}</NoTr>{active && <span style={{ marginLeft:5, opacity:0.6, fontSize:10 }}>✕</span>}</button>
                 );
               })}
             </FilterDropdown>
@@ -1416,7 +1419,7 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
         {filtered.length === 0 ? (
           <div role="status" style={{ padding:'32px 16px', display:'flex', flexDirection:'column', alignItems:'center', gap:14, textAlign:'center' }}>
             <p style={{ fontFamily:'Hanken Grotesk', fontSize:14, lineHeight:1.5, color:'var(--text-body)' }}>
-              {!hiddenDiscontinued ? (relaxGroup?.key === 'brand' && activeBrands.length === 1 ? <>No {brandName(activeBrands[0])} matches for this color.</> : 'No matches for the selected filters.')
+              {!hiddenDiscontinued ? (relaxGroup?.key === 'brand' && activeBrands.length === 1 ? <>No <NoTr>{brandName(activeBrands[0])}</NoTr> matches for this color.</> : 'No matches for the selected filters.')
                 : hiddenDiscontinued === 1 ? (otherFilters ? 'The only match for these filters is discontinued.' : 'The only match here is discontinued.')
                 : otherFilters ? `The ${hiddenDiscontinued} matches for these filters are discontinued.` : `All ${hiddenDiscontinued} matches here are discontinued.`}
             </p>
@@ -2066,16 +2069,16 @@ function ShadeListItem({ p, action, glow }) {
         }}>
           {p.photo ? <span style={{ fontSize:TYPE.title }}>{p.shade}</span> : <>
             <span style={srOnly}>Brand: </span>
-            <span style={{ fontSize:TYPE.title }}>{brandName(p.brand)}</span>
+            <span style={{ fontSize:TYPE.title }}><NoTr>{brandName(p.brand)}</NoTr></span>
             <span aria-hidden="true" style={{ margin:'0 7px', opacity:0.75 }}>·</span>
             <span style={srOnly}>Shade: </span>
-            <span style={{ fontSize:TYPE.shade }}>{titleCase(p.shade)}</span>
+            <span style={{ fontSize:TYPE.shade }}><NoTr>{titleCase(p.shade)}</NoTr></span>
           </>}
         </div>
         <div style={{ flex:1, display:'flex', alignItems:'center', gap:12, padding:'9px 14px 10px' }}>
           <div style={{ flex:1, minWidth:0, fontFamily:'Hanken Grotesk' }}>
             <div style={{ fontSize:TYPE.body, lineHeight:1.35, color:'var(--text-body)' }}>
-              {p.photo ? 'From a photo' : titleCase(p.product)}
+              {p.photo ? 'From a photo' : <NoTr>{titleCase(p.product)}</NoTr>}
             </div>
             <div style={{ fontSize:TYPE.micro, color:'var(--text-muted)', letterSpacing:'0.04em', marginTop:5 }}>
               {facts.join(' · ')}
@@ -2507,11 +2510,11 @@ function ComparisonTray({ pinnedItems, onRemove, onClear }) {
                 <span style={{
                   fontSize:TYPE.body, color:'var(--espresso)', lineHeight:1.25,
                   display:'-webkit-box', WebkitLineClamp: expanded ? 2 : 1, WebkitBoxOrient:'vertical', overflow:'hidden', overflowWrap:'anywhere',
-                }}>{titleCase(p.shade)}</span>
+                }}><NoTr>{titleCase(p.shade)}</NoTr></span>
                 <span style={{
                   fontSize:TYPE.micro, color:'var(--text-muted)',
                   whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis',
-                }}>{brandName(p.brand)}</span>
+                }}><NoTr>{brandName(p.brand)}</NoTr></span>
                 {expanded && (
                   <span style={{ fontSize:TYPE.micro, color:'var(--blush-deep)', fontWeight:600 }}>{matchTier(p.distance)}</span>
                 )}
@@ -2560,8 +2563,8 @@ function ListPicker({ wishlist, selectedKey, onPick }) {
             }}>
               <span style={{ width:10, height:26, borderRadius:2, background:p.hex, flexShrink:0 }} />
               <span style={{ display:'flex', flexDirection:'column', minWidth:0 }}>
-                <span className="popular-pick-shade" style={{ fontFamily:'Hanken Grotesk', fontSize:15, color:'var(--espresso)', lineHeight:1.3, overflowWrap:'anywhere', ...(isSel ? { textDecoration:'underline', textUnderlineOffset:3 } : {}) }}>{favShade(p)}</span>
-                <span style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', lineHeight:1.3 }}>{favBrand(p)}</span>
+                <span className="popular-pick-shade" style={{ fontFamily:'Hanken Grotesk', fontSize:15, color:'var(--espresso)', lineHeight:1.3, overflowWrap:'anywhere', ...(isSel ? { textDecoration:'underline', textUnderlineOffset:3 } : {}) }}><NoTr>{favShade(p)}</NoTr></span>
+                <span style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', lineHeight:1.3 }}>{p.photo ? favBrand(p) : <NoTr>{favBrand(p)}</NoTr>}</span>
               </span>
             </button>
           );
@@ -2766,7 +2769,7 @@ function PhotoPicker({ sampledHex, onColor }) {
                 Sampled
               </div>
               <div style={{ fontFamily:'Hanken Grotesk', fontSize:11, color:'var(--text-muted)', letterSpacing:'0.06em' }}>
-                {sampledHex.toUpperCase()}
+                <NoTr>{sampledHex.toUpperCase()}</NoTr>
               </div>
             </div>
           </>
@@ -3342,7 +3345,7 @@ function ShadeZoomControl({ color, origin, zoom, onZoom, onDraft, row, wide }) {
           padding:0, border:'none', background:'none', color:'var(--espresso)', cursor:'pointer', textDecoration:'underline', textUnderlineOffset:3,
         }}>
           <span style={{ width:16, height:16, borderRadius:5, background:back.hex, boxShadow:'0 0 0 1px var(--border)' }} />
-          Return to {back.hex.toUpperCase()}
+          Return to <NoTr>{back.hex.toUpperCase()}</NoTr>
         </button>
       )}
     </div>
@@ -3372,7 +3375,7 @@ function ShadeCard({ color, origin, zoom, onZoom, info, committed, onCommit, onJ
               <div key={label} style={{ flex:1, minWidth:0, display:'flex', flexDirection:'column', gap:4, paddingRight:12 }}>
                 <p style={{ fontSize:TYPE.eyebrow, fontWeight:500, letterSpacing:'0.12em', textTransform:'uppercase', color:'var(--espresso-mid)' }}>{label}</p>
                 <p style={{ fontFamily:'Gloock', fontSize:TYPE.name, lineHeight:1.15 }}>{c.name}</p>
-                <p style={{ fontSize:TYPE.body, color:'var(--espresso-mid)', letterSpacing:'0.04em' }}>{c.hex.toUpperCase()}</p>
+                <p style={{ fontSize:TYPE.body, color:'var(--espresso-mid)', letterSpacing:'0.04em' }}><NoTr>{c.hex.toUpperCase()}</NoTr></p>
               </div>
             ))}
           </div>
@@ -3382,7 +3385,7 @@ function ShadeCard({ color, origin, zoom, onZoom, info, committed, onCommit, onJ
         {!moved && (
           <div style={{ flex:'1 1 160px', minWidth:0, display:'flex', flexDirection:'column', gap:4 }}>
             <p style={{ fontFamily:'Gloock', fontSize:TYPE.title, lineHeight:1.1 }}>{color.name}</p>
-            <p style={{ fontSize:TYPE.body, color:'var(--espresso-mid)', letterSpacing:'0.04em' }}>{color.hex.toUpperCase()}</p>
+            <p style={{ fontSize:TYPE.body, color:'var(--espresso-mid)', letterSpacing:'0.04em' }}><NoTr>{color.hex.toUpperCase()}</NoTr></p>
           </div>
         )}
         <ShadeZoomControl color={color} origin={origin} zoom={zoom} onZoom={onZoom} onDraft={onDraft} wide={moved} />
@@ -3670,9 +3673,9 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
           {!typedHex && brandQuery.trim() && brandMatches.length === 0 && !shadeHits && normSearch(brandQuery).length >= 3 && (
             <div style={{ textAlign:'center', padding:'8px 0' }}>
               {missedShade ? (<>
-                <p style={emptyNote}>No {brandName(missedShade.brand)} shade matches "{missedShade.rest}". It may not be in the catalogue.</p>
+                <p style={emptyNote}>No <NoTr>{brandName(missedShade.brand)}</NoTr> shade matches "{missedShade.rest}". It may not be in the catalogue.</p>
                 <button onClick={() => pickBrand(missedShade.brand)} style={{ ...photoFallbackBtn, display:'block', margin:'6px auto 0' }}>
-                  See all {brandName(missedShade.brand)} shades
+                  See all <NoTr>{brandName(missedShade.brand)}</NoTr> shades
                 </button>
               </>) : (
                 <p style={emptyNote}>No brand or shade matches "{brandQuery.trim()}". It may not be in the catalogue.</p>
@@ -3697,7 +3700,7 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
                   background:'transparent', cursor:'pointer', textAlign:'left',
                   transition:'background 0.12s',
                 }}>
-                  <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:500, color:'var(--espresso)' }}>{brandName(b)}</span>
+                  <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:500, color:'var(--espresso)' }}><NoTr>{brandName(b)}</NoTr></span>
                   <span style={{ fontFamily:'Hanken Grotesk', fontSize:11, color:'var(--text-muted)', marginLeft:'auto', flexShrink:0 }}>
                     {brandCounts[b]} shade{brandCounts[b] !== 1 ? 's' : ''}
                   </span>
@@ -3716,8 +3719,8 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
                 }}>
                   <span style={{ width:24, height:24, borderRadius:'50%', background:p.hex, flexShrink:0, boxShadow:`0 1px 4px ${p.hex}66`, border:'1px solid rgba(42,26,20,0.08)' }} />
                   <span style={{ display:'flex', flexDirection:'column', minWidth:0, textAlign:'left' }}>
-                    <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:700, letterSpacing:'0.05em', textTransform:'uppercase', color:'var(--espresso)', lineHeight:1.25, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{titleCase(p.shade)}</span>
-                    <span style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{brandName(p.brand)} · {titleCase(p.product)}</span>
+                    <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:700, letterSpacing:'0.05em', textTransform:'uppercase', color:'var(--espresso)', lineHeight:1.25, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}><NoTr>{titleCase(p.shade)}</NoTr></span>
+                    <span style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}><NoTr>{brandName(p.brand)}</NoTr> · <NoTr>{titleCase(p.product)}</NoTr></span>
                   </span>
                 </button>
               ))}
@@ -3728,7 +3731,7 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
         <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
           <div style={{ display:'flex', alignItems:'center', gap:10 }}>
             <div style={chip}>
-              <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:500, color:'var(--espresso)' }}>{brandName(brand)}</span>
+              <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:500, color:'var(--espresso)' }}><NoTr>{brandName(brand)}</NoTr></span>
               <button onClick={changeBrand} title="Change brand" style={chipX}>×</button>
             </div>
           </div>
@@ -3753,7 +3756,7 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
               </div>
               {shadeMatches.length === 0 ? (
                 <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-                  <p style={emptyNote}>No {brandName(brand)} shades match "{shadeQuery.trim()}".</p>
+                  <p style={emptyNote}>No <NoTr>{brandName(brand)}</NoTr> shades match "{shadeQuery.trim()}".</p>
                   {elsewhere ? (
                     <div style={{ ...suggestBox, maxHeight:308 }}>
                       <span style={{ ...stepLabel, padding:'6px 12px 2px' }}>Other brands</span>
@@ -3764,7 +3767,7 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
                           background:'transparent', cursor:'pointer', textAlign:'left',
                           transition:'background 0.12s',
                         }}>
-                          <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:500, color:'var(--espresso)' }}>{brandName(b)}</span>
+                          <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:500, color:'var(--espresso)' }}><NoTr>{brandName(b)}</NoTr></span>
                           <span style={{ fontFamily:'Hanken Grotesk', fontSize:11, color:'var(--text-muted)', marginLeft:'auto', flexShrink:0 }}>
                             {brandCounts[b]} shade{brandCounts[b] !== 1 ? 's' : ''}
                           </span>
@@ -3782,8 +3785,8 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
                         }}>
                           <span style={{ width:24, height:24, borderRadius:'50%', background:p.hex, flexShrink:0, boxShadow:`0 1px 4px ${p.hex}66`, border:'1px solid rgba(42,26,20,0.08)' }} />
                           <span style={{ display:'flex', flexDirection:'column', minWidth:0, textAlign:'left' }}>
-                            <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:700, letterSpacing:'0.05em', textTransform:'uppercase', color:'var(--espresso)', lineHeight:1.25, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{titleCase(p.shade)}</span>
-                            <span style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{brandName(p.brand)} · {titleCase(p.product)}</span>
+                            <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:700, letterSpacing:'0.05em', textTransform:'uppercase', color:'var(--espresso)', lineHeight:1.25, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}><NoTr>{titleCase(p.shade)}</NoTr></span>
+                            <span style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}><NoTr>{brandName(p.brand)}</NoTr> · <NoTr>{titleCase(p.product)}</NoTr></span>
                           </span>
                         </button>
                       ))}
@@ -3813,8 +3816,8 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
                     }}>
                       <span style={{ width:24, height:24, borderRadius:'50%', background:p.hex, flexShrink:0, boxShadow:`0 1px 4px ${p.hex}66`, border:'1px solid rgba(42,26,20,0.08)' }} />
                       <span style={{ display:'flex', flexDirection:'column', minWidth:0, textAlign:'left' }}>
-                        <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:700, letterSpacing:'0.05em', textTransform:'uppercase', color:'var(--espresso)', lineHeight:1.25, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{titleCase(p.shade)}</span>
-                        <span style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{titleCase(p.product)} · {p.finish}</span>
+                        <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:700, letterSpacing:'0.05em', textTransform:'uppercase', color:'var(--espresso)', lineHeight:1.25, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}><NoTr>{titleCase(p.shade)}</NoTr></span>
+                        <span style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}><NoTr>{titleCase(p.product)}</NoTr> · {p.finish}</span>
                       </span>
                     </button>
                   ))}
@@ -3835,21 +3838,21 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
                   </div>
                 </div>
                 <div style={{ padding:'16px 20px 18px', borderTop:'1px solid var(--border)' }}>
-                  <div style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.body, fontWeight:500, color:'var(--espresso)' }}>{brandName(product.brand)}</div>
-                  <div style={{ fontFamily:'Gloock', fontSize:TYPE.name, color:'var(--espresso-mid)', lineHeight:1.2, marginTop:2 }}>{titleCase(product.shade)}</div>
+                  <div style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.body, fontWeight:500, color:'var(--espresso)' }}><NoTr>{brandName(product.brand)}</NoTr></div>
+                  <div style={{ fontFamily:'Gloock', fontSize:TYPE.name, color:'var(--espresso-mid)', lineHeight:1.2, marginTop:2 }}><NoTr>{titleCase(product.shade)}</NoTr></div>
                   {product.product && (
-                    <div style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.body, color:'var(--text-muted)', marginTop:4 }}>{titleCase(product.product)}</div>
+                    <div style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.body, color:'var(--text-muted)', marginTop:4 }}><NoTr>{titleCase(product.product)}</NoTr></div>
                   )}
-                  <div style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', marginTop:6, letterSpacing:'0.04em' }}>{product.hex.toUpperCase()}{product.discontinued && <DiscontinuedTag />}</div>
+                  <div style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', marginTop:6, letterSpacing:'0.04em' }}><NoTr>{product.hex.toUpperCase()}</NoTr>{product.discontinued && <DiscontinuedTag />}</div>
                 </div>
               </div>
               <div className="dupe-card-mobile" style={{ alignItems:'center', gap:14, padding:'14px 16px', background:'#fff', borderRadius:16, border:'1px solid var(--border)', boxShadow:'0 2px 12px var(--shadow)' }}>
                 <ProductThumb product={product} size={56} />
                 <ShadeChip hex={product.hex} height={56} width={9} />
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontFamily:'Hanken Grotesk', fontSize:12, fontWeight:500, color:'var(--espresso)' }}>{brandName(product.brand)}</div>
-                  <div style={{ fontFamily:'Gloock', fontSize:16, color:'var(--espresso-mid)', lineHeight:1.2 }}>{titleCase(product.shade)}</div>
-                  <div style={{ fontFamily:'Hanken Grotesk', fontSize:10, color:'var(--text-muted)', marginTop:2, letterSpacing:'0.04em' }}>{product.hex.toUpperCase()}{product.discontinued && <DiscontinuedTag />}</div>
+                  <div style={{ fontFamily:'Hanken Grotesk', fontSize:12, fontWeight:500, color:'var(--espresso)' }}><NoTr>{brandName(product.brand)}</NoTr></div>
+                  <div style={{ fontFamily:'Gloock', fontSize:16, color:'var(--espresso-mid)', lineHeight:1.2 }}><NoTr>{titleCase(product.shade)}</NoTr></div>
+                  <div style={{ fontFamily:'Hanken Grotesk', fontSize:10, color:'var(--text-muted)', marginTop:2, letterSpacing:'0.04em' }}><NoTr>{product.hex.toUpperCase()}</NoTr>{product.discontinued && <DiscontinuedTag />}</div>
                 </div>
               </div>
               <button onClick={() => onSelect(null)} style={{
@@ -3890,8 +3893,8 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
               }}>
                 <span style={{ width:10, height:26, borderRadius:2, background:p.hex, flexShrink:0 }} />
                 <span style={{ display:'flex', flexDirection:'column', minWidth:0 }}>
-                  <span className="popular-pick-shade" style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.body, color:'var(--espresso)', lineHeight:1.3, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{titleCase(p.shade)}</span>
-                  <span style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', lineHeight:1.3 }}>{brandName(p.brand)}</span>
+                  <span className="popular-pick-shade" style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.body, color:'var(--espresso)', lineHeight:1.3, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}><NoTr>{titleCase(p.shade)}</NoTr></span>
+                  <span style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', lineHeight:1.3 }}><NoTr>{brandName(p.brand)}</NoTr></span>
                 </span>
               </button>
             ))}
@@ -4770,7 +4773,7 @@ function App() {
               }}/>
               <div>
                 <div style={{ fontSize:12, fontWeight:500, color:'var(--espresso)', lineHeight:1.2 }}>{selectedColor.name}</div>
-                <div style={{ fontSize:10, color:'var(--text-muted)', letterSpacing:'0.06em' }}>{selectedColor.hex.toUpperCase()}</div>
+                <div style={{ fontSize:10, color:'var(--text-muted)', letterSpacing:'0.06em' }}><NoTr>{selectedColor.hex.toUpperCase()}</NoTr></div>
               </div>
               <button onClick={() => {
                 // In dupe mode, clearing the pill starts the search over (brand included)
@@ -4795,7 +4798,7 @@ function App() {
                   marginTop:4, padding:0, fontFamily:'Hanken Grotesk', fontSize:14, color:'var(--espresso)',
                   background:'transparent', border:'none', textDecoration:'underline', textUnderlineOffset:3, cursor:'pointer', textAlign:'left',
                 }}>
-                  Explore shades near {favShade(p)} →
+                  Explore shades near <NoTr>{favShade(p)}</NoTr> →
                 </button>
               </div>
             );
