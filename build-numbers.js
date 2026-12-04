@@ -29,13 +29,20 @@ const FILES = [
   'index.html', 'about/index.html', 'color-science/index.html', 'privacy/index.html', '404.html',
   'guides/index.html',
   'color-wheel/index.html', 'dupe-finder/index.html', 'photo-match/index.html', 'lipstick-color-chart/index.html',
-  'app.jsx', 'build-pages.js', 'build-dupe-pages.js', 'feed.xml', 'README.md', 'llms.txt',
+  'app.jsx', 'build-pages.js', 'build-dupe-pages.js', 'build-shade-pages.js', 'feed.xml', 'README.md', 'llms.txt',
 ];
 // Per-shade dupe pages: dupe-finder/<brand>/<shade>/index.html
 const dupeRoot = path.join(ROOT, 'dupe-finder');
 for (const brand of fs.readdirSync(dupeRoot, { withFileTypes: true }).filter(d => d.isDirectory())) {
   for (const shade of fs.readdirSync(path.join(dupeRoot, brand.name), { withFileTypes: true }).filter(d => d.isDirectory())) {
     FILES.push(`dupe-finder/${brand.name}/${shade.name}/index.html`);
+  }
+}
+// Shade pages: shades/<slug>/index.html
+const shadeRoot = path.join(ROOT, 'shades');
+if (fs.existsSync(shadeRoot)) {
+  for (const d of fs.readdirSync(shadeRoot, { withFileTypes: true }).filter(d => d.isDirectory() && d.name !== 'assets')) {
+    FILES.push(`shades/${d.name}/index.html`);
   }
 }
 

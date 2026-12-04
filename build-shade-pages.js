@@ -1,0 +1,580 @@
+// Writes the shade landing pages listed in shade-pages.js: one page per shade at /shades/<slug>/,
+// with the lipsticks nearest its wheel color(s), and the /shades/ index of all of them. Also fills
+// the shade cards at the end of the red and pink guides (between the shade-cards markers).
+//   npm run build:shades
+// Reads the catalogue file in data-build/ (readCatalogue in page-utils.js), not the Supabase table.
+// Product photos are saved as small WebP thumbnails in /shades/assets/; ones already saved (here or
+// in /dupe-finder/assets/) are reused, and ones no page shows any more are removed.
+// Each page also gets a share image (<slug>-share.png). Don't edit the generated pages.
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const sharp = require('sharp');
+const { PAGES, pageUrl } = require('./shade-pages');
+const { slug } = require('./dupe-shades');
+const { SITE, esc, nt, titleCase, brandName, FINISHES, FORMATS, formatGroup, CREAM, TEXT_MID, pageColors, inkOn,
+  readCatalogue, fetchImage, writeWebp, updateSitemap } = require('./page-utils');
+
+const ROOT = __dirname;
+const IMG_DIR = path.join(ROOT, 'shades', 'assets');
+const DUPE_IMG_DIR = path.join(ROOT, 'dupe-finder', 'assets');
+// Saved at about twice the size they are shown at, for sharp screens
+const THUMB = 144;
+const TOP = 24, BUDGET = 12;
+// What the lists show: lipsticks, liquids, stains and glosses (no liners, oils or balms)
+const LISTED_FORMATS = ['Bullet Lipstick', 'Lip Crayon', 'Liquid Lipstick', 'Lip Stain & Tint', 'Lip Gloss'];
+// The color wheel's results for a color: everything this close to it (WHEEL_RADIUS in app.jsx), at least
+// five, and every black lipstick for Onyx (blackMatches). The filter links only offer values found there.
+const WHEEL_RADIUS = 3.5;
+// The guides whose end gets the shade cards, and the family they show first
+const GUIDES = [['guides/red-lipstick/index.html', 'Red'], ['guides/pink-lipstick/index.html', 'Pink']];
+const FAMILY_HEADS = { Red: 'Reds', Pink: 'Pinks', Black: 'Black' };
+const GUIDE_LINKS = { Red: ['/guides/red-lipstick/', 'red lipstick guide'], Pink: ['/guides/pink-lipstick/', 'pink lipstick guide'] };
+
+const utils = vm.runInNewContext(
+  fs.readFileSync(path.join(ROOT, 'lipstick-utils.js'), 'utf8') + '\n;({ LIPSTICK_DATA, deltaE, hexToLab })', {});
+const wheelSlug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const wheelColor = name => {
+  const c = utils.LIPSTICK_DATA.find(c => c.name === name);
+  if (!c) throw new Error(`shade-pages: "${name}" is not a wheel color`);
+  return { ...c, lab: utils.hexToLab(c.hex) };
+};
+// Black as the app tells it (colorFamily in app.jsx): very dark and nearly colorless
+const isBlackLab = ([L, a, b]) => Math.hypot(a, b) < 12 && L < 22;
+
+const fullName = p => `${brandName(p.brand)} ${titleCase(p.shade)} ${titleCase(p.product)}`.trim();
+const finderUrl = p => `/dupe-finder/?brand=${encodeURIComponent(p.brand)}&amp;dupe=${encodeURIComponent(p.shade)}`;
+const wheelUrl = (c, filters = []) => `/color-wheel/?wheel=${wheelSlug(c.name)}` + filters.map(([k, v]) => `&amp;${k}=${encodeURIComponent(v)}`).join('');
+const productKey = p => `${p.brand}|${p.shade}`;
+const fmt = n => n.toLocaleString('en-US');
+const pct = (n, total) => Math.round(n / total * 100);
+const capFirst = s => s[0].toUpperCase() + s.slice(1);
+const titleWords = s => s.replace(/(^|[\s-])([a-z])/g, (m, sep, c) => sep + c.toUpperCase());
+
+// ── Photos ────────────────────────────────────────────────────────────────────
+// Saved under the same name the dupe pages use, so a photo either builder already has is copied over
+const used = new Set();
+const saving = new Map();
+async function image(p) {
+  if (!p.imageUrl) return null;
+  const name = `${slug(`${p.brand} ${p.product} ${p.shade}`)}-${THUMB}.webp`;
+  const file = path.join(IMG_DIR, name);
+  if (!saving.has(file)) saving.set(file, (async () => {
+    if (fs.existsSync(file)) return name;
+    const other = path.join(DUPE_IMG_DIR, name);
+    if (fs.existsSync(other)) { fs.copyFileSync(other, file); return name; }
+    try { await writeWebp(await fetchImage(p.imageUrl), file, THUMB); return name; }
+    catch (err) { console.warn(`no image for ${p.brand} / ${p.shade}: ${err.message}`); return null; }
+  })());
+  const saved = await saving.get(file);
+  if (saved) used.add(saved);
+  return saved && `/shades/assets/${saved}`;
+}
+// Runs fn over items a few at a time, so retailer sites aren't hit with hundreds of requests at once
+async function eachLimited(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); }));
+}
+// The first n of a list (closest first) that have a photo; one whose photo can't be had is passed over
+async function withPhotos(list, n) {
+  const out = [];
+  for (let i = 0; i < list.length && out.length < n; i += n - out.length) {
+    const batch = list.slice(i, i + n - out.length);
+    await eachLimited(batch, 8, async p => { p.img = await image(p); });
+    out.push(...batch.filter(p => p.img));
+  }
+  return out;
+}
+
+// ── Share image ───────────────────────────────────────────────────────────────
+const LIP_PATH = 'M1 34C8 20 20 3 34 3C42 3 46 9 50 12C54 9 58 3 66 3C80 3 92 20 99 34C82 33 66 30 50 32C34 30 18 33 1 34Z M2 37C18 38 34 37 50 38C66 37 82 38 98 37C90 56 72 68 50 68C28 68 10 56 2 37Z';
+async function shareImage(pg, colors, top) {
+  const name = `${pg.slug}-share.png`;
+  const line = (t, size, y, opts = '') => `<text x="80" y="${y}" font-size="${size}" ${opts}>${t}</text>`;
+  const fit = (t, size) => Math.min(size, Math.floor(560 / (t.length * 0.52)));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="${colors.tint}"/>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#2A1A14">
+    ${line('LIPSTICK COLOR FINDER', 22, 112, `font-family="Helvetica, Arial, sans-serif" letter-spacing="4" fill="${TEXT_MID}"`)}
+    ${line(esc(capFirst(pg.name)), fit(pg.name, 84), 300)}
+    ${line('lipsticks', 84, 395, `font-style="italic" fill="${colors.accent}"`)}
+    ${line(`${fmt(pg.count)} shades from ${fmt(pg.brandCount)} brands, sorted by color`, 26, 540, `font-family="Helvetica, Arial, sans-serif" fill="${TEXT_MID}"`)}
+  </g>
+  <g transform="translate(700 120) scale(4.2)"><path d="${LIP_PATH}" fill="${pg.wheel[0].hex}"/></g>
+  ${top.slice(0, 5).map((p, i) => `<circle cx="${738 + i * 82}" cy="480" r="32" fill="${p.hex}" stroke="${CREAM}" stroke-width="4"/>`).join('')}
+</svg>`;
+  await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(path.join(IMG_DIR, name));
+  return `/shades/assets/${name}`;
+}
+
+// ── Shared markup ─────────────────────────────────────────────────────────────
+const HEAD = (title, description, url, shareImg, shareAlt, jsonLd) => `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${url}">
+<meta property="og:site_name" content="Lipstick Color Finder">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">${shareImg ? `
+<meta property="og:image" content="${SITE}${shareImg}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(shareAlt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${SITE}${shareImg}">` : ''}
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
+<script src="/consent.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">`;
+
+const BASE_CSS = `*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#FAF6F1;color:#2A1A14;font-family:'Hanken Grotesk',system-ui,sans-serif}
+a{color:#2A1A14;text-decoration:none}a:hover{color:#96455C}
+:focus-visible{outline:2px solid #2A1A14;outline-offset:3px;border-radius:4px}
+h1,h2,h3{margin:0;font-family:'Gloock',serif;font-weight:400}
+p{margin:0}
+.u{text-decoration:underline;text-decoration-color:#C87890;text-underline-offset:3px}
+.in{max-width:1200px;margin:0 auto;padding-left:56px;padding-right:56px}
+.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:500}
+.tinted{background:var(--tint,#F6E2E8)}
+.site-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;padding-top:20px;padding-bottom:20px}
+.tinted:first-child{border-bottom:1px solid var(--tint-border,#EBCFD7)}
+.logo{font-size:13px;font-weight:500;letter-spacing:.16em;text-transform:uppercase}
+.site-nav{margin-left:auto;display:flex;gap:28px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.site-nav a{color:#5C3D30}.site-nav a:hover{color:#96455C}
+.site-nav a[aria-current]{color:#2A1A14;border-bottom:1.5px solid #2A1A14;padding-bottom:2px}
+.crumbs{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:#5C3D30}
+.crumbs a{color:#5C3D30}.crumbs [aria-current]{color:#2A1A14}
+h1{font-size:64px;line-height:1;letter-spacing:-.01em;text-wrap:balance}
+.lede{font-size:17px;line-height:1.6;color:#5C3D30;max-width:560px;text-wrap:pretty}
+.family{display:flex;flex-direction:column;gap:12px;padding-top:36px}
+.family h2{font-size:26px;line-height:1.1}
+.shade-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.shade-cards a{display:flex;flex-direction:column;height:100%;border:1px solid #E0D0C4;border-radius:12px;background:#fff;overflow:hidden;transition:border-color .15s}
+.shade-cards a:hover{color:#2A1A14;border-color:#C87890}
+.shade-cards i{display:block;height:52px}
+.shade-cards b{padding:9px 12px 0;font-size:14px;font-weight:600;line-height:1.25}
+.shade-cards span{padding:2px 12px 10px;font-size:12px;color:#5C3D30}
+.site-foot{border-top:1px solid #E0D0C4}
+.site-foot .in{display:flex;flex-wrap:wrap;gap:8px 20px;padding-top:20px;padding-bottom:20px;font-size:13px;color:#5C3D30}
+.site-foot a{color:#5C3D30}.site-foot a:first-child{margin-right:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:900px){h1{font-size:40px}}
+@media (max-width:540px){
+  .in{padding-left:20px;padding-right:20px}
+  .site-head{gap:10px 20px}
+  .site-nav{margin-left:0;gap:20px}
+}`;
+
+const siteHead = current => `<div class="tinted">
+  <header class="in site-head">
+    <a class="logo" href="/">Lipstick Color Finder</a>
+    <nav class="site-nav" aria-label="Main"><a href="/color-wheel/">Color wheel</a><a href="/shades/"${current ? ' aria-current="true"' : ''}>Shades</a><a href="/dupe-finder/">Dupe finder</a><a href="/guides/">Guides</a></nav>
+  </header>
+</div>`;
+const siteFoot = `<footer class="site-foot">
+  <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
+</footer>`;
+
+// A shade card: swatch, name and (on the site's own pages) the count
+const cardSwatch = pg => pg.wheel.length > 1
+  ? `linear-gradient(90deg,${pg.wheel.map((c, i) => `${c.hex} ${i / pg.wheel.length * 100}% ${(i + 1) / pg.wheel.length * 100}%`).join(',')})`
+  : pg.wheel[0].hex;
+const shadeCard = (pg, withCount) => `<li><a href="${pageUrl(pg)}"><i aria-hidden="true" style="background:${cardSwatch(pg)}"></i><b>${esc(capFirst(pg.name))}</b>${withCount ? `<span>${fmt(pg.count)} lipsticks</span>` : ''}</a></li>`;
+// The pages by family, in shade-pages.js order, with first's family leading
+function byFamily(pages, first) {
+  const families = [...new Set(pages.map(p => p.family))];
+  if (first) families.sort((a, b) => (b === first) - (a === first));
+  return families.map(f => [f, pages.filter(p => p.family === f)]);
+}
+
+// ── Shade page ────────────────────────────────────────────────────────────────
+function shadePage(pg, top, budget, colors, shareImg) {
+  const url = `${SITE}${pageUrl(pg)}`;
+  const Name = capFirst(pg.name), lc = pg.name.toLowerCase();
+  const title = `${titleWords(pg.name)} Lipstick${pg.also ? ` (${titleWords(pg.also)})` : ''}: ${fmt(pg.count)} Shades by Color`;
+  const description = `${fmt(pg.count)} ${lc} lipsticks${pg.also ? ` (${pg.also})` : ''} from ${fmt(pg.brandCount)} brands, sorted by measured color: the closest shades, the closest under $15, and filters for finish, brand and format.`;
+  const today = new Date().toISOString().slice(0, 10);
+  const updated = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const primary = pg.wheel[0];
+  const guide = GUIDE_LINKS[pg.family];
+  const family = PAGES.filter(p => p.family === pg.family && p !== pg);
+  const others = PAGES.filter(p => p.family !== pg.family);
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'CollectionPage', '@id': url, url, name: title, description, dateModified: today, inLanguage: 'en',
+        isPartOf: { '@type': 'WebSite', name: 'Lipstick Color Finder', url: `${SITE}/` } },
+      { '@type': 'BreadcrumbList',
+        itemListElement: [['Lipstick Color Finder', `${SITE}/`], ['Shades', `${SITE}/shades/`], [`${Name} lipstick`, url]]
+          .map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) },
+      { '@type': 'ItemList', name: `${Name} lipsticks, closest first`, itemListOrder: 'https://schema.org/ItemListOrderAscending',
+        itemListElement: top.slice(0, 12).map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: fullName(p), url: `${SITE}${finderUrl(p).replace(/&amp;/g, '&')}` })) },
+    ],
+  };
+
+  const card = p => `
+        <li><a class="card" href="${finderUrl(p)}">
+          <span class="card-img">${p.img ? `<img src="${p.img}" alt="${esc(fullName(p))}" width="112" height="112" loading="lazy" decoding="async">` : ''}</span>
+          <span class="card-color" style="background:${p.hex}"></span>
+          <span class="card-body">
+            <span class="card-brand" translate="no">${esc(brandName(p.brand))}</span>
+            <span class="card-shade" translate="no">${esc(titleCase(p.shade))}</span>
+            <span class="card-meta">${[p.product && nt(esc(titleCase(p.product))), ...[p.finish, FORMATS[p.format] || p.format, p.tier].filter(Boolean).map(esc)].filter(Boolean).join(' · ')}</span>
+          </span>
+        </a></li>`;
+  const grid = (heading, sub, items) => !items.length ? '' : `
+    <section class="matches">
+      <h2>${heading}</h2>
+      <p class="sub">${sub}</p>
+      <ol class="grid">${items.map(card).join('')}
+      </ol>
+    </section>`;
+  const bars = rows => `<ul class="bars">${rows.map(([label, n]) => `
+          <li><span class="bar-label">${esc(label)}</span><span class="bar"><span style="width:${n}%"></span></span><span class="bar-n">${n}%</span></li>`).join('')}
+        </ul>`;
+
+  return `<!DOCTYPE html>
+<!-- Generated by build-shade-pages.js from shade-pages.js. Do not edit. -->
+<html lang="en">
+<head>
+${HEAD(title, description, url, shareImg, `${Name} on a lip shape beside the colors of the closest ${lc} lipsticks`, jsonLd)}
+<style>
+${BASE_CSS}
+body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.accent}}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;align-items:center;padding-top:48px;padding-bottom:64px}
+.hero-text{display:flex;flex-direction:column;gap:22px}
+.trust{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#5C3D30}
+.trust i{width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.swatches{background:#FAF6F1;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:18px;box-shadow:0 14px 40px rgba(110,50,40,.14)}
+.swatch{display:flex;align-items:center;gap:20px}
+.lip{flex:none;width:120px;aspect-ratio:10/7;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22${encodeURIComponent(LIP_PATH)}%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22${encodeURIComponent(LIP_PATH)}%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+.swatch-text{display:flex;flex-direction:column;gap:4px}
+.swatch-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8C6858}
+.swatch-name{font-family:'Gloock',serif;font-size:25px;line-height:1.1}
+.swatch-meta{font-size:13px;color:#5C3D30}
+.swatch-meta code{font-family:ui-monospace,Menlo,monospace}
+
+.matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
+.matches+.matches{padding-top:64px}
+.matches h2{font-size:36px;line-height:1.05}
+.sub{font-size:14px;line-height:1.5;color:#5C3D30;margin-top:-12px}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.card{display:flex;flex-direction:column;height:100%;background:#fff;border:1px solid #E0D0C4;border-radius:14px;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.card:hover{color:#2A1A14;border-color:#C87890;box-shadow:0 10px 28px rgba(42,26,20,.08)}
+.card-img{height:124px;display:flex;align-items:center;justify-content:center}
+.card-img img{height:100px;width:auto;display:block}
+.card-color{display:block;height:28px}
+.card-body{display:flex;flex-direction:column;gap:5px;padding:12px 14px 14px;flex:1}
+.card-brand{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.card-shade{font-size:15px;line-height:1.3;color:#5C3D30}
+.card-meta{font-size:12px;line-height:1.5;color:#5C3D30;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;padding-top:64px}
+.facts section{display:flex;flex-direction:column;gap:14px}
+.facts h2{font-size:24px;line-height:1.1}
+.bars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.bars li{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;align-items:center;gap:10px;font-size:13px;color:#5C3D30}
+.bar{height:10px;border-radius:6px;background:#EFE4DC;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--accent)}
+.bar-n{text-align:right;font-variant-numeric:tabular-nums}
+.brands{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:14px;color:#5C3D30}
+.brands li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E0D0C4;padding-bottom:8px}
+.brands b{font-weight:500;color:#2A1A14}
+.note{font-size:13px;line-height:1.6;color:#5C3D30}
+
+.cta-wrap{padding-top:64px}
+.cta{background:#2A1A14;color:#FAF6F1;border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;padding:44px 48px;align-items:center}
+.cta-text{display:flex;flex-direction:column;gap:14px}
+.cta .eyebrow{color:#E8B4C0;font-weight:400}
+.cta h2{font-size:36px;line-height:1.05;text-wrap:balance}
+.cta p{font-size:15px;line-height:1.6;color:#E6D6CC;text-wrap:pretty}
+.button{align-self:flex-start;margin-top:8px;background:#FAF6F1;color:#2A1A14;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:15px 26px;border-radius:40px;transition:background .15s}
+.button:hover{background:#E8B4C0;color:#2A1A14}
+.filters{background:#3A261E;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.filters>div{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.filters-label{width:64px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#C9B2A6}
+.filters a{font-size:13px;color:#FAF6F1;padding:6px 12px;border-radius:30px;border:1px solid #6A4E42;transition:border-color .15s}
+.filters a:hover{color:#FAF6F1;border-color:#E8B4C0}
+
+.more{display:flex;flex-direction:column;gap:18px;padding-top:64px;padding-bottom:56px}
+.more-head{display:flex;align-items:center;gap:16px}
+.more-head .eyebrow{color:#8C6858;font-weight:400;white-space:nowrap}
+.more-head hr{flex:1;height:1px;border:0;margin:0;background:#E0D0C4}
+.more-head a{font-size:13px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips a{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:30px;border:1.5px solid #E0D0C4;background:#fff;font-size:14px;transition:border-color .15s}
+.chips a:hover{color:#2A1A14;border-color:#C87890}
+.chips i{width:26px;height:26px;border-radius:50%}
+
+@media (max-width:1100px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:900px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:36px;padding-top:32px;padding-bottom:48px}
+  .facts{grid-template-columns:minmax(0,1fr);gap:40px}
+  .cta{grid-template-columns:minmax(0,1fr);gap:28px;padding:32px 28px}
+}
+@media (max-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@media (max-width:540px){
+  .swatches{padding:18px}
+  .lip{width:96px}
+  .matches h2,.cta h2{font-size:29px}
+  .card-img{height:108px}.card-img img{height:88px}
+  .card-body{padding:10px 12px 12px}
+  .more-head{flex-wrap:wrap}.more-head hr{display:none}
+}
+</style>
+</head>
+<body>
+${siteHead(false)}
+<main>
+  <div class="tinted">
+    <div class="in hero">
+      <div class="hero-text">
+        <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/shades/">Shades</a><span aria-hidden="true">/</span><span aria-current="page">${esc(Name)}</span></nav>
+        <h1>${esc(Name)} lipstick</h1>
+        <p class="lede">${esc(pg.intro)} We found ${fmt(pg.count)} lipsticks in this color from ${fmt(pg.brandCount)} brands, out of over 24,000 we've measured.</p>
+        <p class="trust"><span>Sorted by measured color</span><i aria-hidden="true"></i><span>Not sponsored</span><i aria-hidden="true"></i><span>Updated ${updated}</span></p>
+      </div>
+      <div class="swatches">${pg.wheel.map(c => `
+        <div class="swatch"><div class="lip" aria-hidden="true" style="background:${c.hex}"></div><div class="swatch-text">
+          <span class="swatch-label">On the color wheel</span>
+          <a class="swatch-name u" href="${wheelUrl(c)}">${esc(c.name)}</a>
+          <span class="swatch-meta">${c.tag ? `${esc(c.tag)} · ` : ''}<code translate="no">${c.hex.toUpperCase()}</code></span>
+        </div></div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <div class="in">
+${grid(`The closest ${esc(lc)} lipsticks`, `The ${top.length} lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.`, top)}
+${grid(`${esc(Name)} lipsticks under $15`, `The ${budget.length} nearest in color under $15, after the ones above.`, budget)}
+
+    <div class="facts">
+      <section>
+        <h2>By finish</h2>
+        ${bars(pg.finishes)}
+      </section>
+      <section>
+        <h2>By price</h2>
+        ${bars(pg.prices)}
+      </section>
+      <section>
+        <h2>Most shades from</h2>
+        <ul class="brands">${pg.topBrands.map(([b, n]) => `
+          <li><b translate="no">${esc(brandName(b))}</b><span>${n} ${n === 1 ? 'shade' : 'shades'}</span></li>`).join('')}
+        </ul>
+      </section>
+    </div>
+    <p class="note" style="margin-top:20px">Out of the ${fmt(pg.current)} ${esc(lc)} lipsticks still on sale. Each lipstick's color is measured from its product photo and grouped with the wheel color it is nearest to. <a class="u" href="/color-science/">How we measure color</a></p>
+
+    <div class="cta-wrap"><section class="cta">
+      <div class="cta-text">
+        <span class="eyebrow">Filter them your way</span>
+        <h2>Open ${esc(lc)} on the color wheel</h2>
+        <p>The color wheel shows the lipsticks nearest ${esc(primary.name)} and lets you filter by finish, brand, format and price, save favorites, and compare shades side by side.</p>
+        <a class="button" href="${wheelUrl(primary)}">Open the color wheel →</a>
+      </div>
+      <div class="filters">${pg.filterRows.map(([label, pills]) => `
+        <div><span class="filters-label">${label}</span>${pills.map(([text, f]) => `<a href="${wheelUrl(primary, [f])}">${esc(text)}</a>`).join('')}</div>`).join('')}
+      </div>
+    </section></div>
+
+    <nav class="more" aria-label="Other shades">
+      <div class="more-head"><span class="eyebrow">More ${esc(FAMILY_HEADS[pg.family].toLowerCase())}</span><hr>${guide ? `<a class="u" href="${guide[0]}">Read the ${guide[1]} →</a>` : ''}<a class="u" href="/shades/">All shades →</a></div>
+      <div class="chips">${(family.length ? family : others).map(o => `
+        <a href="${pageUrl(o)}"><i aria-hidden="true" style="background:${cardSwatch(o)}"></i>${esc(capFirst(o.name))}</a>`).join('')}
+      </div>${family.length ? `
+      <div class="more-head" style="margin-top:12px"><span class="eyebrow">Other shades</span><hr></div>
+      <div class="chips">${others.map(o => `
+        <a href="${pageUrl(o)}"><i aria-hidden="true" style="background:${cardSwatch(o)}"></i>${esc(capFirst(o.name))}</a>`).join('')}
+      </div>` : ''}
+    </nav>
+  </div>
+</main>
+${siteFoot}
+</body>
+</html>
+`;
+}
+
+// ── The /shades/ index ────────────────────────────────────────────────────────
+function hubPage(pages) {
+  const url = `${SITE}/shades/`;
+  const title = 'Lipstick Shades by Color: Reds, Pinks and Black';
+  const description = 'Lipsticks grouped by shade, from bright orange-red to black, each sorted by measured color across brands and prices.';
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'CollectionPage', '@id': url, url, name: title, description, inLanguage: 'en',
+        isPartOf: { '@type': 'WebSite', name: 'Lipstick Color Finder', url: `${SITE}/` } },
+      { '@type': 'BreadcrumbList',
+        itemListElement: [['Lipstick Color Finder', `${SITE}/`], ['Shades', url]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) },
+    ],
+  };
+  return `<!DOCTYPE html>
+<!-- Generated by build-shade-pages.js from shade-pages.js. Do not edit. -->
+<html lang="en">
+<head>
+${HEAD(title, description, url, null, '', jsonLd)}
+<style>
+${BASE_CSS}
+.hero{display:flex;flex-direction:column;gap:20px;padding-top:48px;padding-bottom:48px}
+.links{font-size:15px;line-height:1.6;color:#5C3D30;padding-top:40px;padding-bottom:56px}
+</style>
+</head>
+<body>
+${siteHead(true)}
+<main>
+  <div class="tinted">
+    <div class="in hero">
+      <h1>Lipstick shades</h1>
+      <p class="lede">Each shade lists the lipsticks nearest it in color, across brands and prices. Colors are measured from product photos.</p>
+    </div>
+  </div>
+  <div class="in">${byFamily(pages).map(([f, list]) => `
+    <section class="family">
+      <h2>${FAMILY_HEADS[f]}</h2>
+      <ul class="shade-cards">${list.map(pg => `
+        ${shadeCard(pg, true)}`).join('')}
+      </ul>
+    </section>`).join('')}
+    <p class="links">For any other color, use the <a class="u" href="/color-wheel/">color wheel</a> or the <a class="u" href="/lipstick-color-chart/">lipstick color chart</a>. For reds and pinks in depth, read the <a class="u" href="/guides/red-lipstick/">red</a> and <a class="u" href="/guides/pink-lipstick/">pink</a> lipstick guides.</p>
+  </div>
+</main>
+${siteFoot}
+</body>
+</html>
+`;
+}
+
+// ── Guide cards ───────────────────────────────────────────────────────────────
+// The section at the end of each guide, between these markers. No counts: the guides are
+// snapshots of the catalogue as it was when they were written.
+const START = '<!-- shade-cards: written by build-shade-pages.js -->', END = '<!-- /shade-cards -->';
+function guideCards(pages, first) {
+  return `${START}
+  <section style="max-width:1120px;margin:0 auto;padding:8px var(--gutter) 64px">
+    <style>
+      .guide-shades h2{margin:0;font-family:'Gloock',serif;font-weight:400;font-size:clamp(22px,2.8vw,30px);line-height:1.08}
+      .guide-shades h3{margin:28px 0 10px;font-family:'Hanken Grotesk',sans-serif;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#5C3D30}
+      .guide-shades ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px}
+      .guide-shades a{display:flex;flex-direction:column;height:100%;border:1px solid #E0D0C4;border-radius:10px;background:#fff;overflow:hidden;text-decoration:none;color:#2A1A14}
+      .guide-shades a:hover{border-color:#C87890}
+      .guide-shades i{display:block;height:44px}
+      .guide-shades b{padding:8px 10px 10px;font-family:'Hanken Grotesk',sans-serif;font-size:13px;font-weight:500;line-height:1.25}
+    </style>
+    <div class="guide-shades">
+      <h2>Lipsticks by shade</h2>
+      <p style="margin:12px 0 0;font-size:16px;line-height:1.6;color:#5C3D30;max-width:560px">Each shade lists the lipsticks nearest it in color, across brands and prices.</p>${byFamily(pages, first).map(([f, list]) => `
+      <h3>${FAMILY_HEADS[f]}</h3>
+      <ul>${list.map(pg => `
+        <li><a href="${pageUrl(pg)}"><i aria-hidden="true" style="background:${cardSwatch(pg)}"></i><b>${esc(capFirst(pg.name))}</b></a></li>`).join('')}
+      </ul>`).join('')}
+    </div>
+  </section>
+${END}`;
+}
+function writeGuideCards(pages) {
+  for (const [file, first] of GUIDES) {
+    const full = path.join(ROOT, file);
+    let html = fs.readFileSync(full, 'utf8');
+    const block = guideCards(pages, first);
+    if (html.includes(START)) html = html.slice(0, html.indexOf(START)) + block + html.slice(html.indexOf(END) + END.length);
+    else {
+      // First run: the cards go after the guide's last section, before the footer
+      const at = html.search(/\n<\/div>\n<footer class="site-foot">/);
+      if (at < 0) throw new Error(`${file}: can't find where the guide ends`);
+      html = html.slice(0, at) + '\n' + block + html.slice(at);
+    }
+    fs.writeFileSync(full, html);
+  }
+}
+
+// ── Build ─────────────────────────────────────────────────────────────────────
+(async () => {
+  const products = readCatalogue();
+  const wheel = utils.LIPSTICK_DATA.map(c => ({ name: c.name, lab: utils.hexToLab(c.hex) }));
+  // Each lipstick goes with the wheel color it is nearest to (as wheel-counts.json counts them)
+  for (const p of products) {
+    let best = null, bestD = Infinity;
+    for (const c of wheel) { const d = utils.deltaE(c.lab, p.lab); if (d < bestD) { bestD = d; best = c.name; } }
+    p.nearest = best;
+  }
+  const tidy = p => p.shade && p.shade.length <= 40 && !p.shade.includes('|') && p.hex;
+
+  for (const pg of PAGES) {
+    pg.wheel = pg.colors.map(wheelColor);
+    const members = products.filter(p => pg.colors.includes(p.nearest));
+    const current = members.filter(p => !p.discontinued);
+    pg.count = members.length;
+    pg.current = current.length;
+    pg.brandCount = new Set(members.map(p => p.brand)).size;
+    // Closest first (to whichever of the page's colors is nearer); the same shade in several product lines counts once
+    const seen = new Set();
+    pg.listed = current.filter(p => tidy(p) && LISTED_FORMATS.includes(p.format))
+      .map(p => ({ ...p, d: Math.min(...pg.wheel.map(c => utils.deltaE(c.lab, p.lab))) }))
+      .sort((a, b) => a.d - b.d)
+      .filter(p => { const k = productKey(p); if (seen.has(k)) return false; seen.add(k); return true; });
+    // Shares of the lipsticks still on sale, by finish and price
+    const share = (key, values, label = v => v) => values.map(v => [label(v), pct(current.filter(p => key(p) === v).length, current.length)]).filter(([, n]) => n > 0);
+    pg.finishes = share(p => p.finish, FINISHES, f => f === 'Shimmer' ? 'Shimmer & Metallic' : f).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    pg.prices = share(p => p.tier, ['$', '$$', '$$$', '$$$$'], t => ({ '$': '$ (under $15)', '$$': '$$', '$$$': '$$$', '$$$$': '$$$$' })[t]);
+    const brandCounts = new Map();
+    current.forEach(p => brandCounts.set(p.brand, (brandCounts.get(p.brand) || 0) + 1));
+    pg.topBrands = [...brandCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
+    // The filter links open the wheel on the page's first color, so they only offer values its results have
+    const primary = pg.wheel[0];
+    const band = (() => {
+      const live = products.filter(p => !p.discontinued);
+      if (isBlackLab(primary.lab)) return live.filter(p => isBlackLab(p.lab));
+      const ranked = live.map(p => ({ p, d: utils.deltaE(primary.lab, p.lab) })).sort((a, b) => a.d - b.d);
+      const inBand = ranked.filter(x => x.d <= WHEEL_RADIUS - 0.1);
+      return (inBand.length >= 5 ? inBand : ranked.slice(0, 5)).map(x => x.p);
+    })();
+    const counted = key => { const n = new Map(); band.forEach(p => n.set(key(p), (n.get(key(p)) || 0) + 1)); return n; };
+    const brands = [...counted(p => p.brand)].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b]) => b);
+    // A filter is only offered when it leaves at least three
+    const has = test => band.filter(test).length >= 3;
+    const finishes = FINISHES.filter(f => has(p => p.finish === f)).slice(0, 4);
+    const formats = ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Gloss', 'Lip Stain & Tint'].filter(f => has(p => formatGroup(p.format) === f));
+    pg.filterRows = [
+      ['Finish', finishes.map(f => [f === 'Shimmer' ? 'Shimmer & Metallic' : f, ['finish', f]])],
+      ['Format', formats.map(f => [f === 'Bullet Lipstick' ? 'Bullet & Crayon' : FORMATS[f], ['format', f]])],
+      ['Brand', brands.map(b => [brandName(b), ['fbrand', b]])],
+    ].filter(([, pills]) => pills.length);
+  }
+
+  fs.mkdirSync(IMG_DIR, { recursive: true });
+  for (const pg of PAGES) {
+    const top = await withPhotos(pg.listed, TOP);
+    // Under $15: the nearest ones not already in the list above
+    const budget = await withPhotos(pg.listed.filter(p => p.tier === '$' && !top.includes(p)), BUDGET);
+    const colors = pageColors(pg.wheel[0].hex);
+    const shareImg = await shareImage(pg, colors, top);
+    const dir = path.join(ROOT, pageUrl(pg));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.html'), shadePage(pg, top, budget, colors, shareImg));
+    console.log(`wrote ${pageUrl(pg).slice(1)}index.html (${fmt(pg.count)} lipsticks, ${top.length} listed, ${budget.length} under $15, ${[...top, ...budget].filter(p => !p.img).length} without a photo)`);
+  }
+  fs.writeFileSync(path.join(ROOT, 'shades', 'index.html'), hubPage(PAGES));
+  console.log('wrote shades/index.html');
+  writeGuideCards(PAGES);
+  console.log(`wrote the shade cards in ${GUIDES.map(([f]) => f).join(' and ')}`);
+
+  // Drop photos and share images no page shows any more
+  const shares = new Set(PAGES.map(pg => `${pg.slug}-share.png`));
+  for (const f of fs.readdirSync(IMG_DIR)) {
+    if ((f.endsWith('.webp') && !used.has(f)) || (f.endsWith('-share.png') && !shares.has(f))) fs.unlinkSync(path.join(IMG_DIR, f));
+  }
+  updateSitemap(['/shades/', ...PAGES.map(pageUrl)]);
+})().catch(err => { console.error(err); process.exit(1); });
