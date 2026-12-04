@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { SHADES: DUPE_SHADES, pageUrl: dupePageUrl } = require('./dupe-shades');
+const { shadePageFor, pageUrl: shadePageUrl } = require('./shade-pages');
 
 const SITE = 'https://lipstickcolorfinder.com';
 const HOME_TITLE = 'Lipstick Color Finder: 24,000+ Lipsticks, Glosses & Balms';
@@ -12,7 +13,8 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
 // The wheel's colors as small cards (swatch, name, lipstick count, hex), grouped by family
 // (WHEEL_FAMILIES in lipstick-utils.js) and ordered light to deep. The counts come from
-// wheel-counts.json, which `npm run build:counts` writes from the live catalogue.
+// wheel-counts.json, which `npm run build:counts` writes from the catalogue file. A color with a shade
+// page (shade-pages.js) links to it; the others open the color on the wheel.
 const wheel = require('vm').runInNewContext(
   fs.readFileSync(path.join(__dirname, 'lipstick-utils.js'), 'utf8') + '\n;({ LIPSTICK_DATA, WHEEL_FAMILIES, hexToLab })', {});
 const wheelCounts = JSON.parse(fs.readFileSync(path.join(__dirname, 'wheel-counts.json'), 'utf8'));
@@ -27,7 +29,7 @@ function wheelCards() {
     return `
     <p class="wheel-family">${family} lipstick shades</p>
     <div class="wheel-cards">${colors.map(c => `
-      <a href="/color-wheel/?wheel=${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}"><span class="wheel-card-swatch" style="background:${c.hex}"></span><span class="wheel-card-name">${c.name}</span><span class="wheel-card-count">${wheelCounts[c.name].toLocaleString('en-US')} ${wheelCounts[c.name] === 1 ? 'lipstick' : 'lipsticks'}</span><span class="wheel-card-hex">${c.hex.toUpperCase()}</span></a>`).join('')}
+      <a href="${shadePageFor(c.name) ? shadePageUrl(shadePageFor(c.name)) : `/color-wheel/?wheel=${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}"><span class="wheel-card-swatch" style="background:${c.hex}"></span><span class="wheel-card-name">${c.name}</span><span class="wheel-card-count">${wheelCounts[c.name].toLocaleString('en-US')} ${wheelCounts[c.name] === 1 ? 'lipstick' : 'lipsticks'}</span><span class="wheel-card-hex">${c.hex.toUpperCase()}</span></a>`).join('')}
     </div>`;
   }).join('');
   if (left.size) throw new Error(`build-pages: wheel colors missing from WHEEL_FAMILIES: ${[...left.keys()].join(', ')}`);
