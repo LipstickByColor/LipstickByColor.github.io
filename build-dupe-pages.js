@@ -13,8 +13,8 @@ const path = require('path');
 const vm = require('vm');
 const sharp = require('sharp');
 const { SHADES, slug, pageUrl } = require('./dupe-shades');
+const { SITE, esc, nt, titleCase, brandName, CREAM, TEXT_MID, contrast, pageColors, inkOn, fetchImage, writeWebp, updateSitemap, FINISHES, FORMATS, formatGroup } = require('./page-utils');
 
-const SITE = 'https://lipstickcolorfinder.com';
 const IMG_DIR = path.join(__dirname, 'dupe-finder', 'assets');
 // Saved at about twice the size they are shown at, for sharp screens
 const THUMB = 144, SOURCE_IMG = 240;
@@ -32,16 +32,12 @@ const SKIP = [
 ];
 
 
-// The finder's filter values (FINISH_ORDER and FORMAT_ORDER in app.jsx), with the short names shown here
-const FINISHES = ['Matte', 'Semi-Matte', 'Satin', 'Cream', 'Glossy', 'Sheer', 'Shimmer'];
-const FORMATS = { 'Bullet Lipstick':'Bullet', 'Lip Crayon':'Crayon', 'Liquid Lipstick':'Liquid', 'Lip Gloss':'Gloss', 'Lip Stain & Tint':'Stain', 'Lip Oil':'Oil', 'Lip Balm & Care':'Balm' };
+// The finder's filter values and their short names (FINISHES, FORMATS) are in page-utils.js
 // What to call a product of each format in a sentence
 const FORMAT_NOUNS = { 'Lip Crayon':'lip crayon', 'Liquid Lipstick':'liquid lipstick', 'Lip Gloss':'gloss', 'Lip Stain & Tint':'stain', 'Lip Oil':'lip oil', 'Lip Balm & Care':'balm' };
 // The page's two lists only show lipsticks that can stand in for the original: these formats
 // (no glosses, oils, balms or pencils), in the original's finish or one close to it
 const LISTED_FORMATS = ['Bullet Lipstick', 'Lip Crayon', 'Liquid Lipstick', 'Lip Stain & Tint'];
-// The finder filters crayons with bullets (formatGroup in app.jsx), under one option
-const formatGroup = f => f === 'Lip Crayon' ? 'Bullet Lipstick' : f;
 const FORMAT_PILLS = { 'Bullet Lipstick':'Bullet & Crayon' };
 const SIMILAR_FINISHES = {
   'Matte': ['Matte', 'Semi-Matte'],
@@ -63,10 +59,6 @@ const finishNote = src => {
 const SCALE_MAX = 4;
 const BANDS = [[0, 1, 'Very close'], [1, 2, 'Close'], [2, 3.5, 'Similar'], [3.5, SCALE_MAX, 'Same family']];
 
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-// Display names, the same rule the app and guides use (search-utils.js)
-const { titleCase, brandName } = vm.runInNewContext(
-  fs.readFileSync(path.join(__dirname, 'search-utils.js'), 'utf8') + '\n;({ titleCase, brandName })', {});
 const finderUrl = (p, filters = []) => `/dupe-finder/?brand=${encodeURIComponent(p.brand)}&amp;dupe=${encodeURIComponent(p.shade)}`
   + filters.map(([k, v]) => `&amp;${k}=${encodeURIComponent(v)}`).join('');
 // Every match for the shade: the dupe finder, or the color chart at the shade's chartHex
@@ -77,43 +69,7 @@ const fullName = p => `${brandName(p.brand)} ${titleCase(p.shade)} ${titleCase(p
 const utils = vm.runInNewContext(
   fs.readFileSync(path.join(__dirname, 'lipstick-utils.js'), 'utf8') + '\n;({ deltaE, hexToLab })', {});
 
-// ── Page colors ───────────────────────────────────────────────────────────────
-// Each page is tinted with a pale wash of its shade, worked out here (in OKLab) rather than
-// with CSS color-mix, so every page's text contrast can be checked before it is written.
-const CREAM = '#faf6f1', TEXT_MID = '#5c3d30';
-const toLin = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-const fromLin = c => Math.round(Math.max(0, Math.min(1, c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)) * 255);
-const rgbOf = hex => [1, 3, 5].map(i => toLin(parseInt(hex.slice(i, i + 2), 16)));
-function hexToOklab(hex) {
-  const [r, g, b] = rgbOf(hex);
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
-}
-function oklabToHex([L, a, b]) {
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
-  return '#' + [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s]
-    .map(c => fromLin(c).toString(16).padStart(2, '0')).join('');
-}
-const luminance = hex => { const [r, g, b] = rgbOf(hex); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-const contrast = (x, y) => { const [hi, lo] = [luminance(x), luminance(y)].sort((p, q) => q - p); return (hi + 0.05) / (lo + 0.05); };
-// share of the shade mixed into cream, with its chroma capped so deep reds still give a soft tint
-function wash(hex, share, maxChroma) {
-  const c = hexToOklab(CREAM), o = hexToOklab(hex);
-  const [L, a, b] = c.map((v, i) => v + (o[i] - v) * share);
-  const k = Math.min(1, maxChroma / (Math.hypot(a, b) || 1));
-  return oklabToHex([L, a * k, b * k]);
-}
-function pageColors(hex) {
-  const tint = wash(hex, 0.18, 0.03), border = wash(hex, 0.30, 0.05);
-  // The accent on "dupes" is a darker version of the shade, darkened further until it reads on the tint
-  const [L, a, b] = hexToOklab(hex);
-  let accent, dl = 0.12;
-  do { accent = oklabToHex([Math.max(0, L - dl), a, b]); dl += 0.02; } while (contrast(accent, tint) < 4.5 && dl < 1);
-  if (contrast(accent, tint) < 4.5 || contrast(TEXT_MID, tint) < 4.5) throw new Error(`text on the ${hex} tint (${tint}) is too faint`);
-  return { tint, border, accent };
-}
+// Page colors (pageColors, the tint and the accent on "dupes") are worked out in page-utils.js
 
 // ── Catalogue ─────────────────────────────────────────────────────────────────
 async function fetchCatalogue() {
@@ -147,9 +103,7 @@ const PHOTO_DIR = path.join(__dirname, 'dupe-photos');
 const hash = s => require('crypto').createHash('sha1').update(s).digest('hex').slice(0, 8);
 async function photoBytes(source) {
   if (source.startsWith('dupe-photos/')) return fs.readFileSync(path.join(PHOTO_DIR, path.basename(source)));
-  const res = await fetch(source.replace(/^\/\//, 'https://'), { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', Accept: 'image/avif,image/webp,image/*,*/*;q=0.8' }, signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error(`status ${res.status}`);
-  return Buffer.from(await res.arrayBuffer());
+  return fetchImage(source);
 }
 const saving = new Map();
 function savePhoto(p, px, dir, quiet) {
@@ -162,8 +116,7 @@ function savePhoto(p, px, dir, quiet) {
     const other = path.join(dir === IMG_DIR ? CANDIDATE_DIR : IMG_DIR, name);
     if (fs.existsSync(other)) { fs.copyFileSync(other, file); return name; }
     try {
-      await sharp(await photoBytes(source)).flatten({ background: '#fff' })
-        .resize(px, px, { fit: 'contain', background: '#fff' }).webp({ quality: 80 }).toFile(file);
+      await writeWebp(await photoBytes(source), file, px);
       return name;
     } catch (err) {
       if (quiet) { saving.delete(file); throw err; }
@@ -211,8 +164,6 @@ async function shareImage(s, src, top, colors) {
 // result card in the app); matchData is what that view shows, keyed by matchKey
 const matchKey = p => slug(`${p.brand} ${p.shade}`);
 const tierName = d => BANDS.find(([, hi], i) => d <= hi || i === BANDS.length - 1)[2];
-// Dark or white text, whichever reads better on a color
-const inkOn = hex => contrast(hex, '#2a1a14') >= contrast(hex, '#ffffff') ? '#2A1A14' : '#FFFFFF';
 const dedupe = list => list.filter((p, i) => list.findIndex(q => matchKey(q) === matchKey(p)) === i);
 function matchData(matches) {
   const out = {};
@@ -226,8 +177,6 @@ function matchData(matches) {
   };
   return JSON.stringify(out).replace(/</g, '\\u003c');
 }
-// Names and hex codes are kept as written when a browser translates the page
-const nt = t => `<span translate="no">${t}</span>`;
 const card = (s, src) => (p, i) => `
           <li><a class="card" href="${finderUrl(p)}" data-match="${matchKey(p)}">
             <span class="card-img">${p.img ? `<img src="${p.img}" alt="${esc(fullName(p))}" width="112" height="112" loading="lazy" decoding="async">` : ''}<span class="rank">${String(i + 1).padStart(2, '0')}</span></span>
@@ -774,18 +723,7 @@ async function writePages(shades, picks) {
   }
 
   // List the pages in the sitemap, with today as the date they last changed
-  const sitemapPath = path.join(__dirname, 'sitemap.xml');
-  let sitemap = fs.readFileSync(sitemapPath, 'utf8');
-  const today = new Date().toISOString().slice(0, 10);
-  for (const s of written) {
-    const loc = `${SITE}${pageUrl(s)}`;
-    if (sitemap.includes(`<loc>${loc}</loc>`)) {
-      sitemap = sitemap.replace(new RegExp(`(<loc>${loc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc>\\s*<lastmod>)[^<]*`), `$1${today}`);
-      continue;
-    }
-    sitemap = sitemap.replace('</urlset>', `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>\n</urlset>`);
-  }
-  fs.writeFileSync(sitemapPath, sitemap);
+  updateSitemap(written.map(pageUrl));
 }
 
 // ── Picker ────────────────────────────────────────────────────────────────────
