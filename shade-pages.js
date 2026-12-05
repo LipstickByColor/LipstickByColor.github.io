@@ -86,7 +86,7 @@ const PAGES = [
     intro: 'A muted, medium-deep pink with a slight brown lean, often called mauve.' },
   // Black
   { slug: 'black', family: 'Black', colors: ['Onyx'], name: 'Black', desc: 'black and near-black',
-    known: [['NYX Alien', 'nyx professional makeup', 'alien'], ['KVD Beauty Black Briar', 'kvd beauty', 'black briar'], ['Maybelline Explorer', 'maybelline', 'explorer']],
+    known: [['NYX Alien', 'nyx professional makeup', 'alien'], ['KVD Beauty Black Briar', 'kvd beauty', 'black briar'], ['Jeffree Star Weirdo', 'jeffree star cosmetics', 'weirdo']],
     intro: 'Black and near-black lipsticks.' },
 ];
 

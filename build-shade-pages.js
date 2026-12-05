@@ -900,7 +900,9 @@ function pickServer() {
 
   for (const pg of PAGES) {
     pg.wheel = pg.colors.map(wheelColor);
-    const members = products.filter(p => pg.colors.includes(p.nearest));
+    // The black page takes what measures as black, as the wheel's Onyx does: navy, deep purple and dark
+    // green lipsticks are nearest Onyx too (the wheel has no blue, green or near-black purple) but aren't black
+    const members = pg.wheel.some(c => isBlackLab(c.lab)) ? products.filter(p => isBlackLab(p.lab)) : products.filter(p => pg.colors.includes(p.nearest));
     const current = members.filter(p => !p.discontinued);
     pg.count = members.length;
     pg.current = current.length;
