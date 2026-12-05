@@ -91,6 +91,49 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -220,7 +263,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
       <h2>Well-known warm pink lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=120%20iconic%20rose">
+        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=120%20iconic%20rose" data-match="dior-120-iconic-rose">
           <span class="card-img"><img src="/shades/assets/dior-rouge-dior-on-stage-120-iconic-rose-144.webp" alt="Dior 120 Iconic Rose Rouge Dior On Stage" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#cf7a78"></span>
           <span class="card-body">
@@ -229,7 +272,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
             <span class="card-meta"><span translate="no">Rouge Dior On Stage</span> · Satin · Bullet · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=rare%20beauty&amp;dupe=confident">
+        <li><a class="card" href="/dupe-finder/?brand=rare%20beauty&amp;dupe=confident" data-match="rare-beauty-confident">
           <span class="card-img"><img src="/shades/assets/rare-beauty-lip-souffle-matte-lip-cream-confident-144.webp" alt="Rare Beauty Confident Lip Soufflé Matte Lip Cream" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#c37279"></span>
           <span class="card-body">
@@ -238,7 +281,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
             <span class="card-meta"><span translate="no">Lip Soufflé Matte Lip Cream</span> · Matte · Liquid · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=pink%20peppermint">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=pink%20peppermint" data-match="mac-cosmetics-pink-peppermint">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-m-a-cximal-sleek-satin-lipstick-pink-peppermint-144.webp" alt="MAC Pink Peppermint M·a·cximal Sleek Satin Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#cd7c8f"></span>
           <span class="card-body">
@@ -254,7 +297,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
       <h2>The closest warm pink lipsticks</h2>
       <p class="sub">The 5 lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=wycon%20cosmetics&amp;dupe=71%20silky">
+        <li><a class="card" href="/dupe-finder/?brand=wycon%20cosmetics&amp;dupe=71%20silky" data-match="wycon-cosmetics-71-silky">
           <span class="card-img"><img src="/shades/assets/wycon-cosmetics-long-lasting-liquid-lipstick-71-silky-144.webp" alt="Wycon Cosmetics 71 Silky Long Lasting Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#cb747d"></span>
           <span class="card-body">
@@ -263,7 +306,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
             <span class="card-meta"><span translate="no">Long Lasting Liquid Lipstick</span> · Matte · Liquid · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=120%20pink%20callisto">
+        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=120%20pink%20callisto" data-match="dior-120-pink-callisto">
           <span class="card-img"><img src="/shades/assets/dior-dior-addict-refill-120-pink-callisto-144.webp" alt="Dior 120 Pink Callisto Dior Addict Refill" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#ce7980"></span>
           <span class="card-body">
@@ -272,7 +315,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
             <span class="card-meta"><span translate="no">Dior Addict Refill</span> · Cream · Bullet · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=ilia&amp;dupe=tenderly">
+        <li><a class="card" href="/dupe-finder/?brand=ilia&amp;dupe=tenderly" data-match="ilia-tenderly">
           <span class="card-img"><img src="/shades/assets/ilia-multi-stick-tenderly-144.webp" alt="Ilia Tenderly Multi-Stick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#cd7a82"></span>
           <span class="card-body">
@@ -281,7 +324,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
             <span class="card-meta"><span translate="no">Multi-Stick</span> · Cream · Bullet · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=kevyn%20aucoin&amp;dupe=savanna">
+        <li><a class="card" href="/dupe-finder/?brand=kevyn%20aucoin&amp;dupe=savanna" data-match="kevyn-aucoin-savanna">
           <span class="card-img"><img src="/shades/assets/kevyn-aucoin-celestial-lip-gloss-savanna-144.webp" alt="Kevyn Aucoin Savanna Celestial Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#c5787f"></span>
           <span class="card-body">
@@ -290,7 +333,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
             <span class="card-meta"><span translate="no">Celestial Lip Gloss</span> · Glossy · Gloss · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=anastasia%20beverly%20hills&amp;dupe=peony">
+        <li><a class="card" href="/dupe-finder/?brand=anastasia%20beverly%20hills&amp;dupe=peony" data-match="anastasia-beverly-hills-peony">
           <span class="card-img"><img src="/shades/assets/anastasia-beverly-hills-matte-satin-lipstick-peony-144.webp" alt="Anastasia Beverly Hills Peony Matte &amp; Satin Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#c9787e"></span>
           <span class="card-body">
@@ -316,7 +359,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
       <h2>Warm pink lipsticks under $15</h2>
       <p class="sub">The 5 nearest in color under $15, after the ones above.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=005%20strut">
+        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=005%20strut" data-match="revlon-005-strut">
           <span class="card-img"><img src="/shades/assets/revlon-colorstay-limitless-matte-lipstick-005-strut-144.webp" alt="Revlon 005 Strut Colorstay Limitless Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#c97a84"></span>
           <span class="card-body">
@@ -325,7 +368,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
             <span class="card-meta"><span translate="no">Colorstay Limitless Matte Lipstick</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=kaely&amp;dupe=a-19%20nude%20pink">
+        <li><a class="card" href="/dupe-finder/?brand=kaely&amp;dupe=a-19%20nude%20pink" data-match="kaely-a-19-nude-pink">
           <span class="card-img"><img src="/shades/assets/kaely-2-in-1-mauve-metallic-lipstick-and-lip-liner-makeup-a-19-nude-pink-144.webp" alt="Kaely A-19 Nude Pink 2-In-1 Mauve Metallic Lipstick And Lip Liner Makeup" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#c4777f"></span>
           <span class="card-body">
@@ -334,7 +377,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
             <span class="card-meta"><span translate="no">2-In-1 Mauve Metallic Lipstick And Lip Liner Makeup</span> · Shimmer · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=cezanne&amp;dupe=02%20lazy%20rose">
+        <li><a class="card" href="/dupe-finder/?brand=cezanne&amp;dupe=02%20lazy%20rose" data-match="cezanne-02-lazy-rose">
           <span class="card-img"><img src="/shades/assets/cezanne-glow-fondue-lip-02-lazy-rose-144.webp" alt="Cezanne 02 Lazy Rose Glow Fondue Lip" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#c8727b"></span>
           <span class="card-body">
@@ -343,7 +386,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
             <span class="card-meta"><span translate="no">Glow Fondue Lip</span> · Glossy · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=etude&amp;dupe=%235%20mauvement">
+        <li><a class="card" href="/dupe-finder/?brand=etude&amp;dupe=%235%20mauvement" data-match="etude-5-mauvement">
           <span class="card-img"><img src="/shades/assets/etude-glow-fixing-tint-5-mauvement-144.webp" alt="Etude #5 Mauvement Glow Fixing Tint" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#c77884"></span>
           <span class="card-body">
@@ -352,7 +395,7 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
             <span class="card-meta"><span translate="no">Glow Fixing Tint</span> · Glossy · Stain · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=mua%20makeup%20academy&amp;dupe=love%20letter">
+        <li><a class="card" href="/dupe-finder/?brand=mua%20makeup%20academy&amp;dupe=love%20letter" data-match="mua-makeup-academy-love-letter">
           <span class="card-img"><img src="/shades/assets/mua-makeup-academy-mua-glossed-glaze-lipgloss-love-letter-144.webp" alt="MUA Makeup Academy Love Letter Mua Glossed Glaze Lipgloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#cf7b82"></span>
           <span class="card-body">
@@ -445,5 +488,78 @@ body{--tint:#f3dfdc;--tint-border:#eecfce;--accent:#9c4e58}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"dior-120-iconic-rose":{"brand":"Dior","shade":"120 Iconic Rose","product":"Rouge Dior On Stage","img":"/shades/assets/dior-rouge-dior-on-stage-120-iconic-rose-240.webp","alt":"Dior 120 Iconic Rose Rouge Dior On Stage","hex":"#cf7a78","ink":"#2A1A14","tier":"Same family","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=dior&dupe=120%20iconic%20rose","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"dior","product":"rouge dior on stage","shade":"120 iconic rose","finish":"Satin","hex":"#cf7a78"}},"rare-beauty-confident":{"brand":"Rare Beauty","shade":"Confident","product":"Lip Soufflé Matte Lip Cream","img":"/shades/assets/rare-beauty-lip-souffle-matte-lip-cream-confident-240.webp","alt":"Rare Beauty Confident Lip Soufflé Matte Lip Cream","hex":"#c37279","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=rare%20beauty&dupe=confident","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"rare beauty","product":"lip soufflé matte lip cream","shade":"confident","finish":"Matte","hex":"#c37279"}},"mac-cosmetics-pink-peppermint":{"brand":"MAC","shade":"Pink Peppermint","product":"M·a·cximal Sleek Satin Lipstick","img":"/shades/assets/mac-cosmetics-m-a-cximal-sleek-satin-lipstick-pink-peppermint-240.webp","alt":"MAC Pink Peppermint M·a·cximal Sleek Satin Lipstick","hex":"#cd7c8f","ink":"#2A1A14","tier":"Same family","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=pink%20peppermint","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"mac cosmetics","product":"m·a·cximal sleek satin lipstick","shade":"pink peppermint","finish":"Satin","hex":"#cd7c8f"}},"wycon-cosmetics-71-silky":{"brand":"Wycon Cosmetics","shade":"71 Silky","product":"Long Lasting Liquid Lipstick","img":"/shades/assets/wycon-cosmetics-long-lasting-liquid-lipstick-71-silky-240.webp","alt":"Wycon Cosmetics 71 Silky Long Lasting Liquid Lipstick","hex":"#cb747d","ink":"#2A1A14","tier":"Very close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=wycon%20cosmetics&dupe=71%20silky","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"wycon cosmetics","product":"long lasting liquid lipstick","shade":"71 silky","finish":"Matte","hex":"#cb747d"}},"dior-120-pink-callisto":{"brand":"Dior","shade":"120 Pink Callisto","product":"Dior Addict Refill","img":"/shades/assets/dior-dior-addict-refill-120-pink-callisto-240.webp","alt":"Dior 120 Pink Callisto Dior Addict Refill","hex":"#ce7980","ink":"#2A1A14","tier":"Close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=dior&dupe=120%20pink%20callisto","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"dior","product":"dior addict refill","shade":"120 pink callisto","finish":"Cream","hex":"#ce7980"}},"ilia-tenderly":{"brand":"Ilia","shade":"Tenderly","product":"Multi-Stick","img":"/shades/assets/ilia-multi-stick-tenderly-240.webp","alt":"Ilia Tenderly Multi-Stick","hex":"#cd7a82","ink":"#2A1A14","tier":"Close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=ilia&dupe=tenderly","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"ilia","product":"multi-stick","shade":"tenderly","finish":"Cream","hex":"#cd7a82"}},"kevyn-aucoin-savanna":{"brand":"Kevyn Aucoin","shade":"Savanna","product":"Celestial Lip Gloss","img":"/shades/assets/kevyn-aucoin-celestial-lip-gloss-savanna-240.webp","alt":"Kevyn Aucoin Savanna Celestial Lip Gloss","hex":"#c5787f","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=kevyn%20aucoin&dupe=savanna","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"kevyn aucoin","product":"celestial lip gloss","shade":"savanna","finish":"Glossy","hex":"#c5787f"}},"anastasia-beverly-hills-peony":{"brand":"Anastasia Beverly Hills","shade":"Peony","product":"Matte & Satin Lipstick","img":"/shades/assets/anastasia-beverly-hills-matte-satin-lipstick-peony-240.webp","alt":"Anastasia Beverly Hills Peony Matte & Satin Lipstick","hex":"#c9787e","ink":"#2A1A14","tier":"Close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=anastasia%20beverly%20hills&dupe=peony","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"anastasia beverly hills","product":"matte & satin lipstick","shade":"peony","finish":"Matte","hex":"#c9787e"}},"revlon-005-strut":{"brand":"Revlon","shade":"005 Strut","product":"Colorstay Limitless Matte Lipstick","img":"/shades/assets/revlon-colorstay-limitless-matte-lipstick-005-strut-240.webp","alt":"Revlon 005 Strut Colorstay Limitless Matte Lipstick","hex":"#c97a84","ink":"#2A1A14","tier":"Close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=revlon&dupe=005%20strut","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"revlon","product":"colorstay limitless matte lipstick","shade":"005 strut","finish":"Matte","hex":"#c97a84"}},"kaely-a-19-nude-pink":{"brand":"Kaely","shade":"A-19 Nude Pink","product":"2-In-1 Mauve Metallic Lipstick And Lip Liner Makeup","img":"/shades/assets/kaely-2-in-1-mauve-metallic-lipstick-and-lip-liner-makeup-a-19-nude-pink-240.webp","alt":"Kaely A-19 Nude Pink 2-In-1 Mauve Metallic Lipstick And Lip Liner Makeup","hex":"#c4777f","ink":"#2A1A14","tier":"Close","facts":[["Finish","Shimmer"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=kaely&dupe=a-19%20nude%20pink","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"kaely","product":"2-in-1 mauve metallic lipstick and lip liner makeup","shade":"a-19 nude pink","finish":"Shimmer","hex":"#c4777f"}},"cezanne-02-lazy-rose":{"brand":"Cezanne","shade":"02 Lazy Rose","product":"Glow Fondue Lip","img":"/shades/assets/cezanne-glow-fondue-lip-02-lazy-rose-240.webp","alt":"Cezanne 02 Lazy Rose Glow Fondue Lip","hex":"#c8727b","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=cezanne&dupe=02%20lazy%20rose","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"cezanne","product":"glow fondue lip","shade":"02 lazy rose","finish":"Glossy","hex":"#c8727b"}},"etude-5-mauvement":{"brand":"Etude","shade":"#5 Mauvement","product":"Glow Fixing Tint","img":"/shades/assets/etude-glow-fixing-tint-5-mauvement-240.webp","alt":"Etude #5 Mauvement Glow Fixing Tint","hex":"#c77884","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Stain & Tint"],["Price","$"]],"dupes":"/dupe-finder/?brand=etude&dupe=%235%20mauvement","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"etude","product":"glow fixing tint","shade":"#5 mauvement","finish":"Glossy","hex":"#c77884"}},"mua-makeup-academy-love-letter":{"brand":"MUA Makeup Academy","shade":"Love Letter","product":"Mua Glossed Glaze Lipgloss","img":"/shades/assets/mua-makeup-academy-mua-glossed-glaze-lipgloss-love-letter-240.webp","alt":"MUA Makeup Academy Love Letter Mua Glossed Glaze Lipgloss","hex":"#cf7b82","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=mua%20makeup%20academy&dupe=love%20letter","ref":["Rosy Pink","#ca7780","#2A1A14"],"save":{"brand":"mua makeup academy","product":"mua glossed glaze lipgloss","shade":"love letter","finish":"Glossy","hex":"#cf7b82"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>

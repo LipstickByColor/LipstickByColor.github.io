@@ -91,6 +91,49 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -220,7 +263,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
       <h2>Well-known dark red lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=chanel&amp;dupe=49%20ever%20red">
+        <li><a class="card" href="/dupe-finder/?brand=chanel&amp;dupe=49%20ever%20red" data-match="chanel-49-ever-red">
           <span class="card-img"><img src="/shades/assets/chanel-le-rouge-duo-ultra-tenue-ultrawear-liquid-lip-colour-49-ever-red-144.webp" alt="Chanel 49 Ever Red Le Rouge Duo Ultra Tenue Ultrawear Liquid Lip Colour" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#921f21"></span>
           <span class="card-body">
@@ -229,7 +272,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
             <span class="card-meta"><span translate="no">Le Rouge Duo Ultra Tenue Ultrawear Liquid Lip Colour</span> · Satin · Liquid · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=691%20rich%20ruby">
+        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=691%20rich%20ruby" data-match="maybelline-691-rich-ruby">
           <span class="card-img"><img src="/shades/assets/maybelline-color-sensational-creamy-matte-lip-color-691-rich-ruby-144.webp" alt="Maybelline 691 Rich Ruby Color Sensational Creamy Matte Lip Color" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#a81127"></span>
           <span class="card-body">
@@ -238,7 +281,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
             <span class="card-meta"><span translate="no">Color Sensational Creamy Matte Lip Color</span> · Matte · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=l%20oreal&amp;dupe=300%20le%20rouge%20paris">
+        <li><a class="card" href="/dupe-finder/?brand=l%20oreal&amp;dupe=300%20le%20rouge%20paris" data-match="l-oreal-300-le-rouge-paris">
           <span class="card-img"><img src="/shades/assets/l-oreal-paris-colour-riche-intense-volume-matte-lipstick-300-le-rouge-paris-144.webp" alt="L'Oréal 300 Le Rouge Paris Paris Colour Riche Intense Volume Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#952730"></span>
           <span class="card-body">
@@ -254,7 +297,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
       <h2>The closest dark red lipsticks</h2>
       <p class="sub">The 5 lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=wonderskin&amp;dupe=divine%20(burgundy%20red)">
+        <li><a class="card" href="/dupe-finder/?brand=wonderskin&amp;dupe=divine%20(burgundy%20red)" data-match="wonderskin-divine-burgundy-red">
           <span class="card-img"><img src="/shades/assets/wonderskin-wonder-blading-all-day-lip-stain-divine-burgundy-red-144.webp" alt="Wonderskin Divine (Burgundy Red) Wonder Blading All-Day Lip Stain" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#9d0a22"></span>
           <span class="card-body">
@@ -263,7 +306,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
             <span class="card-meta"><span translate="no">Wonder Blading All-Day Lip Stain</span> · Stain · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=lippy">
+        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=lippy" data-match="maybelline-lippy">
           <span class="card-img"><img src="/shades/assets/maybelline-super-stay-vinyl-ink-liquid-lipcolor-lippy-144.webp" alt="Maybelline Lippy Super Stay Vinyl Ink Liquid Lipcolor" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#981023"></span>
           <span class="card-body">
@@ -272,7 +315,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
             <span class="card-meta"><span translate="no">Super Stay Vinyl Ink Liquid Lipcolor</span> · Glossy · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=l%20oreal&amp;dupe=drunk%20in%20rose">
+        <li><a class="card" href="/dupe-finder/?brand=l%20oreal&amp;dupe=drunk%20in%20rose" data-match="l-oreal-drunk-in-rose">
           <span class="card-img"><img src="/shades/assets/l-oreal-infallible-lacque-resistance-liquid-lipstick-drunk-in-rose-144.webp" alt="L'Oréal Drunk In Rose Infallible Lacque Resistance Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#970c21"></span>
           <span class="card-body">
@@ -281,7 +324,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
             <span class="card-meta"><span translate="no">Infallible Lacque Resistance Liquid Lipstick</span> · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=ofra%20cosmetics&amp;dupe=lip%20lush%20-%20juicy">
+        <li><a class="card" href="/dupe-finder/?brand=ofra%20cosmetics&amp;dupe=lip%20lush%20-%20juicy" data-match="ofra-cosmetics-lip-lush-juicy">
           <span class="card-img"><img src="/shades/assets/ofra-cosmetics-lip-plumper-lip-lush-juicy-144.webp" alt="Ofra Cosmetics Lip Lush - Juicy Lip Plumper" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#9a1226"></span>
           <span class="card-body">
@@ -290,7 +333,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
             <span class="card-meta"><span translate="no">Lip Plumper</span> · Shimmer · Liquid · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=nars&amp;dupe=361%20%E2%80%94%20morocco">
+        <li><a class="card" href="/dupe-finder/?brand=nars&amp;dupe=361%20%E2%80%94%20morocco" data-match="nars-361-morocco">
           <span class="card-img"><img src="/shades/assets/nars-explicit-refillable-satin-lipstick-361-morocco-144.webp" alt="NARS 361 — Morocco Explicit Refillable Satin Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#9b0f27"></span>
           <span class="card-body">
@@ -316,7 +359,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
       <h2>Dark red lipsticks under $15</h2>
       <p class="sub">The 5 nearest in color under $15, after the ones above.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=tonymoly&amp;dupe=red%20shocking">
+        <li><a class="card" href="/dupe-finder/?brand=tonymoly&amp;dupe=red%20shocking" data-match="tonymoly-red-shocking">
           <span class="card-img"><img src="/shades/assets/tonymoly-perfect-lips-shocking-lip-red-shocking-144.webp" alt="TonyMoly Red Shocking Perfect Lips Shocking Lip" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#991927"></span>
           <span class="card-body">
@@ -325,7 +368,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
             <span class="card-meta"><span translate="no">Perfect Lips Shocking Lip</span> · Cream · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=nyx%20professional%20makeup&amp;dupe=cherry%20drenched">
+        <li><a class="card" href="/dupe-finder/?brand=nyx%20professional%20makeup&amp;dupe=cherry%20drenched" data-match="nyx-professional-makeup-cherry-drenched">
           <span class="card-img"><img src="/shades/assets/nyx-professional-makeup-lip-iv-hydrating-gloss-stain-cherry-drenched-144.webp" alt="NYX Professional Makeup Cherry Drenched Lip IV Hydrating Gloss Stain" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#9e071e"></span>
           <span class="card-body">
@@ -334,7 +377,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
             <span class="card-meta"><span translate="no">Lip IV Hydrating Gloss Stain</span> · Glossy · Stain · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=fire%20off">
+        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=fire%20off" data-match="revlon-fire-off">
           <span class="card-img"><img src="/shades/assets/revlon-colorstay-limitless-matte-liquid-lipstick-fire-off-144.webp" alt="Revlon Fire Off Colorstay Limitless Matte Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#981a25"></span>
           <span class="card-body">
@@ -343,7 +386,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
             <span class="card-meta"><span translate="no">Colorstay Limitless Matte Liquid Lipstick</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=red%20sapphire">
+        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=red%20sapphire" data-match="maybelline-red-sapphire">
           <span class="card-img"><img src="/shades/assets/maybelline-vinyl-ink-glimmer-collection-red-sapphire-144.webp" alt="Maybelline Red Sapphire Vinyl Ink Glimmer Collection" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#960b1e"></span>
           <span class="card-body">
@@ -352,7 +395,7 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
             <span class="card-meta"><span translate="no">Vinyl Ink Glimmer Collection</span> · Shimmer · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=milani&amp;dupe=200%20original">
+        <li><a class="card" href="/dupe-finder/?brand=milani&amp;dupe=200%20original" data-match="milani-200-original">
           <span class="card-img"><img src="/shades/assets/milani-color-fetish-satin-lipstick-200-original-144.webp" alt="Milani 200 Original Color Fetish™ Satin Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#990425"></span>
           <span class="card-body">
@@ -445,5 +488,78 @@ body{--tint:#ead0cb;--tint-border:#e1b7b1;--accent:#730000}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"chanel-49-ever-red":{"brand":"Chanel","shade":"49 Ever Red","product":"Le Rouge Duo Ultra Tenue Ultrawear Liquid Lip Colour","img":"/shades/assets/chanel-le-rouge-duo-ultra-tenue-ultrawear-liquid-lip-colour-49-ever-red-240.webp","alt":"Chanel 49 Ever Red Le Rouge Duo Ultra Tenue Ultrawear Liquid Lip Colour","hex":"#921f21","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Satin"],["Type","Liquid Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/chanel/49-ever-red/","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"chanel","product":"le rouge duo ultra tenue ultrawear liquid lip colour","shade":"49 ever red","finish":"Satin","hex":"#921f21"}},"maybelline-691-rich-ruby":{"brand":"Maybelline","shade":"691 Rich Ruby","product":"Color Sensational Creamy Matte Lip Color","img":"/shades/assets/maybelline-color-sensational-creamy-matte-lip-color-691-rich-ruby-240.webp","alt":"Maybelline 691 Rich Ruby Color Sensational Creamy Matte Lip Color","hex":"#a81127","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=maybelline&dupe=691%20rich%20ruby","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"maybelline","product":"color sensational creamy matte lip color","shade":"691 rich ruby","finish":"Matte","hex":"#a81127"}},"l-oreal-300-le-rouge-paris":{"brand":"L'Oréal","shade":"300 Le Rouge Paris","product":"Paris Colour Riche Intense Volume Matte Lipstick","img":"/shades/assets/l-oreal-paris-colour-riche-intense-volume-matte-lipstick-300-le-rouge-paris-240.webp","alt":"L'Oréal 300 Le Rouge Paris Paris Colour Riche Intense Volume Matte Lipstick","hex":"#952730","ink":"#FFFFFF","tier":"Same family","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=l%20oreal&dupe=300%20le%20rouge%20paris","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"l oreal","product":"paris colour riche intense volume matte lipstick","shade":"300 le rouge paris","finish":"Matte","hex":"#952730"}},"wonderskin-divine-burgundy-red":{"brand":"Wonderskin","shade":"Divine (Burgundy Red)","product":"Wonder Blading All-Day Lip Stain","img":"/shades/assets/wonderskin-wonder-blading-all-day-lip-stain-divine-burgundy-red-240.webp","alt":"Wonderskin Divine (Burgundy Red) Wonder Blading All-Day Lip Stain","hex":"#9d0a22","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Unlisted"],["Type","Lip Stain & Tint"],["Price","$$"]],"dupes":"/dupe-finder/?brand=wonderskin&dupe=divine%20(burgundy%20red)","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"wonderskin","product":"wonder blading all-day lip stain","shade":"divine (burgundy red)","finish":"","hex":"#9d0a22"}},"maybelline-lippy":{"brand":"Maybelline","shade":"Lippy","product":"Super Stay Vinyl Ink Liquid Lipcolor","img":"/shades/assets/maybelline-super-stay-vinyl-ink-liquid-lipcolor-lippy-240.webp","alt":"Maybelline Lippy Super Stay Vinyl Ink Liquid Lipcolor","hex":"#981023","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Glossy"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=maybelline&dupe=lippy","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"maybelline","product":"super stay vinyl ink liquid lipcolor","shade":"lippy","finish":"Glossy","hex":"#981023"}},"l-oreal-drunk-in-rose":{"brand":"L'Oréal","shade":"Drunk In Rose","product":"Infallible Lacque Resistance Liquid Lipstick","img":"/shades/assets/l-oreal-infallible-lacque-resistance-liquid-lipstick-drunk-in-rose-240.webp","alt":"L'Oréal Drunk In Rose Infallible Lacque Resistance Liquid Lipstick","hex":"#970c21","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Unlisted"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=l%20oreal&dupe=drunk%20in%20rose","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"l oreal","product":"infallible lacque resistance liquid lipstick","shade":"drunk in rose","finish":"","hex":"#970c21"}},"ofra-cosmetics-lip-lush-juicy":{"brand":"Ofra Cosmetics","shade":"Lip Lush - Juicy","product":"Lip Plumper","img":"/shades/assets/ofra-cosmetics-lip-plumper-lip-lush-juicy-240.webp","alt":"Ofra Cosmetics Lip Lush - Juicy Lip Plumper","hex":"#9a1226","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Shimmer"],["Type","Liquid Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=ofra%20cosmetics&dupe=lip%20lush%20-%20juicy","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"ofra cosmetics","product":"lip plumper","shade":"lip lush - juicy","finish":"Shimmer","hex":"#9a1226"}},"nars-361-morocco":{"brand":"NARS","shade":"361 — Morocco","product":"Explicit Refillable Satin Lipstick","img":"/shades/assets/nars-explicit-refillable-satin-lipstick-361-morocco-240.webp","alt":"NARS 361 — Morocco Explicit Refillable Satin Lipstick","hex":"#9b0f27","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=nars&dupe=361%20%E2%80%94%20morocco","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"nars","product":"explicit refillable satin lipstick","shade":"361 — morocco","finish":"Satin","hex":"#9b0f27"}},"tonymoly-red-shocking":{"brand":"TonyMoly","shade":"Red Shocking","product":"Perfect Lips Shocking Lip","img":"/shades/assets/tonymoly-perfect-lips-shocking-lip-red-shocking-240.webp","alt":"TonyMoly Red Shocking Perfect Lips Shocking Lip","hex":"#991927","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=tonymoly&dupe=red%20shocking","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"tonymoly","product":"perfect lips shocking lip","shade":"red shocking","finish":"Cream","hex":"#991927"}},"nyx-professional-makeup-cherry-drenched":{"brand":"NYX Professional Makeup","shade":"Cherry Drenched","product":"Lip IV Hydrating Gloss Stain","img":"/shades/assets/nyx-professional-makeup-lip-iv-hydrating-gloss-stain-cherry-drenched-240.webp","alt":"NYX Professional Makeup Cherry Drenched Lip IV Hydrating Gloss Stain","hex":"#9e071e","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Stain & Tint"],["Price","$"]],"dupes":"/dupe-finder/?brand=nyx%20professional%20makeup&dupe=cherry%20drenched","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"nyx professional makeup","product":"lip iv hydrating gloss stain","shade":"cherry drenched","finish":"Glossy","hex":"#9e071e"}},"revlon-fire-off":{"brand":"Revlon","shade":"Fire Off","product":"Colorstay Limitless Matte Liquid Lipstick","img":"/shades/assets/revlon-colorstay-limitless-matte-liquid-lipstick-fire-off-240.webp","alt":"Revlon Fire Off Colorstay Limitless Matte Liquid Lipstick","hex":"#981a25","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=revlon&dupe=fire%20off","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"revlon","product":"colorstay limitless matte liquid lipstick","shade":"fire off","finish":"Matte","hex":"#981a25"}},"maybelline-red-sapphire":{"brand":"Maybelline","shade":"Red Sapphire","product":"Vinyl Ink Glimmer Collection","img":"/shades/assets/maybelline-vinyl-ink-glimmer-collection-red-sapphire-240.webp","alt":"Maybelline Red Sapphire Vinyl Ink Glimmer Collection","hex":"#960b1e","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Shimmer"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=maybelline&dupe=red%20sapphire","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"maybelline","product":"vinyl ink glimmer collection","shade":"red sapphire","finish":"Shimmer","hex":"#960b1e"}},"milani-200-original":{"brand":"Milani","shade":"200 Original","product":"Color Fetish™ Satin Lipstick","img":"/shades/assets/milani-color-fetish-satin-lipstick-200-original-240.webp","alt":"Milani 200 Original Color Fetish™ Satin Lipstick","hex":"#990425","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=milani&dupe=200%20original","ref":["Scarlet","#9c0822","#FFFFFF"],"save":{"brand":"milani","product":"color fetish™ satin lipstick","shade":"200 original","finish":"Satin","hex":"#990425"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>

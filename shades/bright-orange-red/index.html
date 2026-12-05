@@ -91,6 +91,49 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -224,7 +267,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
       <h2>Well-known bright orange-red lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=lady%20danger">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=lady%20danger" data-match="mac-cosmetics-lady-danger">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-m-a-cximal-silky-matte-lipstick-lady-danger-144.webp" alt="MAC Lady Danger M·a·cximal Silky Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#de2a21"></span>
           <span class="card-body">
@@ -233,7 +276,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">M·a·cximal Silky Matte Lipstick</span> · Matte · Bullet · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=024%20fire%20%26%20ice">
+        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=024%20fire%20%26%20ice" data-match="revlon-024-fire-ice">
           <span class="card-img"><img src="/shades/assets/revlon-super-lustrous-lipstick-the-luscious-mattes-024-fire-ice-144.webp" alt="Revlon 024 Fire &amp; Ice Super Lustrous Lipstick The Luscious Mattes" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#db2129"></span>
           <span class="card-body">
@@ -242,7 +285,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Super Lustrous Lipstick The Luscious Mattes</span> · Matte · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=yves%20saint%20laurent&amp;dupe=13%20le%20orange">
+        <li><a class="card" href="/dupe-finder/?brand=yves%20saint%20laurent&amp;dupe=13%20le%20orange" data-match="yves-saint-laurent-13-le-orange">
           <span class="card-img"><img src="/shades/assets/yves-saint-laurent-rouge-pur-couture-caring-satin-lipstick-with-ceramides-13-le-orange-144.webp" alt="Yves Saint Laurent 13 Le Orange Rouge Pur Couture Caring Satin Lipstick With Ceramides" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#ca3121"></span>
           <span class="card-body">
@@ -259,7 +302,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
       <p class="sub">The 5 lipsticks nearest each shade, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <p class="row-head"><i aria-hidden="true" style="background:#de2a21"></i><b>Poppy</b><span>More orange, slightly lighter</span></p>
       <ol class="grid grid-row" aria-label="Poppy">
-        <li><a class="card" href="/dupe-finder/?brand=nars&amp;dupe=mischievous%20852%20(hot%20papaya)">
+        <li><a class="card" href="/dupe-finder/?brand=nars&amp;dupe=mischievous%20852%20(hot%20papaya)" data-match="nars-mischievous-852-hot-papaya">
           <span class="card-img"><img src="/shades/assets/nars-explicit-lipstick-mischievous-852-hot-papaya-144.webp" alt="NARS Mischievous 852 (Hot Papaya) Explicit Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#db2f22"></span>
           <span class="card-body">
@@ -268,7 +311,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Explicit Lipstick</span> · Satin · Bullet · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=rabanne&amp;dupe=636%20red%20seal">
+        <li><a class="card" href="/dupe-finder/?brand=rabanne&amp;dupe=636%20red%20seal" data-match="rabanne-636-red-seal">
           <span class="card-img"><img src="/shades/assets/rabanne-famous-lipcolor-matte-lipstick-636-red-seal-144.webp" alt="Rabanne 636 Red Seal Famous Lipcolor Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e22422"></span>
           <span class="card-body">
@@ -277,7 +320,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Famous Lipcolor Matte Lipstick</span> · Matte · Bullet · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=talented">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=talented" data-match="mac-cosmetics-talented">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-lipglass-air-non-sticky-lipgloss-talented-144.webp" alt="MAC Talented Lipglass Air Non-Sticky Lipgloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e12624"></span>
           <span class="card-body">
@@ -286,7 +329,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Lipglass Air Non-Sticky Lipgloss</span> · Glossy · Gloss · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=butter%20london&amp;dupe=plush%20rush%20lip%20gloss%20siren">
+        <li><a class="card" href="/dupe-finder/?brand=butter%20london&amp;dupe=plush%20rush%20lip%20gloss%20siren" data-match="butter-london-plush-rush-lip-gloss-siren">
           <span class="card-img"><img src="/shades/assets/butter-london-lip-gloss-plush-rush-lip-gloss-siren-144.webp" alt="Butter London Plush Rush Lip Gloss Siren Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#db3020"></span>
           <span class="card-body">
@@ -295,7 +338,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Lip Gloss</span> · Glossy · Gloss · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=house%20of%20sillage&amp;dupe=lip%20gloss%20luminizer">
+        <li><a class="card" href="/dupe-finder/?brand=house%20of%20sillage&amp;dupe=lip%20gloss%20luminizer" data-match="house-of-sillage-lip-gloss-luminizer">
           <span class="card-img"><img src="/shades/assets/house-of-sillage-beauty-lip-gloss-luminizer-144.webp" alt="House of Sillage Lip Gloss Luminizer Beauty" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e11d20"></span>
           <span class="card-body">
@@ -316,7 +359,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
       </ol>
       <p class="row-head"><i aria-hidden="true" style="background:#da0f18"></i><b>Vermilion</b><span>More red, deeper and more vivid</span></p>
       <ol class="grid grid-row" aria-label="Vermilion">
-        <li><a class="card" href="/dupe-finder/?brand=by%20terry&amp;dupe=n%C2%B015%20red%20shot">
+        <li><a class="card" href="/dupe-finder/?brand=by%20terry&amp;dupe=n%C2%B015%20red%20shot" data-match="by-terry-n-15-red-shot">
           <span class="card-img"><img src="/shades/assets/by-terry-lip-expert-shine-n-15-red-shot-144.webp" alt="By Terry N°15 Red Shot Lip-Expert Shine" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#da0f18"></span>
           <span class="card-body">
@@ -325,7 +368,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Lip-Expert Shine</span> · Glossy · Liquid · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=rms%20beauty&amp;dupe=beloved">
+        <li><a class="card" href="/dupe-finder/?brand=rms%20beauty&amp;dupe=beloved" data-match="rms-beauty-beloved">
           <span class="card-img"><img src="/shades/assets/rms-beauty-lip2cheek-beloved-144.webp" alt="RMS Beauty Beloved Lip2cheek" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#db0315"></span>
           <span class="card-body">
@@ -334,7 +377,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Lip2cheek</span> · Cream · Bullet · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=merry%20kissmass">
+        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=merry%20kissmass" data-match="covergirl-merry-kissmass">
           <span class="card-img"><img src="/shades/assets/covergirl-clean-fresh-yummy-gloss-plumper-merry-kissmass-144.webp" alt="CoverGirl Merry Kissmass Clean Fresh Yummy Gloss Plumper" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#d61317"></span>
           <span class="card-body">
@@ -343,7 +386,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Clean Fresh Yummy Gloss Plumper</span> · Glossy · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=colourpop&amp;dupe=clock%20out">
+        <li><a class="card" href="/dupe-finder/?brand=colourpop&amp;dupe=clock%20out" data-match="colourpop-clock-out">
           <span class="card-img"><img src="/shades/assets/colourpop-ultra-matte-lip-clock-out-144.webp" alt="ColourPop Clock Out Ultra Matte Lip" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#d9141d"></span>
           <span class="card-body">
@@ -352,7 +395,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Ultra Matte Lip</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=kylie%20cosmetics&amp;dupe=cherry%20burst">
+        <li><a class="card" href="/dupe-finder/?brand=kylie%20cosmetics&amp;dupe=cherry%20burst" data-match="kylie-cosmetics-cherry-burst">
           <span class="card-img"><img src="/shades/assets/kylie-cosmetics-coconut-water-lip-stain-cherry-burst-144.webp" alt="Kylie Cosmetics Cherry Burst Coconut Water Lip Stain" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#d80c1a"></span>
           <span class="card-body">
@@ -379,7 +422,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
       <p class="sub">The 5 nearest each shade under $15, after the ones above.</p>
       <p class="row-head"><i aria-hidden="true" style="background:#de2a21"></i><b>Poppy</b><span>More orange, slightly lighter</span></p>
       <ol class="grid grid-row" aria-label="Poppy">
-        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=y10%20ordinary%20orange">
+        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=y10%20ordinary%20orange" data-match="oulac-y10-ordinary-orange">
           <span class="card-img"><img src="/shades/assets/oulac-velvet-matte-lipstick-y10-ordinary-orange-144.webp" alt="Oulac Y10 Ordinary Orange Velvet Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#d73223"></span>
           <span class="card-body">
@@ -388,7 +431,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Velvet Matte Lipstick</span> · Semi-Matte · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=009%20hot%20take">
+        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=009%20hot%20take" data-match="revlon-009-hot-take">
           <span class="card-img"><img src="/shades/assets/revlon-colorstay-limitless-matte-lipstick-009-hot-take-144.webp" alt="Revlon 009 Hot Take Colorstay Limitless Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#d92d1e"></span>
           <span class="card-body">
@@ -397,7 +440,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Colorstay Limitless Matte Lipstick</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=the%20lip%20bar&amp;dupe=camera%20ready">
+        <li><a class="card" href="/dupe-finder/?brand=the%20lip%20bar&amp;dupe=camera%20ready" data-match="the-lip-bar-camera-ready">
           <span class="card-img"><img src="/shades/assets/the-lip-bar-long-haul-longwear-lipstick-camera-ready-144.webp" alt="The Lip Bar Camera Ready Long Haul Longwear Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#d82922"></span>
           <span class="card-body">
@@ -406,7 +449,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Long Haul Longwear Lipstick</span> · Semi-Matte · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=strawberry%20hills">
+        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=strawberry%20hills" data-match="covergirl-strawberry-hills">
           <span class="card-img"><img src="/shades/assets/covergirl-outlast-forever-velvet-pigment-matte-lipstick-strawberry-hills-144.webp" alt="CoverGirl Strawberry Hills Outlast Forever Velvet Pigment Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e40a12"></span>
           <span class="card-body">
@@ -415,7 +458,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Outlast Forever Velvet Pigment Matte Lipstick</span> · Semi-Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=red-hot">
+        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=red-hot" data-match="maybelline-red-hot">
           <span class="card-img"><img src="/shades/assets/maybelline-super-stay-vinyl-ink-liquid-lipcolor-red-hot-144.webp" alt="Maybelline Red-Hot Super Stay Vinyl Ink Liquid Lipcolor" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e21011"></span>
           <span class="card-body">
@@ -436,7 +479,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
       </ol>
       <p class="row-head"><i aria-hidden="true" style="background:#da0f18"></i><b>Vermilion</b><span>More red, deeper and more vivid</span></p>
       <ol class="grid grid-row" aria-label="Vermilion">
-        <li><a class="card" href="/dupe-finder/?brand=bud%20k%20beauty&amp;dupe=304">
+        <li><a class="card" href="/dupe-finder/?brand=bud%20k%20beauty&amp;dupe=304" data-match="bud-k-beauty-304">
           <span class="card-img"><img src="/shades/assets/bud-k-beauty-lip-stick-glaze-304-144.webp" alt="Bud K Beauty 304 Lip Stick Glaze" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#d91a21"></span>
           <span class="card-body">
@@ -445,7 +488,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Lip Stick Glaze</span> · Glossy · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=top%20talent">
+        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=top%20talent" data-match="revlon-top-talent">
           <span class="card-img"><img src="/shades/assets/revlon-colorstay-limitless-matte-liquid-lipstick-top-talent-144.webp" alt="Revlon Top Talent Colorstay Limitless Matte Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#da0e0f"></span>
           <span class="card-body">
@@ -454,7 +497,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Colorstay Limitless Matte Liquid Lipstick</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=kaely&amp;dupe=1pcs%20120%23%20light%20red">
+        <li><a class="card" href="/dupe-finder/?brand=kaely&amp;dupe=1pcs%20120%23%20light%20red" data-match="kaely-1pcs-120-light-red">
           <span class="card-img"><img src="/shades/assets/kaely-evpct-lip-tains-peel-off-peel-off-lip-liner-tattoo-lip-stain-tint-gloss-marker-makeup-long-lasting-waterproof-24-hours-matte-finish-transfer-proof-pigmented-color-stay-lipsticks-125-nude-pink-1pcs-120-light-red-144.webp" alt="Kaely 1pcs 120# Light Red Evpct Lip Tains Peel Off, Peel Off Lip Liner Tattoo Lip Stain Tint Gloss Marker Makeup, Long Lasting Waterproof 24 Hours Matte Finish Transfer-Proof Pigmented Color Stay Lipsticks, 125 Nude Pink" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#dd0d0f"></span>
           <span class="card-body">
@@ -463,7 +506,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Evpct Lip Tains Peel Off, Peel Off Lip Liner Tattoo Lip Stain Tint Gloss Marker Makeup, Long Lasting Waterproof 24 Hours Matte Finish Transfer-Proof Pigmented Color Stay Lipsticks, 125 Nude Pink</span> · Matte · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=jason%20wu%20beauty&amp;dupe=hflc-19%20true%20red">
+        <li><a class="card" href="/dupe-finder/?brand=jason%20wu%20beauty&amp;dupe=hflc-19%20true%20red" data-match="jason-wu-beauty-hflc-19-true-red">
           <span class="card-img"><img src="/shades/assets/jason-wu-beauty-honey-fluff-lip-cream-hflc-19-true-red-144.webp" alt="Jason Wu Beauty Hflc-19 True Red Honey Fluff Lip Cream" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#d40214"></span>
           <span class="card-body">
@@ -472,7 +515,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
             <span class="card-meta"><span translate="no">Honey Fluff Lip Cream</span> · Cream · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=dancer">
+        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=dancer" data-match="maybelline-dancer">
           <span class="card-img"><img src="/shades/assets/maybelline-superstay-matte-ink-liquid-lipstick-dancer-144.webp" alt="Maybelline Dancer Superstay Matte Ink Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#dc0a0b"></span>
           <span class="card-body">
@@ -568,5 +611,78 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"mac-cosmetics-lady-danger":{"brand":"MAC","shade":"Lady Danger","product":"M·a·cximal Silky Matte Lipstick","img":"/shades/assets/mac-cosmetics-m-a-cximal-silky-matte-lipstick-lady-danger-240.webp","alt":"MAC Lady Danger M·a·cximal Silky Matte Lipstick","hex":"#de2a21","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=lady%20danger","ref":["Poppy","#de2a21","#FFFFFF"],"save":{"brand":"mac cosmetics","product":"m·a·cximal silky matte lipstick","shade":"lady danger","finish":"Matte","hex":"#de2a21"}},"revlon-024-fire-ice":{"brand":"Revlon","shade":"024 Fire & Ice","product":"Super Lustrous Lipstick The Luscious Mattes","img":"/shades/assets/revlon-super-lustrous-lipstick-the-luscious-mattes-024-fire-ice-240.webp","alt":"Revlon 024 Fire & Ice Super Lustrous Lipstick The Luscious Mattes","hex":"#db2129","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=revlon&dupe=024%20fire%20%26%20ice","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"revlon","product":"super lustrous lipstick the luscious mattes","shade":"024 fire & ice","finish":"Matte","hex":"#db2129"}},"yves-saint-laurent-13-le-orange":{"brand":"Yves Saint Laurent","shade":"13 Le Orange","product":"Rouge Pur Couture Caring Satin Lipstick With Ceramides","img":"/shades/assets/yves-saint-laurent-rouge-pur-couture-caring-satin-lipstick-with-ceramides-13-le-orange-240.webp","alt":"Yves Saint Laurent 13 Le Orange Rouge Pur Couture Caring Satin Lipstick With Ceramides","hex":"#ca3121","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=yves%20saint%20laurent&dupe=13%20le%20orange","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"yves saint laurent","product":"rouge pur couture caring satin lipstick with ceramides","shade":"13 le orange","finish":"Satin","hex":"#ca3121"}},"by-terry-n-15-red-shot":{"brand":"By Terry","shade":"N°15 Red Shot","product":"Lip-Expert Shine","img":"/shades/assets/by-terry-lip-expert-shine-n-15-red-shot-240.webp","alt":"By Terry N°15 Red Shot Lip-Expert Shine","hex":"#da0f18","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Glossy"],["Type","Liquid Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=by%20terry&dupe=n%C2%B015%20red%20shot","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"by terry","product":"lip-expert shine","shade":"n°15 red shot","finish":"Glossy","hex":"#da0f18"}},"rms-beauty-beloved":{"brand":"RMS Beauty","shade":"Beloved","product":"Lip2cheek","img":"/shades/assets/rms-beauty-lip2cheek-beloved-240.webp","alt":"RMS Beauty Beloved Lip2cheek","hex":"#db0315","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=rms%20beauty&dupe=beloved","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"rms beauty","product":"lip2cheek","shade":"beloved","finish":"Cream","hex":"#db0315"}},"nars-mischievous-852-hot-papaya":{"brand":"NARS","shade":"Mischievous 852 (Hot Papaya)","product":"Explicit Lipstick","img":"/shades/assets/nars-explicit-lipstick-mischievous-852-hot-papaya-240.webp","alt":"NARS Mischievous 852 (Hot Papaya) Explicit Lipstick","hex":"#db2f22","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=nars&dupe=mischievous%20852%20(hot%20papaya)","ref":["Poppy","#de2a21","#FFFFFF"],"save":{"brand":"nars","product":"explicit lipstick","shade":"mischievous 852 (hot papaya)","finish":"Satin","hex":"#db2f22"}},"covergirl-merry-kissmass":{"brand":"CoverGirl","shade":"Merry Kissmass","product":"Clean Fresh Yummy Gloss Plumper","img":"/shades/assets/covergirl-clean-fresh-yummy-gloss-plumper-merry-kissmass-240.webp","alt":"CoverGirl Merry Kissmass Clean Fresh Yummy Gloss Plumper","hex":"#d61317","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=covergirl&dupe=merry%20kissmass","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"covergirl","product":"clean fresh yummy gloss plumper","shade":"merry kissmass","finish":"Glossy","hex":"#d61317"}},"colourpop-clock-out":{"brand":"ColourPop","shade":"Clock Out","product":"Ultra Matte Lip","img":"/shades/assets/colourpop-ultra-matte-lip-clock-out-240.webp","alt":"ColourPop Clock Out Ultra Matte Lip","hex":"#d9141d","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=colourpop&dupe=clock%20out","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"colourpop","product":"ultra matte lip","shade":"clock out","finish":"Matte","hex":"#d9141d"}},"kylie-cosmetics-cherry-burst":{"brand":"Kylie Cosmetics","shade":"Cherry Burst","product":"Coconut Water Lip Stain","img":"/shades/assets/kylie-cosmetics-coconut-water-lip-stain-cherry-burst-240.webp","alt":"Kylie Cosmetics Cherry Burst Coconut Water Lip Stain","hex":"#d80c1a","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Sheer"],["Type","Lip Stain & Tint"],["Price","$$"]],"dupes":"/dupe-finder/?brand=kylie%20cosmetics&dupe=cherry%20burst","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"kylie cosmetics","product":"coconut water lip stain","shade":"cherry burst","finish":"Sheer","hex":"#d80c1a"}},"rabanne-636-red-seal":{"brand":"Rabanne","shade":"636 Red Seal","product":"Famous Lipcolor Matte Lipstick","img":"/shades/assets/rabanne-famous-lipcolor-matte-lipstick-636-red-seal-240.webp","alt":"Rabanne 636 Red Seal Famous Lipcolor Matte Lipstick","hex":"#e22422","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=rabanne&dupe=636%20red%20seal","ref":["Poppy","#de2a21","#FFFFFF"],"save":{"brand":"rabanne","product":"famous lipcolor matte lipstick","shade":"636 red seal","finish":"Matte","hex":"#e22422"}},"mac-cosmetics-talented":{"brand":"MAC","shade":"Talented","product":"Lipglass Air Non-Sticky Lipgloss","img":"/shades/assets/mac-cosmetics-lipglass-air-non-sticky-lipgloss-talented-240.webp","alt":"MAC Talented Lipglass Air Non-Sticky Lipgloss","hex":"#e12624","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=talented","ref":["Poppy","#de2a21","#FFFFFF"],"save":{"brand":"mac cosmetics","product":"lipglass air non-sticky lipgloss","shade":"talented","finish":"Glossy","hex":"#e12624"}},"butter-london-plush-rush-lip-gloss-siren":{"brand":"Butter London","shade":"Plush Rush Lip Gloss Siren","product":"Lip Gloss","img":"/shades/assets/butter-london-lip-gloss-plush-rush-lip-gloss-siren-240.webp","alt":"Butter London Plush Rush Lip Gloss Siren Lip Gloss","hex":"#db3020","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$$"]],"dupes":"/dupe-finder/?brand=butter%20london&dupe=plush%20rush%20lip%20gloss%20siren","ref":["Poppy","#de2a21","#FFFFFF"],"save":{"brand":"butter london","product":"lip gloss","shade":"plush rush lip gloss siren","finish":"Glossy","hex":"#db3020"}},"house-of-sillage-lip-gloss-luminizer":{"brand":"House of Sillage","shade":"Lip Gloss Luminizer","product":"Beauty","img":"/shades/assets/house-of-sillage-beauty-lip-gloss-luminizer-240.webp","alt":"House of Sillage Lip Gloss Luminizer Beauty","hex":"#e11d20","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=house%20of%20sillage&dupe=lip%20gloss%20luminizer","ref":["Poppy","#de2a21","#FFFFFF"],"save":{"brand":"house of sillage","product":"beauty","shade":"lip gloss luminizer","finish":"Glossy","hex":"#e11d20"}},"oulac-y10-ordinary-orange":{"brand":"Oulac","shade":"Y10 Ordinary Orange","product":"Velvet Matte Lipstick","img":"/shades/assets/oulac-velvet-matte-lipstick-y10-ordinary-orange-240.webp","alt":"Oulac Y10 Ordinary Orange Velvet Matte Lipstick","hex":"#d73223","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Semi-Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=oulac&dupe=y10%20ordinary%20orange","ref":["Poppy","#de2a21","#FFFFFF"],"save":{"brand":"oulac","product":"velvet matte lipstick","shade":"y10 ordinary orange","finish":"Semi-Matte","hex":"#d73223"}},"revlon-009-hot-take":{"brand":"Revlon","shade":"009 Hot Take","product":"Colorstay Limitless Matte Lipstick","img":"/shades/assets/revlon-colorstay-limitless-matte-lipstick-009-hot-take-240.webp","alt":"Revlon 009 Hot Take Colorstay Limitless Matte Lipstick","hex":"#d92d1e","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=revlon&dupe=009%20hot%20take","ref":["Poppy","#de2a21","#FFFFFF"],"save":{"brand":"revlon","product":"colorstay limitless matte lipstick","shade":"009 hot take","finish":"Matte","hex":"#d92d1e"}},"the-lip-bar-camera-ready":{"brand":"The Lip Bar","shade":"Camera Ready","product":"Long Haul Longwear Lipstick","img":"/shades/assets/the-lip-bar-long-haul-longwear-lipstick-camera-ready-240.webp","alt":"The Lip Bar Camera Ready Long Haul Longwear Lipstick","hex":"#d82922","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Semi-Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=the%20lip%20bar&dupe=camera%20ready","ref":["Poppy","#de2a21","#FFFFFF"],"save":{"brand":"the lip bar","product":"long haul longwear lipstick","shade":"camera ready","finish":"Semi-Matte","hex":"#d82922"}},"bud-k-beauty-304":{"brand":"Bud K Beauty","shade":"304","product":"Lip Stick Glaze","img":"/shades/assets/bud-k-beauty-lip-stick-glaze-304-240.webp","alt":"Bud K Beauty 304 Lip Stick Glaze","hex":"#d91a21","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Glossy"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=bud%20k%20beauty&dupe=304","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"bud k beauty","product":"lip stick glaze","shade":"304","finish":"Glossy","hex":"#d91a21"}},"revlon-top-talent":{"brand":"Revlon","shade":"Top Talent","product":"Colorstay Limitless Matte Liquid Lipstick","img":"/shades/assets/revlon-colorstay-limitless-matte-liquid-lipstick-top-talent-240.webp","alt":"Revlon Top Talent Colorstay Limitless Matte Liquid Lipstick","hex":"#da0e0f","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=revlon&dupe=top%20talent","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"revlon","product":"colorstay limitless matte liquid lipstick","shade":"top talent","finish":"Matte","hex":"#da0e0f"}},"kaely-1pcs-120-light-red":{"brand":"Kaely","shade":"1pcs 120# Light Red","product":"Evpct Lip Tains Peel Off, Peel Off Lip Liner Tattoo Lip Stain Tint Gloss Marker Makeup, Long Lasting Waterproof 24 Hours Matte Finish Transfer-Proof Pigmented Color Stay Lipsticks, 125 Nude Pink","img":"/shades/assets/kaely-evpct-lip-tains-peel-off-peel-off-lip-liner-tattoo-lip-stain-tint-gloss-marker-makeup-long-lasting-waterproof-24-hours-matte-finish-transfer-proof-pigmented-color-stay-lipsticks-125-nude-pink-1pcs-120-light-red-240.webp","alt":"Kaely 1pcs 120# Light Red Evpct Lip Tains Peel Off, Peel Off Lip Liner Tattoo Lip Stain Tint Gloss Marker Makeup, Long Lasting Waterproof 24 Hours Matte Finish Transfer-Proof Pigmented Color Stay Lipsticks, 125 Nude Pink","hex":"#dd0d0f","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=kaely&dupe=1pcs%20120%23%20light%20red","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"kaely","product":"evpct lip tains peel off, peel off lip liner tattoo lip stain tint gloss marker makeup, long lasting waterproof 24 hours matte finish transfer-proof pigmented color stay lipsticks, 125 nude pink","shade":"1pcs 120# light red","finish":"Matte","hex":"#dd0d0f"}},"jason-wu-beauty-hflc-19-true-red":{"brand":"Jason Wu Beauty","shade":"Hflc-19 True Red","product":"Honey Fluff Lip Cream","img":"/shades/assets/jason-wu-beauty-honey-fluff-lip-cream-hflc-19-true-red-240.webp","alt":"Jason Wu Beauty Hflc-19 True Red Honey Fluff Lip Cream","hex":"#d40214","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Cream"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=jason%20wu%20beauty&dupe=hflc-19%20true%20red","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"jason wu beauty","product":"honey fluff lip cream","shade":"hflc-19 true red","finish":"Cream","hex":"#d40214"}},"maybelline-dancer":{"brand":"Maybelline","shade":"Dancer","product":"Superstay Matte Ink Liquid Lipstick","img":"/shades/assets/maybelline-superstay-matte-ink-liquid-lipstick-dancer-240.webp","alt":"Maybelline Dancer Superstay Matte Ink Liquid Lipstick","hex":"#dc0a0b","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=maybelline&dupe=dancer","ref":["Vermilion","#da0f18","#FFFFFF"],"save":{"brand":"maybelline","product":"superstay matte ink liquid lipstick","shade":"dancer","finish":"Matte","hex":"#dc0a0b"}},"covergirl-strawberry-hills":{"brand":"CoverGirl","shade":"Strawberry Hills","product":"Outlast Forever Velvet Pigment Matte Lipstick","img":"/shades/assets/covergirl-outlast-forever-velvet-pigment-matte-lipstick-strawberry-hills-240.webp","alt":"CoverGirl Strawberry Hills Outlast Forever Velvet Pigment Matte Lipstick","hex":"#e40a12","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Semi-Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=covergirl&dupe=strawberry%20hills","ref":["Poppy","#de2a21","#FFFFFF"],"save":{"brand":"covergirl","product":"outlast forever velvet pigment matte lipstick","shade":"strawberry hills","finish":"Semi-Matte","hex":"#e40a12"}},"maybelline-red-hot":{"brand":"Maybelline","shade":"Red-Hot","product":"Super Stay Vinyl Ink Liquid Lipcolor","img":"/shades/assets/maybelline-super-stay-vinyl-ink-liquid-lipcolor-red-hot-240.webp","alt":"Maybelline Red-Hot Super Stay Vinyl Ink Liquid Lipcolor","hex":"#e21011","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Glossy"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=maybelline&dupe=red-hot","ref":["Poppy","#de2a21","#FFFFFF"],"save":{"brand":"maybelline","product":"super stay vinyl ink liquid lipcolor","shade":"red-hot","finish":"Glossy","hex":"#e21011"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>

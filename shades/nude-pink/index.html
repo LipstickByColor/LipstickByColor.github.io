@@ -91,6 +91,49 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -220,7 +263,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
       <h2>Well-known nude pink lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=oyster%20girl">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=oyster%20girl" data-match="mac-cosmetics-oyster-girl">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-lipglass-high-shine-conditioning-smoothing-lip-gloss-oyster-girl-144.webp" alt="MAC Oyster Girl Lipglass High-Shine, Conditioning + Smoothing Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#f1bbb9"></span>
           <span class="card-body">
@@ -229,7 +272,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
             <span class="card-meta"><span translate="no">Lipglass High-Shine, Conditioning + Smoothing Lip Gloss</span> · Glossy · Gloss · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=charlotte%20tilbury&amp;dupe=crystal%20happikiss">
+        <li><a class="card" href="/dupe-finder/?brand=charlotte%20tilbury&amp;dupe=crystal%20happikiss" data-match="charlotte-tilbury-crystal-happikiss">
           <span class="card-img"><img src="/shades/assets/charlotte-tilbury-hyaluronic-happikiss-crystal-happikiss-144.webp" alt="Charlotte Tilbury Crystal Happikiss Hyaluronic Happikiss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#f7d0d3"></span>
           <span class="card-body">
@@ -238,7 +281,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
             <span class="card-meta"><span translate="no">Hyaluronic Happikiss</span> · Balm · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=000%20diornatural">
+        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=000%20diornatural" data-match="dior-000-diornatural">
           <span class="card-img"><img src="/shades/assets/dior-rouge-dior-balm-000-diornatural-144.webp" alt="Dior 000 Diornatural Rouge Dior Balm" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#f5f3e8"></span>
           <span class="card-body">
@@ -254,7 +297,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
       <h2>The closest nude pink lipsticks</h2>
       <p class="sub">The 5 lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=pacifica&amp;dupe=jasmine%20kiss">
+        <li><a class="card" href="/dupe-finder/?brand=pacifica&amp;dupe=jasmine%20kiss" data-match="pacifica-jasmine-kiss">
           <span class="card-img"><img src="/shades/assets/pacifica-enlightened-lip-gloss-jasmine-kiss-144.webp" alt="Pacifica Jasmine Kiss Enlightened Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#f2c1bd"></span>
           <span class="card-body">
@@ -263,7 +306,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
             <span class="card-meta"><span translate="no">Enlightened Lip Gloss</span> · Glossy · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=sisley%20paris&amp;dupe=10%20sheer%20nude">
+        <li><a class="card" href="/dupe-finder/?brand=sisley%20paris&amp;dupe=10%20sheer%20nude" data-match="sisley-paris-10-sheer-nude">
           <span class="card-img"><img src="/shades/assets/sisley-paris-phyto-rouge-shine-10-sheer-nude-144.webp" alt="Sisley Paris 10 Sheer Nude Phyto-Rouge Shine" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#efbbb5"></span>
           <span class="card-body">
@@ -272,7 +315,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
             <span class="card-meta"><span translate="no">Phyto-Rouge Shine</span> · Sheer · Bullet · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=l%20oreal&amp;dupe=30%20pristine%20pink">
+        <li><a class="card" href="/dupe-finder/?brand=l%20oreal&amp;dupe=30%20pristine%20pink" data-match="l-oreal-30-pristine-pink">
           <span class="card-img"><img src="/shades/assets/l-oreal-glow-paradise-lip-balm-in-gloss-30-pristine-pink-144.webp" alt="L'Oréal 30 Pristine Pink Glow Paradise Lip Balm-In-Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#f7c1c0"></span>
           <span class="card-body">
@@ -281,7 +324,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
             <span class="card-meta"><span translate="no">Glow Paradise Lip Balm-In-Gloss</span> · Glossy · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=kjaer%20weis&amp;dupe=cherish">
+        <li><a class="card" href="/dupe-finder/?brand=kjaer%20weis&amp;dupe=cherish" data-match="kjaer-weis-cherish">
           <span class="card-img"><img src="/shades/assets/kjaer-weis-lip-gloss-cherish-144.webp" alt="Kjaer Weis Cherish Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#f6c6c4"></span>
           <span class="card-body">
@@ -290,7 +333,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
             <span class="card-meta"><span translate="no">Lip Gloss</span> · Glossy · Gloss · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=opal">
+        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=opal" data-match="maybelline-opal">
           <span class="card-img"><img src="/shades/assets/maybelline-lifter-gloss-with-hyaluronic-acid-opal-144.webp" alt="Maybelline Opal Lifter Gloss With Hyaluronic Acid" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#eec3bd"></span>
           <span class="card-body">
@@ -316,7 +359,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
       <h2>Nude pink lipsticks under $15</h2>
       <p class="sub">The 5 nearest in color under $15, after the ones above.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=pacifica&amp;dupe=berry%20juice">
+        <li><a class="card" href="/dupe-finder/?brand=pacifica&amp;dupe=berry%20juice" data-match="pacifica-berry-juice">
           <span class="card-img"><img src="/shades/assets/pacifica-enlightened-lip-gloss-berry-juice-144.webp" alt="Pacifica Berry Juice Enlightened Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#f3c2be"></span>
           <span class="card-body">
@@ -325,7 +368,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
             <span class="card-meta"><span translate="no">Enlightened Lip Gloss</span> · Glossy · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=rimmel&amp;dupe=sundae%20best">
+        <li><a class="card" href="/dupe-finder/?brand=rimmel&amp;dupe=sundae%20best" data-match="rimmel-sundae-best">
           <span class="card-img"><img src="/shades/assets/rimmel-stay-glossy-lip-gloss-sundae-best-144.webp" alt="Rimmel Sundae Best Stay Glossy Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#f4c5c5"></span>
           <span class="card-body">
@@ -334,7 +377,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
             <span class="card-meta"><span translate="no">Stay Glossy Lip Gloss</span> · Glossy · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=ulta&amp;dupe=rose%20goals">
+        <li><a class="card" href="/dupe-finder/?brand=ulta&amp;dupe=rose%20goals" data-match="ulta-rose-goals">
           <span class="card-img"><img src="/shades/assets/ulta-magic-marker-lip-stain-rose-goals-144.webp" alt="Ulta Rose Goals Magic Marker Lip Stain" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#fac4c2"></span>
           <span class="card-body">
@@ -343,7 +386,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
             <span class="card-meta"><span translate="no">Magic Marker Lip Stain</span> · Stain · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=kimchi%20chic%20beauty&amp;dupe=3sb-04%20cherry%20pie%20-%20dark%20rust">
+        <li><a class="card" href="/dupe-finder/?brand=kimchi%20chic%20beauty&amp;dupe=3sb-04%20cherry%20pie%20-%20dark%20rust" data-match="kimchi-chic-beauty-3sb-04-cherry-pie-dark-rust">
           <span class="card-img"><img src="/shades/assets/kimchi-chic-beauty-3sum-bear-04-cherry-pie-lips-eyes-cheeks-3sb-04-cherry-pie-dark-rust-144.webp" alt="Kimchi Chic Beauty 3sb-04 Cherry Pie - Dark Rust 3sum Bear - 04 Cherry Pie (Lips, Eyes &amp; Cheeks)" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#eac0b9"></span>
           <span class="card-body">
@@ -352,7 +395,7 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
             <span class="card-meta"><span translate="no">3sum Bear - 04 Cherry Pie (Lips, Eyes &amp; Cheeks)</span> · Cream · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=w7&amp;dupe=tan%20rose">
+        <li><a class="card" href="/dupe-finder/?brand=w7&amp;dupe=tan%20rose" data-match="w7-tan-rose">
           <span class="card-img"><img src="/shades/assets/w7-lip-bounce-light-reflecting-lip-gloss-tan-rose-144.webp" alt="W7 Tan Rose Lip Bounce Light Reflecting Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#f2c7c7"></span>
           <span class="card-body">
@@ -445,5 +488,78 @@ body{--tint:#f8ece7;--tint-border:#f7e5e1;--accent:#885e5b}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"mac-cosmetics-oyster-girl":{"brand":"MAC","shade":"Oyster Girl","product":"Lipglass High-Shine, Conditioning + Smoothing Lip Gloss","img":"/shades/assets/mac-cosmetics-lipglass-high-shine-conditioning-smoothing-lip-gloss-oyster-girl-240.webp","alt":"MAC Oyster Girl Lipglass High-Shine, Conditioning + Smoothing Lip Gloss","hex":"#f1bbb9","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=oyster%20girl","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"mac cosmetics","product":"lipglass high-shine, conditioning + smoothing lip gloss","shade":"oyster girl","finish":"Glossy","hex":"#f1bbb9"}},"charlotte-tilbury-crystal-happikiss":{"brand":"Charlotte Tilbury","shade":"Crystal Happikiss","product":"Hyaluronic Happikiss","img":"/shades/assets/charlotte-tilbury-hyaluronic-happikiss-crystal-happikiss-240.webp","alt":"Charlotte Tilbury Crystal Happikiss Hyaluronic Happikiss","hex":"#f7d0d3","ink":"#2A1A14","tier":"Same family","facts":[["Finish","Unlisted"],["Type","Lip Balm & Care"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=charlotte%20tilbury&dupe=crystal%20happikiss","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"charlotte tilbury","product":"hyaluronic happikiss","shade":"crystal happikiss","finish":"","hex":"#f7d0d3"}},"dior-000-diornatural":{"brand":"Dior","shade":"000 Diornatural","product":"Rouge Dior Balm","img":"/shades/assets/dior-rouge-dior-balm-000-diornatural-240.webp","alt":"Dior 000 Diornatural Rouge Dior Balm","hex":"#f5f3e8","ink":"#2A1A14","tier":"Same family","facts":[["Finish","Sheer"],["Type","Lip Balm & Care"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=dior&dupe=000%20diornatural","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"dior","product":"rouge dior balm","shade":"000 diornatural","finish":"Sheer","hex":"#f5f3e8"}},"pacifica-jasmine-kiss":{"brand":"Pacifica","shade":"Jasmine Kiss","product":"Enlightened Lip Gloss","img":"/shades/assets/pacifica-enlightened-lip-gloss-jasmine-kiss-240.webp","alt":"Pacifica Jasmine Kiss Enlightened Lip Gloss","hex":"#f2c1bd","ink":"#2A1A14","tier":"Very close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=pacifica&dupe=jasmine%20kiss","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"pacifica","product":"enlightened lip gloss","shade":"jasmine kiss","finish":"Glossy","hex":"#f2c1bd"}},"sisley-paris-10-sheer-nude":{"brand":"Sisley Paris","shade":"10 Sheer Nude","product":"Phyto-Rouge Shine","img":"/shades/assets/sisley-paris-phyto-rouge-shine-10-sheer-nude-240.webp","alt":"Sisley Paris 10 Sheer Nude Phyto-Rouge Shine","hex":"#efbbb5","ink":"#2A1A14","tier":"Close","facts":[["Finish","Sheer"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=sisley%20paris&dupe=10%20sheer%20nude","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"sisley paris","product":"phyto-rouge shine","shade":"10 sheer nude","finish":"Sheer","hex":"#efbbb5"}},"l-oreal-30-pristine-pink":{"brand":"L'Oréal","shade":"30 Pristine Pink","product":"Glow Paradise Lip Balm-In-Gloss","img":"/shades/assets/l-oreal-glow-paradise-lip-balm-in-gloss-30-pristine-pink-240.webp","alt":"L'Oréal 30 Pristine Pink Glow Paradise Lip Balm-In-Gloss","hex":"#f7c1c0","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=l%20oreal&dupe=30%20pristine%20pink","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"l oreal","product":"glow paradise lip balm-in-gloss","shade":"30 pristine pink","finish":"Glossy","hex":"#f7c1c0"}},"kjaer-weis-cherish":{"brand":"Kjaer Weis","shade":"Cherish","product":"Lip Gloss","img":"/shades/assets/kjaer-weis-lip-gloss-cherish-240.webp","alt":"Kjaer Weis Cherish Lip Gloss","hex":"#f6c6c4","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=kjaer%20weis&dupe=cherish","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"kjaer weis","product":"lip gloss","shade":"cherish","finish":"Glossy","hex":"#f6c6c4"}},"maybelline-opal":{"brand":"Maybelline","shade":"Opal","product":"Lifter Gloss With Hyaluronic Acid","img":"/shades/assets/maybelline-lifter-gloss-with-hyaluronic-acid-opal-240.webp","alt":"Maybelline Opal Lifter Gloss With Hyaluronic Acid","hex":"#eec3bd","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=maybelline&dupe=opal","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"maybelline","product":"lifter gloss with hyaluronic acid","shade":"opal","finish":"Glossy","hex":"#eec3bd"}},"pacifica-berry-juice":{"brand":"Pacifica","shade":"Berry Juice","product":"Enlightened Lip Gloss","img":"/shades/assets/pacifica-enlightened-lip-gloss-berry-juice-240.webp","alt":"Pacifica Berry Juice Enlightened Lip Gloss","hex":"#f3c2be","ink":"#2A1A14","tier":"Very close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=pacifica&dupe=berry%20juice","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"pacifica","product":"enlightened lip gloss","shade":"berry juice","finish":"Glossy","hex":"#f3c2be"}},"rimmel-sundae-best":{"brand":"Rimmel","shade":"Sundae Best","product":"Stay Glossy Lip Gloss","img":"/shades/assets/rimmel-stay-glossy-lip-gloss-sundae-best-240.webp","alt":"Rimmel Sundae Best Stay Glossy Lip Gloss","hex":"#f4c5c5","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=rimmel&dupe=sundae%20best","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"rimmel","product":"stay glossy lip gloss","shade":"sundae best","finish":"Glossy","hex":"#f4c5c5"}},"ulta-rose-goals":{"brand":"Ulta","shade":"Rose Goals","product":"Magic Marker Lip Stain","img":"/shades/assets/ulta-magic-marker-lip-stain-rose-goals-240.webp","alt":"Ulta Rose Goals Magic Marker Lip Stain","hex":"#fac4c2","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Unlisted"],["Type","Lip Stain & Tint"],["Price","$"]],"dupes":"/dupe-finder/?brand=ulta&dupe=rose%20goals","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"ulta","product":"magic marker lip stain","shade":"rose goals","finish":"","hex":"#fac4c2"}},"kimchi-chic-beauty-3sb-04-cherry-pie-dark-rust":{"brand":"Kimchi Chic Beauty","shade":"3sb-04 Cherry Pie - Dark Rust","product":"3sum Bear - 04 Cherry Pie (Lips, Eyes & Cheeks)","img":"/shades/assets/kimchi-chic-beauty-3sum-bear-04-cherry-pie-lips-eyes-cheeks-3sb-04-cherry-pie-dark-rust-240.webp","alt":"Kimchi Chic Beauty 3sb-04 Cherry Pie - Dark Rust 3sum Bear - 04 Cherry Pie (Lips, Eyes & Cheeks)","hex":"#eac0b9","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=kimchi%20chic%20beauty&dupe=3sb-04%20cherry%20pie%20-%20dark%20rust","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"kimchi chic beauty","product":"3sum bear - 04 cherry pie (lips, eyes & cheeks)","shade":"3sb-04 cherry pie - dark rust","finish":"Cream","hex":"#eac0b9"}},"w7-tan-rose":{"brand":"W7","shade":"Tan Rose","product":"Lip Bounce Light Reflecting Lip Gloss","img":"/shades/assets/w7-lip-bounce-light-reflecting-lip-gloss-tan-rose-240.webp","alt":"W7 Tan Rose Lip Bounce Light Reflecting Lip Gloss","hex":"#f2c7c7","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=w7&dupe=tan%20rose","ref":["Ballet","#efbfbb","#2A1A14"],"save":{"brand":"w7","product":"lip bounce light reflecting lip gloss","shade":"tan rose","finish":"Glossy","hex":"#f2c7c7"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>

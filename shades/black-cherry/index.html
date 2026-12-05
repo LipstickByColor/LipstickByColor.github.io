@@ -91,6 +91,49 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -220,7 +263,7 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
       <h2>Well-known black cherry lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=charlotte%20tilbury&amp;dupe=love%20liberty">
+        <li><a class="card" href="/dupe-finder/?brand=charlotte%20tilbury&amp;dupe=love%20liberty" data-match="charlotte-tilbury-love-liberty">
           <span class="card-img"><img src="/shades/assets/charlotte-tilbury-matte-revolution-lipstick-love-liberty-144.webp" alt="Charlotte Tilbury Love Liberty Matte Revolution Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#86222e"></span>
           <span class="card-body">
@@ -236,7 +279,7 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
       <h2>The closest black cherry lipsticks</h2>
       <p class="sub">The 5 lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=givenchy&amp;dupe=n37%20rouge%20grain%C3%A9">
+        <li><a class="card" href="/dupe-finder/?brand=givenchy&amp;dupe=n37%20rouge%20grain%C3%A9" data-match="givenchy-n37-rouge-graine">
           <span class="card-img"><img src="/shades/assets/givenchy-le-rouge-interdit-cream-velvet-lipstick-n37-rouge-graine-144.webp" alt="Givenchy N37 Rouge Grainé Le Rouge Interdit Cream Velvet Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#801426"></span>
           <span class="card-body">
@@ -245,7 +288,7 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
             <span class="card-meta"><span translate="no">Le Rouge Interdit Cream Velvet Lipstick</span> · Cream · Bullet · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=ogee&amp;dupe=thistle%20-%20sheer%20vibrant%20pink">
+        <li><a class="card" href="/dupe-finder/?brand=ogee&amp;dupe=thistle%20-%20sheer%20vibrant%20pink" data-match="ogee-thistle-sheer-vibrant-pink">
           <span class="card-img"><img src="/shades/assets/ogee-beyond-clean-lip-gloss-thistle-sheer-vibrant-pink-144.webp" alt="Ogee Thistle - Sheer Vibrant Pink Beyond Clean Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#82122a"></span>
           <span class="card-body">
@@ -254,7 +297,7 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
             <span class="card-meta"><span translate="no">Beyond Clean Lip Gloss</span> · Glossy · Gloss · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=uncut%20ruby">
+        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=uncut%20ruby" data-match="revlon-uncut-ruby">
           <span class="card-img"><img src="/shades/assets/revlon-super-lustrous-lipstick-uncut-ruby-144.webp" alt="Revlon Uncut Ruby Super Lustrous™ Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#861328"></span>
           <span class="card-body">
@@ -263,7 +306,7 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
             <span class="card-meta"><span translate="no">Super Lustrous™ Lipstick</span> · Cream · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=gucci&amp;dupe=509%20rosso%20ancora">
+        <li><a class="card" href="/dupe-finder/?brand=gucci&amp;dupe=509%20rosso%20ancora" data-match="gucci-509-rosso-ancora">
           <span class="card-img"><img src="/shades/assets/gucci-velvet-matte-lipstick-509-rosso-ancora-144.webp" alt="Gucci 509 Rosso Ancora Velvet Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#821526"></span>
           <span class="card-body">
@@ -272,7 +315,7 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
             <span class="card-meta"><span translate="no">Velvet Matte Lipstick</span> · Semi-Matte · Bullet · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=ilia&amp;dupe=true%20red">
+        <li><a class="card" href="/dupe-finder/?brand=ilia&amp;dupe=true%20red" data-match="ilia-true-red">
           <span class="card-img"><img src="/shades/assets/ilia-color-block-lipstick-true-red-144.webp" alt="Ilia True Red Color Block Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#7d1223"></span>
           <span class="card-body">
@@ -298,7 +341,7 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
       <h2>Black cherry lipsticks under $15</h2>
       <p class="sub">The 5 nearest in color under $15, after the ones above.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=kimchi%20chic%20beauty&amp;dupe=mpll-11%20girl%20next%20door%20-%20deep%20berry%20wine">
+        <li><a class="card" href="/dupe-finder/?brand=kimchi%20chic%20beauty&amp;dupe=mpll-11%20girl%20next%20door%20-%20deep%20berry%20wine" data-match="kimchi-chic-beauty-mpll-11-girl-next-door-deep-berry-wine">
           <span class="card-img"><img src="/shades/assets/kimchi-chic-beauty-mattely-poppin-liquid-lipstick-11-girl-next-door-mpll-11-girl-next-door-deep-berry-wine-144.webp" alt="Kimchi Chic Beauty Mpll-11 Girl Next Door - Deep Berry Wine Mattely Poppin Liquid Lipstick - 11 Girl Next Door" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#861029"></span>
           <span class="card-body">
@@ -307,7 +350,7 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
             <span class="card-meta"><span translate="no">Mattely Poppin Liquid Lipstick - 11 Girl Next Door</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=l.a.%20colors&amp;dupe=perception">
+        <li><a class="card" href="/dupe-finder/?brand=l.a.%20colors&amp;dupe=perception" data-match="l-a-colors-perception">
           <span class="card-img"><img src="/shades/assets/l-a-colors-matte-liquid-lip-color-perception-144.webp" alt="L.A. Colors Perception Matte Liquid Lip Color" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#85102a"></span>
           <span class="card-body">
@@ -316,7 +359,7 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
             <span class="card-meta"><span translate="no">Matte Liquid Lip Color</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=bud%20k%20beauty&amp;dupe=307">
+        <li><a class="card" href="/dupe-finder/?brand=bud%20k%20beauty&amp;dupe=307" data-match="bud-k-beauty-307">
           <span class="card-img"><img src="/shades/assets/bud-k-beauty-lip-stick-glaze-307-144.webp" alt="Bud K Beauty 307 Lip Stick Glaze" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#791423"></span>
           <span class="card-body">
@@ -325,7 +368,7 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
             <span class="card-meta"><span translate="no">Lip Stick Glaze</span> · Glossy · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=peripera&amp;dupe=32%20fuchsia%20red">
+        <li><a class="card" href="/dupe-finder/?brand=peripera&amp;dupe=32%20fuchsia%20red" data-match="peripera-32-fuchsia-red">
           <span class="card-img"><img src="/shades/assets/peripera-ink-the-velvet-32-fuchsia-red-144.webp" alt="Peripera 32 Fuchsia Red Ink The Velvet" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#801f29"></span>
           <span class="card-body">
@@ -334,7 +377,7 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
             <span class="card-meta"><span translate="no">Ink The Velvet</span> · Semi-Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=raisin%20rage">
+        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=raisin%20rage" data-match="revlon-raisin-rage">
           <span class="card-img"><img src="/shades/assets/revlon-super-lustrous-lipstick-raisin-rage-144.webp" alt="Revlon Raisin Rage Super Lustrous™ Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#7d1c2d"></span>
           <span class="card-body">
@@ -427,5 +470,78 @@ body{--tint:#e7ceca;--tint-border:#dab3b0;--accent:#59000a}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"charlotte-tilbury-love-liberty":{"brand":"Charlotte Tilbury","shade":"Love Liberty","product":"Matte Revolution Lipstick","img":"/shades/assets/charlotte-tilbury-matte-revolution-lipstick-love-liberty-240.webp","alt":"Charlotte Tilbury Love Liberty Matte Revolution Lipstick","hex":"#86222e","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=charlotte%20tilbury&dupe=love%20liberty","ref":["Black Cherry","#801628","#FFFFFF"],"save":{"brand":"charlotte tilbury","product":"matte revolution lipstick","shade":"love liberty","finish":"Matte","hex":"#86222e"}},"givenchy-n37-rouge-graine":{"brand":"Givenchy","shade":"N37 Rouge Grainé","product":"Le Rouge Interdit Cream Velvet Lipstick","img":"/shades/assets/givenchy-le-rouge-interdit-cream-velvet-lipstick-n37-rouge-graine-240.webp","alt":"Givenchy N37 Rouge Grainé Le Rouge Interdit Cream Velvet Lipstick","hex":"#801426","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=givenchy&dupe=n37%20rouge%20grain%C3%A9","ref":["Black Cherry","#801628","#FFFFFF"],"save":{"brand":"givenchy","product":"le rouge interdit cream velvet lipstick","shade":"n37 rouge grainé","finish":"Cream","hex":"#801426"}},"ogee-thistle-sheer-vibrant-pink":{"brand":"Ogee","shade":"Thistle - Sheer Vibrant Pink","product":"Beyond Clean Lip Gloss","img":"/shades/assets/ogee-beyond-clean-lip-gloss-thistle-sheer-vibrant-pink-240.webp","alt":"Ogee Thistle - Sheer Vibrant Pink Beyond Clean Lip Gloss","hex":"#82122a","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$$"]],"dupes":"/dupe-finder/?brand=ogee&dupe=thistle%20-%20sheer%20vibrant%20pink","ref":["Black Cherry","#801628","#FFFFFF"],"save":{"brand":"ogee","product":"beyond clean lip gloss","shade":"thistle - sheer vibrant pink","finish":"Glossy","hex":"#82122a"}},"revlon-uncut-ruby":{"brand":"Revlon","shade":"Uncut Ruby","product":"Super Lustrous™ Lipstick","img":"/shades/assets/revlon-super-lustrous-lipstick-uncut-ruby-240.webp","alt":"Revlon Uncut Ruby Super Lustrous™ Lipstick","hex":"#861328","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=revlon&dupe=uncut%20ruby","ref":["Black Cherry","#801628","#FFFFFF"],"save":{"brand":"revlon","product":"super lustrous™ lipstick","shade":"uncut ruby","finish":"Cream","hex":"#861328"}},"gucci-509-rosso-ancora":{"brand":"Gucci","shade":"509 Rosso Ancora","product":"Velvet Matte Lipstick","img":"/shades/assets/gucci-velvet-matte-lipstick-509-rosso-ancora-240.webp","alt":"Gucci 509 Rosso Ancora Velvet Matte Lipstick","hex":"#821526","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Semi-Matte"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=gucci&dupe=509%20rosso%20ancora","ref":["Black Cherry","#801628","#FFFFFF"],"save":{"brand":"gucci","product":"velvet matte lipstick","shade":"509 rosso ancora","finish":"Semi-Matte","hex":"#821526"}},"ilia-true-red":{"brand":"Ilia","shade":"True Red","product":"Color Block Lipstick","img":"/shades/assets/ilia-color-block-lipstick-true-red-240.webp","alt":"Ilia True Red Color Block Lipstick","hex":"#7d1223","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=ilia&dupe=true%20red","ref":["Black Cherry","#801628","#FFFFFF"],"save":{"brand":"ilia","product":"color block lipstick","shade":"true red","finish":"Cream","hex":"#7d1223"}},"kimchi-chic-beauty-mpll-11-girl-next-door-deep-berry-wine":{"brand":"Kimchi Chic Beauty","shade":"Mpll-11 Girl Next Door - Deep Berry Wine","product":"Mattely Poppin Liquid Lipstick - 11 Girl Next Door","img":"/shades/assets/kimchi-chic-beauty-mattely-poppin-liquid-lipstick-11-girl-next-door-mpll-11-girl-next-door-deep-berry-wine-240.webp","alt":"Kimchi Chic Beauty Mpll-11 Girl Next Door - Deep Berry Wine Mattely Poppin Liquid Lipstick - 11 Girl Next Door","hex":"#861029","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=kimchi%20chic%20beauty&dupe=mpll-11%20girl%20next%20door%20-%20deep%20berry%20wine","ref":["Black Cherry","#801628","#FFFFFF"],"save":{"brand":"kimchi chic beauty","product":"mattely poppin liquid lipstick - 11 girl next door","shade":"mpll-11 girl next door - deep berry wine","finish":"Matte","hex":"#861029"}},"l-a-colors-perception":{"brand":"L.A. Colors","shade":"Perception","product":"Matte Liquid Lip Color","img":"/shades/assets/l-a-colors-matte-liquid-lip-color-perception-240.webp","alt":"L.A. Colors Perception Matte Liquid Lip Color","hex":"#85102a","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=l.a.%20colors&dupe=perception","ref":["Black Cherry","#801628","#FFFFFF"],"save":{"brand":"l.a. colors","product":"matte liquid lip color","shade":"perception","finish":"Matte","hex":"#85102a"}},"bud-k-beauty-307":{"brand":"Bud K Beauty","shade":"307","product":"Lip Stick Glaze","img":"/shades/assets/bud-k-beauty-lip-stick-glaze-307-240.webp","alt":"Bud K Beauty 307 Lip Stick Glaze","hex":"#791423","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Glossy"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=bud%20k%20beauty&dupe=307","ref":["Black Cherry","#801628","#FFFFFF"],"save":{"brand":"bud k beauty","product":"lip stick glaze","shade":"307","finish":"Glossy","hex":"#791423"}},"peripera-32-fuchsia-red":{"brand":"Peripera","shade":"32 Fuchsia Red","product":"Ink The Velvet","img":"/shades/assets/peripera-ink-the-velvet-32-fuchsia-red-240.webp","alt":"Peripera 32 Fuchsia Red Ink The Velvet","hex":"#801f29","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Semi-Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=peripera&dupe=32%20fuchsia%20red","ref":["Black Cherry","#801628","#FFFFFF"],"save":{"brand":"peripera","product":"ink the velvet","shade":"32 fuchsia red","finish":"Semi-Matte","hex":"#801f29"}},"revlon-raisin-rage":{"brand":"Revlon","shade":"Raisin Rage","product":"Super Lustrous™ Lipstick","img":"/shades/assets/revlon-super-lustrous-lipstick-raisin-rage-240.webp","alt":"Revlon Raisin Rage Super Lustrous™ Lipstick","hex":"#7d1c2d","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=revlon&dupe=raisin%20rage","ref":["Black Cherry","#801628","#FFFFFF"],"save":{"brand":"revlon","product":"super lustrous™ lipstick","shade":"raisin rage","finish":"Cream","hex":"#7d1c2d"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>

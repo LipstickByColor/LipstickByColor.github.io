@@ -12,7 +12,8 @@ const vm = require('vm');
 const sharp = require('sharp');
 const { PAGES, MOVED, pageUrl } = require('./shade-pages');
 const { shadeMap } = require('./shade-map');
-const { slug } = require('./dupe-shades');
+const { slug, SHADES: DUPE_SHADES, pageUrl: dupePageUrl } = require('./dupe-shades');
+const { DETAIL_CSS, detailDialog, detailJson } = require('./detail-dialog');
 const { SITE, esc, nt, titleCase, brandName, FINISHES, FORMATS, formatGroup, CREAM, TEXT_MID, pageColors, inkOn,
   readCatalogue, fetchImage, writeWebp, updateSitemap } = require('./page-utils');
 
@@ -20,7 +21,7 @@ const ROOT = __dirname;
 const IMG_DIR = path.join(ROOT, 'shades', 'assets');
 const DUPE_IMG_DIR = path.join(ROOT, 'dupe-finder', 'assets');
 // Saved at about twice the size they are shown at, for sharp screens
-const THUMB = 144;
+const THUMB = 144, BIG = 240; // card photos, and the larger one in a card's detail view
 // The top few of each on the page, then a card that opens the rest on the color wheel (one full row of 6)
 const TOP = 5, BUDGET = 5;
 // What the lists show: lipsticks, liquids, stains and glosses (no liners, oils or balms)
@@ -76,15 +77,15 @@ function pageMeta(pg) {
 // Saved under the same name the dupe pages use, so a photo either builder already has is copied over
 const used = new Set();
 const saving = new Map();
-async function image(p) {
+async function image(p, px = THUMB) {
   if (!p.imageUrl) return null;
-  const name = `${slug(`${p.brand} ${p.product} ${p.shade}`)}-${THUMB}.webp`;
+  const name = `${slug(`${p.brand} ${p.product} ${p.shade}`)}-${px}.webp`;
   const file = path.join(IMG_DIR, name);
   if (!saving.has(file)) saving.set(file, (async () => {
     if (fs.existsSync(file)) return name;
     const other = path.join(DUPE_IMG_DIR, name);
     if (fs.existsSync(other)) { fs.copyFileSync(other, file); return name; }
-    try { await writeWebp(await fetchImage(p.imageUrl), file, THUMB); return name; }
+    try { await writeWebp(await fetchImage(p.imageUrl), file, px); return name; }
     catch (err) { console.warn(`no image for ${p.brand} / ${p.shade}: ${err.message}`); return null; }
   })());
   const saved = await saving.get(file);
@@ -219,6 +220,34 @@ function byFamily(pages, first) {
 }
 
 // ── Shade page ────────────────────────────────────────────────────────────────
+// A card opens in place as a detail view (detail-dialog.js, as on the dupe pages): the lipstick beside the
+// page color it's nearest, how close it is, and "See similar", which goes to its dupe page if it has one,
+// otherwise to the dupe finder
+const matchKey = p => slug(`${p.brand} ${p.shade}`);
+// How close, in the dupe pages' words (BANDS in build-dupe-pages.js)
+const closeness = d => d <= 1 ? 'Very close' : d <= 2 ? 'Close' : d <= 3.5 ? 'Similar' : 'Same family';
+const dupesUrl = p => {
+  const s = DUPE_SHADES.find(s => s.brand === p.brand && s.shade === p.shade && (!s.product || s.product === p.product));
+  return s && fs.existsSync(path.join(ROOT, dupePageUrl(s), 'index.html')) ? dupePageUrl(s) : finderUrl(p).replace(/&amp;/g, '&');
+};
+function matchData(pg, list) {
+  const out = {};
+  for (const p of list) {
+    const ref = p.color || pg.wheel.reduce((m, c) => utils.deltaE(c.lab, p.lab) < utils.deltaE(m.lab, p.lab) ? c : m);
+    out[matchKey(p)] = {
+      brand: brandName(p.brand), shade: titleCase(p.shade), product: titleCase(p.product),
+      img: p.big || p.img || '', alt: fullName(p), hex: p.hex, ink: inkOn(p.hex),
+      // every black page lipstick is black (the wheel's Onyx shows them all), however far it measures from Onyx
+      tier: pg.family === 'Black' ? 'Black' : closeness(utils.deltaE(ref.lab, p.lab)),
+      facts: [['Finish', p.finish || 'Unlisted'], ['Type', p.format], ['Price', p.tier]].filter(f => f[1]),
+      dupes: dupesUrl(p), ref: [ref.name, ref.hex, inkOn(ref.hex)],
+      // as My Favorites in the app saves it
+      save: { brand: p.brand, product: p.product, shade: p.shade, finish: p.finish, hex: p.hex },
+    };
+  }
+  return detailJson(out);
+}
+
 function shadePage(pg, known, top, budget, colors, shareImg) {
   const url = `${SITE}${pageUrl(pg)}`;
   const Name = capFirst(pg.name), lc = pg.name.toLowerCase();
@@ -244,7 +273,7 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
   };
 
   const card = p => `
-        <li><a class="card" href="${finderUrl(p)}">
+        <li><a class="card" href="${finderUrl(p)}" data-match="${matchKey(p)}">
           <span class="card-img">${p.img ? `<img src="${p.img}" alt="${esc(fullName(p))}" width="112" height="112" loading="lazy" decoding="async">` : ''}</span>
           <span class="card-color" style="background:${p.hex}"></span>
           <span class="card-body">
@@ -325,6 +354,7 @@ body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.acce
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+${DETAIL_CSS}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -498,6 +528,7 @@ ${budget.length ? rows(`${esc(Name)} lipsticks under $15`, `The ${BUDGET} neares
   </div>
 </main>
 ${siteFoot}
+${detailDialog({ ref: null, data: matchData(pg, [...known, ...top, ...budget]), uiSource: 'shade_page', dupesLabel: 'See similar' })}
 </body>
 </html>
 `;
@@ -682,6 +713,8 @@ function writeGuideCards(pages) {
       c.top = await withPhotos(oneEach(mine), TOP);
       c.budget = await withPhotos(oneEach(mine.filter(p => p.tier === '$' && !c.top.includes(p))), BUDGET);
     }
+    // the larger photo for each card's detail view
+    await eachLimited([...known, ...pg.wheel.flatMap(c => [...c.top, ...c.budget])], 8, async p => { p.big = await image(p, BIG); });
     const byDistance = list => list.sort((a, b) => a.d - b.d);
     const top = byDistance(pg.wheel.flatMap(c => c.top)), budget = byDistance(pg.wheel.flatMap(c => c.budget));
     const colors = pageColors(pg.wheel[0].hex);

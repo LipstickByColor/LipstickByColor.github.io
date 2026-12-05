@@ -91,6 +91,49 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -224,7 +267,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
       <h2>Well-known true red lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=999">
+        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=999" data-match="dior-999">
           <span class="card-img"><img src="/shades/assets/dior-rouge-dior-on-stage-999-144.webp" alt="Dior 999 Rouge Dior On Stage" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#a31b18"></span>
           <span class="card-body">
@@ -233,7 +276,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Rouge Dior On Stage</span> · Satin · Bullet · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=russian%20red">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=russian%20red" data-match="mac-cosmetics-russian-red">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-m-a-cximal-silky-matte-lipstick-russian-red-144.webp" alt="MAC Russian Red M·a·cximal Silky Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b4242e"></span>
           <span class="card-body">
@@ -242,7 +285,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">M·a·cximal Silky Matte Lipstick</span> · Matte · Bullet · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=nars&amp;dupe=dragon%20girl%20132">
+        <li><a class="card" href="/dupe-finder/?brand=nars&amp;dupe=dragon%20girl%20132" data-match="nars-dragon-girl-132">
           <span class="card-img"><img src="/shades/assets/nars-powermatte-long-lasting-lipstick-dragon-girl-132-144.webp" alt="NARS Dragon Girl 132 Powermatte Long-Lasting Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b70e23"></span>
           <span class="card-body">
@@ -259,7 +302,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
       <p class="sub">The 5 lipsticks nearest each shade, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <p class="row-head"><i aria-hidden="true" style="background:#b5252c"></i><b>Classic Red</b><span>Brighter, slightly cooler</span></p>
       <ol class="grid grid-row" aria-label="Classic Red">
-        <li><a class="card" href="/dupe-finder/?brand=natasha%20denona&amp;dupe=gigi">
+        <li><a class="card" href="/dupe-finder/?brand=natasha%20denona&amp;dupe=gigi" data-match="natasha-denona-gigi">
           <span class="card-img"><img src="/shades/assets/natasha-denona-i-need-a-rouge-lip-crayon-gigi-144.webp" alt="Natasha Denona Gigi I Need A Rouge Lip Crayon" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b7272d"></span>
           <span class="card-body">
@@ -268,7 +311,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">I Need A Rouge Lip Crayon</span> · Satin · Crayon · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=elizabeth%20arden&amp;dupe=statement%20red%20matte">
+        <li><a class="card" href="/dupe-finder/?brand=elizabeth%20arden&amp;dupe=statement%20red%20matte" data-match="elizabeth-arden-statement-red-matte">
           <span class="card-img"><img src="/shades/assets/elizabeth-arden-lip-color-lipstick-statement-red-matte-144.webp" alt="Elizabeth Arden Statement Red Matte Lip Color Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b4212b"></span>
           <span class="card-body">
@@ -277,7 +320,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Lip Color Lipstick</span> · Matte · Bullet · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=by%20terry&amp;dupe=n4%20rosewood%20kiss">
+        <li><a class="card" href="/dupe-finder/?brand=by%20terry&amp;dupe=n4%20rosewood%20kiss" data-match="by-terry-n4-rosewood-kiss">
           <span class="card-img"><img src="/shades/assets/by-terry-lip-expert-matte-liquid-lipstick-n4-rosewood-kiss-144.webp" alt="By Terry N4 Rosewood Kiss Lip-Expert Matte Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b3282b"></span>
           <span class="card-body">
@@ -286,7 +329,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Lip-Expert Matte Liquid Lipstick</span> · Matte · Liquid · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=makeup%20revolution&amp;dupe=fiery">
+        <li><a class="card" href="/dupe-finder/?brand=makeup%20revolution&amp;dupe=fiery" data-match="makeup-revolution-fiery">
           <span class="card-img"><img src="/shades/assets/makeup-revolution-air-blur-matte-liquid-lipstick-fiery-144.webp" alt="Makeup Revolution Fiery Air Blur Matte Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b7232e"></span>
           <span class="card-body">
@@ -295,7 +338,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Air Blur Matte Liquid Lipstick</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=peripera&amp;dupe=08%20sellout%20red">
+        <li><a class="card" href="/dupe-finder/?brand=peripera&amp;dupe=08%20sellout%20red" data-match="peripera-08-sellout-red">
           <span class="card-img"><img src="/shades/assets/peripera-ink-the-velvet-08-sellout-red-144.webp" alt="Peripera 08 Sellout Red Ink The Velvet" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b42b30"></span>
           <span class="card-body">
@@ -316,7 +359,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
       </ol>
       <p class="row-head"><i aria-hidden="true" style="background:#a02523"></i><b>Ruby</b><span>Deeper, slightly warmer</span></p>
       <ol class="grid grid-row" aria-label="Ruby">
-        <li><a class="card" href="/dupe-finder/?brand=ambreesh%20cosmetics&amp;dupe=own%20it">
+        <li><a class="card" href="/dupe-finder/?brand=ambreesh%20cosmetics&amp;dupe=own%20it" data-match="ambreesh-cosmetics-own-it">
           <span class="card-img"><img src="/shades/assets/ambreesh-cosmetics-24k-liquid-lips-own-it-144.webp" alt="Ambreesh Cosmetics Own It 24k Liquid Lips" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#a22323"></span>
           <span class="card-body">
@@ -325,7 +368,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">24k Liquid Lips</span> · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=decort%C3%A9&amp;dupe=01%20signature%20red">
+        <li><a class="card" href="/dupe-finder/?brand=decort%C3%A9&amp;dupe=01%20signature%20red" data-match="decorte-01-signature-red">
           <span class="card-img"><img src="/shades/assets/decorte-rouge-decorte-liquid-dewy-rouge-01-signature-red-144.webp" alt="Decorté 01 Signature Red Rouge Decorté Liquid Dewy Rouge" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#a12421"></span>
           <span class="card-body">
@@ -334,7 +377,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Rouge Decorté Liquid Dewy Rouge</span> · Glossy · Liquid · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=l.a.%20girl&amp;dupe=gossip">
+        <li><a class="card" href="/dupe-finder/?brand=l.a.%20girl&amp;dupe=gossip" data-match="l-a-girl-gossip">
           <span class="card-img"><img src="/shades/assets/l-a-girl-matte-flat-velvet-lipstick-gossip-144.webp" alt="L.A. Girl Gossip Matte Flat Velvet Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#a32523"></span>
           <span class="card-body">
@@ -343,7 +386,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Matte Flat Velvet Lipstick</span> · Semi-Matte · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=sg07%20body%20heat%20(creamy%20vibrant%20red)">
+        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=sg07%20body%20heat%20(creamy%20vibrant%20red)" data-match="oulac-sg07-body-heat-creamy-vibrant-red">
           <span class="card-img"><img src="/shades/assets/oulac-beige-lipstick-for-women-sg07-body-heat-creamy-vibrant-red-144.webp" alt="Oulac Sg07 Body Heat (Creamy Vibrant Red) Beige Lipstick For Women" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#a32320"></span>
           <span class="card-body">
@@ -352,7 +395,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Beige Lipstick For Women</span> · Satin · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=cake%20topper">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=cake%20topper" data-match="mac-cosmetics-cake-topper">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-lustreglass-stainglass-lip-tint-cake-topper-144.webp" alt="MAC Cake Topper Lustreglass Stainglass Lip Tint" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#9e2822"></span>
           <span class="card-body">
@@ -379,7 +422,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
       <p class="sub">The 5 nearest each shade under $15, after the ones above.</p>
       <p class="row-head"><i aria-hidden="true" style="background:#b5252c"></i><b>Classic Red</b><span>Brighter, slightly cooler</span></p>
       <ol class="grid grid-row" aria-label="Classic Red">
-        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=can't%20remem-blur">
+        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=can't%20remem-blur" data-match="covergirl-can-t-remem-blur">
           <span class="card-img"><img src="/shades/assets/covergirl-clean-fresh-yummy-blur-lipstick-can-t-remem-blur-144.webp" alt="CoverGirl Can't Remem-Blur Clean Fresh Yummy Blur Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b9272c"></span>
           <span class="card-body">
@@ -388,7 +431,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Clean Fresh Yummy Blur Lipstick</span> · Matte · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=g01%20femme%20fatale">
+        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=g01%20femme%20fatale" data-match="oulac-g01-femme-fatale">
           <span class="card-img"><img src="/shades/assets/oulac-moisture-shine-lipstick-g01-femme-fatale-144.webp" alt="Oulac G01 Femme Fatale Moisture Shine Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b12c2e"></span>
           <span class="card-body">
@@ -397,7 +440,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Moisture Shine Lipstick</span> · Glossy · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=colourpop&amp;dupe=keep%20it%20classy">
+        <li><a class="card" href="/dupe-finder/?brand=colourpop&amp;dupe=keep%20it%20classy" data-match="colourpop-keep-it-classy">
           <span class="card-img"><img src="/shades/assets/colourpop-ultra-blotted-lip-keep-it-classy-144.webp" alt="ColourPop Keep It Classy Ultra Blotted Lip" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b12629"></span>
           <span class="card-body">
@@ -406,7 +449,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Ultra Blotted Lip</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=maki%20yika&amp;dupe=br20%20crushed%20ruby">
+        <li><a class="card" href="/dupe-finder/?brand=maki%20yika&amp;dupe=br20%20crushed%20ruby" data-match="maki-yika-br20-crushed-ruby">
           <span class="card-img"><img src="/shades/assets/maki-yika-metallic-pink-lipstick-for-women-nude-lipsticks-long-lasting-br20-crushed-ruby-144.webp" alt="Maki Yika Br20 Crushed Ruby Metallic Pink Lipstick For Women Nude Lipsticks Long Lasting" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b51b27"></span>
           <span class="card-body">
@@ -415,7 +458,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Metallic Pink Lipstick For Women Nude Lipsticks Long Lasting</span> · Shimmer · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=makeup%20revolution&amp;dupe=ruby">
+        <li><a class="card" href="/dupe-finder/?brand=makeup%20revolution&amp;dupe=ruby" data-match="makeup-revolution-ruby">
           <span class="card-img"><img src="/shades/assets/makeup-revolution-satin-kiss-lipstick-ruby-144.webp" alt="Makeup Revolution Ruby Satin Kiss Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#af282b"></span>
           <span class="card-body">
@@ -436,7 +479,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
       </ol>
       <p class="row-head"><i aria-hidden="true" style="background:#a02523"></i><b>Ruby</b><span>Deeper, slightly warmer</span></p>
       <ol class="grid grid-row" aria-label="Ruby">
-        <li><a class="card" href="/dupe-finder/?brand=black%20radiance&amp;dupe=vixen%20red">
+        <li><a class="card" href="/dupe-finder/?brand=black%20radiance&amp;dupe=vixen%20red" data-match="black-radiance-vixen-red">
           <span class="card-img"><img src="/shades/assets/black-radiance-black-radiance-x-cross-colours-metallic-liquid-lip-vixen-red-144.webp" alt="Black Radiance Vixen Red Black Radiance X Cross Colours Metallic Liquid Lip" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#a41f21"></span>
           <span class="card-body">
@@ -445,7 +488,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Black Radiance X Cross Colours Metallic Liquid Lip</span> · Shimmer · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=110%20special%20espresso">
+        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=110%20special%20espresso" data-match="covergirl-110-special-espresso">
           <span class="card-img"><img src="/shades/assets/covergirl-simply-ageless-moisture-renew-core-lipstick-110-special-espresso-144.webp" alt="CoverGirl 110 Special Espresso Simply Ageless Moisture Renew Core Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#9d201f"></span>
           <span class="card-body">
@@ -454,7 +497,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Simply Ageless Moisture Renew Core Lipstick</span> · Cream · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=wet%20n%20wild&amp;dupe=stoplight%20red">
+        <li><a class="card" href="/dupe-finder/?brand=wet%20n%20wild&amp;dupe=stoplight%20red" data-match="wet-n-wild-stoplight-red">
           <span class="card-img"><img src="/shades/assets/wet-n-wild-mega-last-matte-lip-color-stoplight-red-144.webp" alt="Wet N Wild Stoplight Red Mega Last Matte Lip Color" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#a61f23"></span>
           <span class="card-body">
@@ -463,7 +506,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Mega Last Matte Lip Color</span> · Matte · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=335%20hustler">
+        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=335%20hustler" data-match="maybelline-335-hustler">
           <span class="card-img"><img src="/shades/assets/maybelline-super-stay-matte-ink-liquid-lipstick-makeup-335-hustler-144.webp" alt="Maybelline 335 Hustler Super Stay Matte Ink Liquid Lipstick Makeup" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#a62626"></span>
           <span class="card-body">
@@ -472,7 +515,7 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
             <span class="card-meta"><span translate="no">Super Stay Matte Ink Liquid Lipstick Makeup</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=y09%20cranberries">
+        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=y09%20cranberries" data-match="oulac-y09-cranberries">
           <span class="card-img"><img src="/shades/assets/oulac-velvet-matte-lipstick-y09-cranberries-144.webp" alt="Oulac Y09 Cranberries Velvet Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#a62120"></span>
           <span class="card-body">
@@ -568,5 +611,78 @@ body{--tint:#eed4cf;--tint-border:#e8bdb6;--accent:#8b0005}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"dior-999":{"brand":"Dior","shade":"999","product":"Rouge Dior On Stage","img":"/shades/assets/dior-rouge-dior-on-stage-999-240.webp","alt":"Dior 999 Rouge Dior On Stage","hex":"#a31b18","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=dior&dupe=999","ref":["Ruby","#a02523","#FFFFFF"],"save":{"brand":"dior","product":"rouge dior on stage","shade":"999","finish":"Satin","hex":"#a31b18"}},"mac-cosmetics-russian-red":{"brand":"MAC","shade":"Russian Red","product":"M·a·cximal Silky Matte Lipstick","img":"/shades/assets/mac-cosmetics-m-a-cximal-silky-matte-lipstick-russian-red-240.webp","alt":"MAC Russian Red M·a·cximal Silky Matte Lipstick","hex":"#b4242e","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=russian%20red","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"mac cosmetics","product":"m·a·cximal silky matte lipstick","shade":"russian red","finish":"Matte","hex":"#b4242e"}},"nars-dragon-girl-132":{"brand":"NARS","shade":"Dragon Girl 132","product":"Powermatte Long-Lasting Lipstick","img":"/shades/assets/nars-powermatte-long-lasting-lipstick-dragon-girl-132-240.webp","alt":"NARS Dragon Girl 132 Powermatte Long-Lasting Lipstick","hex":"#b70e23","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=nars&dupe=dragon%20girl%20132","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"nars","product":"powermatte long-lasting lipstick","shade":"dragon girl 132","finish":"Matte","hex":"#b70e23"}},"ambreesh-cosmetics-own-it":{"brand":"Ambreesh Cosmetics","shade":"Own It","product":"24k Liquid Lips","img":"/shades/assets/ambreesh-cosmetics-24k-liquid-lips-own-it-240.webp","alt":"Ambreesh Cosmetics Own It 24k Liquid Lips","hex":"#a22323","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Unlisted"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=ambreesh%20cosmetics&dupe=own%20it","ref":["Ruby","#a02523","#FFFFFF"],"save":{"brand":"ambreesh cosmetics","product":"24k liquid lips","shade":"own it","finish":"","hex":"#a22323"}},"decorte-01-signature-red":{"brand":"Decorté","shade":"01 Signature Red","product":"Rouge Decorté Liquid Dewy Rouge","img":"/shades/assets/decorte-rouge-decorte-liquid-dewy-rouge-01-signature-red-240.webp","alt":"Decorté 01 Signature Red Rouge Decorté Liquid Dewy Rouge","hex":"#a12421","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Glossy"],["Type","Liquid Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=decort%C3%A9&dupe=01%20signature%20red","ref":["Ruby","#a02523","#FFFFFF"],"save":{"brand":"decorté","product":"rouge decorté liquid dewy rouge","shade":"01 signature red","finish":"Glossy","hex":"#a12421"}},"natasha-denona-gigi":{"brand":"Natasha Denona","shade":"Gigi","product":"I Need A Rouge Lip Crayon","img":"/shades/assets/natasha-denona-i-need-a-rouge-lip-crayon-gigi-240.webp","alt":"Natasha Denona Gigi I Need A Rouge Lip Crayon","hex":"#b7272d","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Satin"],["Type","Lip Crayon"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=natasha%20denona&dupe=gigi","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"natasha denona","product":"i need a rouge lip crayon","shade":"gigi","finish":"Satin","hex":"#b7272d"}},"elizabeth-arden-statement-red-matte":{"brand":"Elizabeth Arden","shade":"Statement Red Matte","product":"Lip Color Lipstick","img":"/shades/assets/elizabeth-arden-lip-color-lipstick-statement-red-matte-240.webp","alt":"Elizabeth Arden Statement Red Matte Lip Color Lipstick","hex":"#b4212b","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=elizabeth%20arden&dupe=statement%20red%20matte","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"elizabeth arden","product":"lip color lipstick","shade":"statement red matte","finish":"Matte","hex":"#b4212b"}},"l-a-girl-gossip":{"brand":"L.A. Girl","shade":"Gossip","product":"Matte Flat Velvet Lipstick","img":"/shades/assets/l-a-girl-matte-flat-velvet-lipstick-gossip-240.webp","alt":"L.A. Girl Gossip Matte Flat Velvet Lipstick","hex":"#a32523","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Semi-Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=l.a.%20girl&dupe=gossip","ref":["Ruby","#a02523","#FFFFFF"],"save":{"brand":"l.a. girl","product":"matte flat velvet lipstick","shade":"gossip","finish":"Semi-Matte","hex":"#a32523"}},"by-terry-n4-rosewood-kiss":{"brand":"By Terry","shade":"N4 Rosewood Kiss","product":"Lip-Expert Matte Liquid Lipstick","img":"/shades/assets/by-terry-lip-expert-matte-liquid-lipstick-n4-rosewood-kiss-240.webp","alt":"By Terry N4 Rosewood Kiss Lip-Expert Matte Liquid Lipstick","hex":"#b3282b","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=by%20terry&dupe=n4%20rosewood%20kiss","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"by terry","product":"lip-expert matte liquid lipstick","shade":"n4 rosewood kiss","finish":"Matte","hex":"#b3282b"}},"makeup-revolution-fiery":{"brand":"Makeup Revolution","shade":"Fiery","product":"Air Blur Matte Liquid Lipstick","img":"/shades/assets/makeup-revolution-air-blur-matte-liquid-lipstick-fiery-240.webp","alt":"Makeup Revolution Fiery Air Blur Matte Liquid Lipstick","hex":"#b7232e","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=makeup%20revolution&dupe=fiery","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"makeup revolution","product":"air blur matte liquid lipstick","shade":"fiery","finish":"Matte","hex":"#b7232e"}},"oulac-sg07-body-heat-creamy-vibrant-red":{"brand":"Oulac","shade":"Sg07 Body Heat (Creamy Vibrant Red)","product":"Beige Lipstick For Women","img":"/shades/assets/oulac-beige-lipstick-for-women-sg07-body-heat-creamy-vibrant-red-240.webp","alt":"Oulac Sg07 Body Heat (Creamy Vibrant Red) Beige Lipstick For Women","hex":"#a32320","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=oulac&dupe=sg07%20body%20heat%20(creamy%20vibrant%20red)","ref":["Ruby","#a02523","#FFFFFF"],"save":{"brand":"oulac","product":"beige lipstick for women","shade":"sg07 body heat (creamy vibrant red)","finish":"Satin","hex":"#a32320"}},"mac-cosmetics-cake-topper":{"brand":"MAC","shade":"Cake Topper","product":"Lustreglass Stainglass Lip Tint","img":"/shades/assets/mac-cosmetics-lustreglass-stainglass-lip-tint-cake-topper-240.webp","alt":"MAC Cake Topper Lustreglass Stainglass Lip Tint","hex":"#9e2822","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Glossy"],["Type","Lip Stain & Tint"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=cake%20topper","ref":["Ruby","#a02523","#FFFFFF"],"save":{"brand":"mac cosmetics","product":"lustreglass stainglass lip tint","shade":"cake topper","finish":"Glossy","hex":"#9e2822"}},"peripera-08-sellout-red":{"brand":"Peripera","shade":"08 Sellout Red","product":"Ink The Velvet","img":"/shades/assets/peripera-ink-the-velvet-08-sellout-red-240.webp","alt":"Peripera 08 Sellout Red Ink The Velvet","hex":"#b42b30","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Semi-Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=peripera&dupe=08%20sellout%20red","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"peripera","product":"ink the velvet","shade":"08 sellout red","finish":"Semi-Matte","hex":"#b42b30"}},"covergirl-can-t-remem-blur":{"brand":"CoverGirl","shade":"Can't Remem-Blur","product":"Clean Fresh Yummy Blur Lipstick","img":"/shades/assets/covergirl-clean-fresh-yummy-blur-lipstick-can-t-remem-blur-240.webp","alt":"CoverGirl Can't Remem-Blur Clean Fresh Yummy Blur Lipstick","hex":"#b9272c","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=covergirl&dupe=can't%20remem-blur","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"covergirl","product":"clean fresh yummy blur lipstick","shade":"can't remem-blur","finish":"Matte","hex":"#b9272c"}},"oulac-g01-femme-fatale":{"brand":"Oulac","shade":"G01 Femme Fatale","product":"Moisture Shine Lipstick","img":"/shades/assets/oulac-moisture-shine-lipstick-g01-femme-fatale-240.webp","alt":"Oulac G01 Femme Fatale Moisture Shine Lipstick","hex":"#b12c2e","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Glossy"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=oulac&dupe=g01%20femme%20fatale","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"oulac","product":"moisture shine lipstick","shade":"g01 femme fatale","finish":"Glossy","hex":"#b12c2e"}},"black-radiance-vixen-red":{"brand":"Black Radiance","shade":"Vixen Red","product":"Black Radiance X Cross Colours Metallic Liquid Lip","img":"/shades/assets/black-radiance-black-radiance-x-cross-colours-metallic-liquid-lip-vixen-red-240.webp","alt":"Black Radiance Vixen Red Black Radiance X Cross Colours Metallic Liquid Lip","hex":"#a41f21","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Shimmer"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=black%20radiance&dupe=vixen%20red","ref":["Ruby","#a02523","#FFFFFF"],"save":{"brand":"black radiance","product":"black radiance x cross colours metallic liquid lip","shade":"vixen red","finish":"Shimmer","hex":"#a41f21"}},"colourpop-keep-it-classy":{"brand":"ColourPop","shade":"Keep It Classy","product":"Ultra Blotted Lip","img":"/shades/assets/colourpop-ultra-blotted-lip-keep-it-classy-240.webp","alt":"ColourPop Keep It Classy Ultra Blotted Lip","hex":"#b12629","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=colourpop&dupe=keep%20it%20classy","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"colourpop","product":"ultra blotted lip","shade":"keep it classy","finish":"Matte","hex":"#b12629"}},"covergirl-110-special-espresso":{"brand":"CoverGirl","shade":"110 Special Espresso","product":"Simply Ageless Moisture Renew Core Lipstick","img":"/shades/assets/covergirl-simply-ageless-moisture-renew-core-lipstick-110-special-espresso-240.webp","alt":"CoverGirl 110 Special Espresso Simply Ageless Moisture Renew Core Lipstick","hex":"#9d201f","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=covergirl&dupe=110%20special%20espresso","ref":["Ruby","#a02523","#FFFFFF"],"save":{"brand":"covergirl","product":"simply ageless moisture renew core lipstick","shade":"110 special espresso","finish":"Cream","hex":"#9d201f"}},"maki-yika-br20-crushed-ruby":{"brand":"Maki Yika","shade":"Br20 Crushed Ruby","product":"Metallic Pink Lipstick For Women Nude Lipsticks Long Lasting","img":"/shades/assets/maki-yika-metallic-pink-lipstick-for-women-nude-lipsticks-long-lasting-br20-crushed-ruby-240.webp","alt":"Maki Yika Br20 Crushed Ruby Metallic Pink Lipstick For Women Nude Lipsticks Long Lasting","hex":"#b51b27","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Shimmer"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=maki%20yika&dupe=br20%20crushed%20ruby","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"maki yika","product":"metallic pink lipstick for women nude lipsticks long lasting","shade":"br20 crushed ruby","finish":"Shimmer","hex":"#b51b27"}},"wet-n-wild-stoplight-red":{"brand":"Wet N Wild","shade":"Stoplight Red","product":"Mega Last Matte Lip Color","img":"/shades/assets/wet-n-wild-mega-last-matte-lip-color-stoplight-red-240.webp","alt":"Wet N Wild Stoplight Red Mega Last Matte Lip Color","hex":"#a61f23","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=wet%20n%20wild&dupe=stoplight%20red","ref":["Ruby","#a02523","#FFFFFF"],"save":{"brand":"wet n wild","product":"mega last matte lip color","shade":"stoplight red","finish":"Matte","hex":"#a61f23"}},"makeup-revolution-ruby":{"brand":"Makeup Revolution","shade":"Ruby","product":"Satin Kiss Lipstick","img":"/shades/assets/makeup-revolution-satin-kiss-lipstick-ruby-240.webp","alt":"Makeup Revolution Ruby Satin Kiss Lipstick","hex":"#af282b","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=makeup%20revolution&dupe=ruby","ref":["Classic Red","#b5252c","#FFFFFF"],"save":{"brand":"makeup revolution","product":"satin kiss lipstick","shade":"ruby","finish":"Satin","hex":"#af282b"}},"maybelline-335-hustler":{"brand":"Maybelline","shade":"335 Hustler","product":"Super Stay Matte Ink Liquid Lipstick Makeup","img":"/shades/assets/maybelline-super-stay-matte-ink-liquid-lipstick-makeup-335-hustler-240.webp","alt":"Maybelline 335 Hustler Super Stay Matte Ink Liquid Lipstick Makeup","hex":"#a62626","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=maybelline&dupe=335%20hustler","ref":["Ruby","#a02523","#FFFFFF"],"save":{"brand":"maybelline","product":"super stay matte ink liquid lipstick makeup","shade":"335 hustler","finish":"Matte","hex":"#a62626"}},"oulac-y09-cranberries":{"brand":"Oulac","shade":"Y09 Cranberries","product":"Velvet Matte Lipstick","img":"/shades/assets/oulac-velvet-matte-lipstick-y09-cranberries-240.webp","alt":"Oulac Y09 Cranberries Velvet Matte Lipstick","hex":"#a62120","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Semi-Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=oulac&dupe=y09%20cranberries","ref":["Ruby","#a02523","#FFFFFF"],"save":{"brand":"oulac","product":"velvet matte lipstick","shade":"y09 cranberries","finish":"Semi-Matte","hex":"#a62120"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>

@@ -91,6 +91,49 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -220,7 +263,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
       <h2>Well-known hot pink lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=670%20rose%20blues">
+        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=670%20rose%20blues" data-match="dior-670-rose-blues">
           <span class="card-img"><img src="/shades/assets/dior-rouge-dior-forever-transfer-proof-lipstick-670-rose-blues-144.webp" alt="Dior 670 Rose Blues Rouge Dior Forever Transfer-Proof Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#d35d7e"></span>
           <span class="card-body">
@@ -229,7 +272,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
             <span class="card-meta"><span translate="no">Rouge Dior Forever Transfer-Proof Lipstick</span> · Satin · Bullet · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=lipstick%20snob">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=lipstick%20snob" data-match="mac-cosmetics-lipstick-snob">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-m-a-cximal-silky-matte-lipstick-lipstick-snob-144.webp" alt="MAC Lipstick Snob M·a·cximal Silky Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e46785"></span>
           <span class="card-body">
@@ -238,7 +281,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
             <span class="card-meta"><span translate="no">M·a·cximal Silky Matte Lipstick</span> · Matte · Bullet · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=no%20photos">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=no%20photos" data-match="mac-cosmetics-no-photos">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-lustreglass-sheer-shine-lipstick-no-photos-144.webp" alt="MAC No Photos Lustreglass Sheer-Shine Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#eb437b"></span>
           <span class="card-body">
@@ -254,7 +297,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
       <h2>The closest hot pink lipsticks</h2>
       <p class="sub">The 5 lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=pinky%20promise">
+        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=pinky%20promise" data-match="maybelline-pinky-promise">
           <span class="card-img"><img src="/shades/assets/maybelline-super-stay-teddy-tint-long-lasting-matte-lip-tint-pinky-promise-144.webp" alt="Maybelline Pinky Promise Super Stay Teddy Tint Long Lasting Matte Lip Tint" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#ec587f"></span>
           <span class="card-body">
@@ -263,7 +306,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
             <span class="card-meta"><span translate="no">Super Stay Teddy Tint Long Lasting Matte Lip Tint</span> · Matte · Stain · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=westman%20atelier&amp;dupe=poppet">
+        <li><a class="card" href="/dupe-finder/?brand=westman%20atelier&amp;dupe=poppet" data-match="westman-atelier-poppet">
           <span class="card-img"><img src="/shades/assets/westman-atelier-mini-petite-baby-cheeks-lip-cheek-cream-blush-stick-poppet-144.webp" alt="Westman Atelier Poppet Mini Petite Baby Cheeks Lip + Cheek Cream Blush Stick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e9577b"></span>
           <span class="card-body">
@@ -272,7 +315,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
             <span class="card-meta"><span translate="no">Mini Petite Baby Cheeks Lip + Cheek Cream Blush Stick</span> · Satin · Bullet · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=jane%20iredale&amp;dupe=blossom">
+        <li><a class="card" href="/dupe-finder/?brand=jane%20iredale&amp;dupe=blossom" data-match="jane-iredale-blossom">
           <span class="card-img"><img src="/shades/assets/jane-iredale-hydropure-hyaluronic-acid-lip-gloss-blossom-144.webp" alt="Jane Iredale Blossom Hydropure™ Hyaluronic Acid Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e25578"></span>
           <span class="card-body">
@@ -281,7 +324,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
             <span class="card-meta"><span translate="no">Hydropure™ Hyaluronic Acid Lip Gloss</span> · Glossy · Gloss · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=g06%20she%20pop">
+        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=g06%20she%20pop" data-match="oulac-g06-she-pop">
           <span class="card-img"><img src="/shades/assets/oulac-moisture-shine-lipstick-g06-she-pop-144.webp" alt="Oulac G06 She Pop Moisture Shine Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e35783"></span>
           <span class="card-body">
@@ -290,7 +333,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
             <span class="card-meta"><span translate="no">Moisture Shine Lipstick</span> · Glossy · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=smashbox&amp;dupe=spark">
+        <li><a class="card" href="/dupe-finder/?brand=smashbox&amp;dupe=spark" data-match="smashbox-spark">
           <span class="card-img"><img src="/shades/assets/smashbox-halo-plump-glow-hyaluronic-acid-lip-gloss-spark-144.webp" alt="Smashbox Spark Halo Plump + Glow Hyaluronic Acid Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e0517b"></span>
           <span class="card-body">
@@ -316,7 +359,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
       <h2>Hot pink lipsticks under $15</h2>
       <p class="sub">The 5 nearest in color under $15, after the ones above.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=430%20softsilver%20rose">
+        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=430%20softsilver%20rose" data-match="revlon-430-softsilver-rose">
           <span class="card-img"><img src="/shades/assets/revlon-super-lustrous-lipstick-430-softsilver-rose-144.webp" alt="Revlon 430 Softsilver Rose Super Lustrous Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e15177"></span>
           <span class="card-body">
@@ -325,7 +368,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
             <span class="card-meta"><span translate="no">Super Lustrous Lipstick</span> · Shimmer · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=morphe&amp;dupe=raspberry%20reflection">
+        <li><a class="card" href="/dupe-finder/?brand=morphe&amp;dupe=raspberry%20reflection" data-match="morphe-raspberry-reflection">
           <span class="card-img"><img src="/shades/assets/morphe-dripglass-glazed-high-shine-lip-gloss-raspberry-reflection-144.webp" alt="Morphe Raspberry Reflection Dripglass Glazed High Shine Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e95679"></span>
           <span class="card-body">
@@ -334,7 +377,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
             <span class="card-meta"><span translate="no">Dripglass Glazed High Shine Lip Gloss</span> · Glossy · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=l.a.%20colors&amp;dupe=clg937%20hyper">
+        <li><a class="card" href="/dupe-finder/?brand=l.a.%20colors&amp;dupe=clg937%20hyper" data-match="l-a-colors-clg937-hyper">
           <span class="card-img"><img src="/shades/assets/l-a-colors-high-shine-lipgloss-clg937-hyper-144.webp" alt="L.A. Colors Clg937 Hyper High Shine Lipgloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#ea5686"></span>
           <span class="card-body">
@@ -343,7 +386,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
             <span class="card-meta"><span translate="no">High Shine Lipgloss</span> · Glossy · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=pg01%20pink%20promise">
+        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=pg01%20pink%20promise" data-match="oulac-pg01-pink-promise">
           <span class="card-img"><img src="/shades/assets/oulac-infinity-shine-lipstick-pg01-pink-promise-144.webp" alt="Oulac Pg01 Pink Promise Infinity Shine Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e36183"></span>
           <span class="card-body">
@@ -352,7 +395,7 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
             <span class="card-meta"><span translate="no">Infinity Shine Lipstick</span> · Glossy · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=l%20oreal&amp;dupe=pink%20flamingo%20180">
+        <li><a class="card" href="/dupe-finder/?brand=l%20oreal&amp;dupe=pink%20flamingo%20180" data-match="l-oreal-pink-flamingo-180">
           <span class="card-img"><img src="/shades/assets/l-oreal-colour-riche-satin-lipstick-pink-flamingo-180-144.webp" alt="L'Oréal Pink Flamingo 180 Colour Riche Satin Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e26086"></span>
           <span class="card-body">
@@ -445,5 +488,78 @@ body{--tint:#f7dcdd;--tint-border:#f6cace;--accent:#b52556}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"dior-670-rose-blues":{"brand":"Dior","shade":"670 Rose Blues","product":"Rouge Dior Forever Transfer-Proof Lipstick","img":"/shades/assets/dior-rouge-dior-forever-transfer-proof-lipstick-670-rose-blues-240.webp","alt":"Dior 670 Rose Blues Rouge Dior Forever Transfer-Proof Lipstick","hex":"#d35d7e","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/dior/670-rose-blues/","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"dior","product":"rouge dior forever transfer-proof lipstick","shade":"670 rose blues","finish":"Satin","hex":"#d35d7e"}},"mac-cosmetics-lipstick-snob":{"brand":"MAC","shade":"Lipstick Snob","product":"M·a·cximal Silky Matte Lipstick","img":"/shades/assets/mac-cosmetics-m-a-cximal-silky-matte-lipstick-lipstick-snob-240.webp","alt":"MAC Lipstick Snob M·a·cximal Silky Matte Lipstick","hex":"#e46785","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=lipstick%20snob","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"mac cosmetics","product":"m·a·cximal silky matte lipstick","shade":"lipstick snob","finish":"Matte","hex":"#e46785"}},"mac-cosmetics-no-photos":{"brand":"MAC","shade":"No Photos","product":"Lustreglass Sheer-Shine Lipstick","img":"/shades/assets/mac-cosmetics-lustreglass-sheer-shine-lipstick-no-photos-240.webp","alt":"MAC No Photos Lustreglass Sheer-Shine Lipstick","hex":"#eb437b","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Sheer"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=no%20photos","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"mac cosmetics","product":"lustreglass sheer-shine lipstick","shade":"no photos","finish":"Sheer","hex":"#eb437b"}},"maybelline-pinky-promise":{"brand":"Maybelline","shade":"Pinky Promise","product":"Super Stay Teddy Tint Long Lasting Matte Lip Tint","img":"/shades/assets/maybelline-super-stay-teddy-tint-long-lasting-matte-lip-tint-pinky-promise-240.webp","alt":"Maybelline Pinky Promise Super Stay Teddy Tint Long Lasting Matte Lip Tint","hex":"#ec587f","ink":"#2A1A14","tier":"Close","facts":[["Finish","Matte"],["Type","Lip Stain & Tint"],["Price","$"]],"dupes":"/dupe-finder/?brand=maybelline&dupe=pinky%20promise","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"maybelline","product":"super stay teddy tint long lasting matte lip tint","shade":"pinky promise","finish":"Matte","hex":"#ec587f"}},"westman-atelier-poppet":{"brand":"Westman Atelier","shade":"Poppet","product":"Mini Petite Baby Cheeks Lip + Cheek Cream Blush Stick","img":"/shades/assets/westman-atelier-mini-petite-baby-cheeks-lip-cheek-cream-blush-stick-poppet-240.webp","alt":"Westman Atelier Poppet Mini Petite Baby Cheeks Lip + Cheek Cream Blush Stick","hex":"#e9577b","ink":"#2A1A14","tier":"Close","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=westman%20atelier&dupe=poppet","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"westman atelier","product":"mini petite baby cheeks lip + cheek cream blush stick","shade":"poppet","finish":"Satin","hex":"#e9577b"}},"jane-iredale-blossom":{"brand":"Jane Iredale","shade":"Blossom","product":"Hydropure™ Hyaluronic Acid Lip Gloss","img":"/shades/assets/jane-iredale-hydropure-hyaluronic-acid-lip-gloss-blossom-240.webp","alt":"Jane Iredale Blossom Hydropure™ Hyaluronic Acid Lip Gloss","hex":"#e25578","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$$"]],"dupes":"/dupe-finder/?brand=jane%20iredale&dupe=blossom","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"jane iredale","product":"hydropure™ hyaluronic acid lip gloss","shade":"blossom","finish":"Glossy","hex":"#e25578"}},"oulac-g06-she-pop":{"brand":"Oulac","shade":"G06 She Pop","product":"Moisture Shine Lipstick","img":"/shades/assets/oulac-moisture-shine-lipstick-g06-she-pop-240.webp","alt":"Oulac G06 She Pop Moisture Shine Lipstick","hex":"#e35783","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=oulac&dupe=g06%20she%20pop","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"oulac","product":"moisture shine lipstick","shade":"g06 she pop","finish":"Glossy","hex":"#e35783"}},"smashbox-spark":{"brand":"Smashbox","shade":"Spark","product":"Halo Plump + Glow Hyaluronic Acid Lip Gloss","img":"/shades/assets/smashbox-halo-plump-glow-hyaluronic-acid-lip-gloss-spark-240.webp","alt":"Smashbox Spark Halo Plump + Glow Hyaluronic Acid Lip Gloss","hex":"#e0517b","ink":"#2A1A14","tier":"Close","facts":[["Finish","Sheer"],["Type","Lip Gloss"],["Price","$$"]],"dupes":"/dupe-finder/?brand=smashbox&dupe=spark","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"smashbox","product":"halo plump + glow hyaluronic acid lip gloss","shade":"spark","finish":"Sheer","hex":"#e0517b"}},"revlon-430-softsilver-rose":{"brand":"Revlon","shade":"430 Softsilver Rose","product":"Super Lustrous Lipstick","img":"/shades/assets/revlon-super-lustrous-lipstick-430-softsilver-rose-240.webp","alt":"Revlon 430 Softsilver Rose Super Lustrous Lipstick","hex":"#e15177","ink":"#2A1A14","tier":"Close","facts":[["Finish","Shimmer"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=revlon&dupe=430%20softsilver%20rose","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"revlon","product":"super lustrous lipstick","shade":"430 softsilver rose","finish":"Shimmer","hex":"#e15177"}},"morphe-raspberry-reflection":{"brand":"Morphe","shade":"Raspberry Reflection","product":"Dripglass Glazed High Shine Lip Gloss","img":"/shades/assets/morphe-dripglass-glazed-high-shine-lip-gloss-raspberry-reflection-240.webp","alt":"Morphe Raspberry Reflection Dripglass Glazed High Shine Lip Gloss","hex":"#e95679","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=morphe&dupe=raspberry%20reflection","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"morphe","product":"dripglass glazed high shine lip gloss","shade":"raspberry reflection","finish":"Glossy","hex":"#e95679"}},"l-a-colors-clg937-hyper":{"brand":"L.A. Colors","shade":"Clg937 Hyper","product":"High Shine Lipgloss","img":"/shades/assets/l-a-colors-high-shine-lipgloss-clg937-hyper-240.webp","alt":"L.A. Colors Clg937 Hyper High Shine Lipgloss","hex":"#ea5686","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=l.a.%20colors&dupe=clg937%20hyper","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"l.a. colors","product":"high shine lipgloss","shade":"clg937 hyper","finish":"Glossy","hex":"#ea5686"}},"oulac-pg01-pink-promise":{"brand":"Oulac","shade":"Pg01 Pink Promise","product":"Infinity Shine Lipstick","img":"/shades/assets/oulac-infinity-shine-lipstick-pg01-pink-promise-240.webp","alt":"Oulac Pg01 Pink Promise Infinity Shine Lipstick","hex":"#e36183","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=oulac&dupe=pg01%20pink%20promise","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"oulac","product":"infinity shine lipstick","shade":"pg01 pink promise","finish":"Glossy","hex":"#e36183"}},"l-oreal-pink-flamingo-180":{"brand":"L'Oréal","shade":"Pink Flamingo 180","product":"Colour Riche Satin Lipstick","img":"/shades/assets/l-oreal-colour-riche-satin-lipstick-pink-flamingo-180-240.webp","alt":"L'Oréal Pink Flamingo 180 Colour Riche Satin Lipstick","hex":"#e26086","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=l%20oreal&dupe=pink%20flamingo%20180","ref":["Hot Pink","#e6567e","#2A1A14"],"save":{"brand":"l oreal","product":"colour riche satin lipstick","shade":"pink flamingo 180","finish":"Satin","hex":"#e26086"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>
