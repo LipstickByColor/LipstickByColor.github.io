@@ -180,7 +180,7 @@ let shareBrowser;
 // right, bottom, as fractions)], read off the photos by hand
 const BLACK_LIPS = [
   ['colourpop', 'bull chic', [[0.05, 0.12, 0.95, 0.6]]],
-  ['oulac', 'noir kiss', [[0.5, 0.2, 1, 0.47], [0, 0.57, 0.5, 0.84], [0.5, 0.58, 1, 0.85]]],
+  ['oulac', 'noir kiss', [[0, 0.57, 0.5, 0.84], [0.5, 0.58, 1, 0.85]]],
   ['oulac', 'monodrama', [[0, 0.08, 0.5, 0.35], [0.5, 0.08, 1, 0.35], [0, 0.58, 0.5, 0.85]]],
   ['beauty bakerie', 'midnight truffles', [[0.36, 0.6, 0.64, 0.74]]],
 ];
