@@ -5,7 +5,7 @@
 
 const ESP = '#2A1A14', MID = '#5C3D30', CREAM = '#FAF6F1';
 const HAND = 'font-family:Caveat,cursive';
-const W = 560, X0 = 70, Y0 = 40, SIZE = 276;
+const W = 574, X0 = 70, Y0 = 40, SIZE = 276;
 
 // Lab (D65) to a hex code, clipped to sRGB
 function labToHex([L, a, b]) {
@@ -147,7 +147,7 @@ function shadeMap(family, colors, seed) {
   else o.push(arrow(lx + 24, ly + 38, mx + rx * 0.6, my - ry * 0.75, -16));
 
   const label = `${words.replace(/^./, m => m.toUpperCase())}: a map of ${fam.noun}s from lighter to deeper and cooler to warmer, with ${colors.map(c => c.name).join(' and ')} marked`;
-  return `<svg class="map" viewBox="0 0 ${W} 375" role="img" aria-label="${label}">${o.join('')}</svg>`;
+  return `<svg class="map" viewBox="0 10 ${W} 356" role="img" aria-label="${label}">${o.join('')}</svg>`;
 }
 
 module.exports = { shadeMap, labToHex };

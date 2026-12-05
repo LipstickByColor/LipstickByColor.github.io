@@ -356,7 +356,7 @@ body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.acce
 .hero-text{display:flex;flex-direction:column;gap:22px}
 .trust{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#5C3D30}
 .trust i{width:4px;height:4px;border-radius:50%;background:var(--accent)}
-.swatches{background:#FAF6F1;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:18px;box-shadow:0 14px 40px rgba(110,50,40,.14)}
+.swatches{background:#FAF6F1;border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 40px rgba(110,50,40,.14)}
 .title{display:flex;align-items:center;gap:20px}
 .lips{display:flex;flex:none}.lips .lip+.lip{margin-left:-46px}
 .map-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}
@@ -468,7 +468,7 @@ a.tile:hover,.tile-link:has(.stretch:hover){background:#4A3329;color:#FAF6F1}
   .grid-row>li{flex:0 0 42%;scroll-snap-align:start}
 }
 @media (max-width:540px){
-  .swatches{padding:18px}
+  .swatches{padding:14px}
   .lip{width:64px}.lips .lip+.lip{margin-left:-30px}
   .matches h2,.near h2{font-size:29px}
   .card-img{height:108px}.card-img img{height:88px}
