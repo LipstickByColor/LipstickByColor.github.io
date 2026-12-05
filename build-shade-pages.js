@@ -329,7 +329,7 @@ body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.acce
 .card-shade{font-size:15px;line-height:1.3;color:#5C3D30}
 .card-meta{font-size:12px;line-height:1.5;color:#5C3D30;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;padding-top:64px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px;padding-top:64px}
 .facts section{display:flex;flex-direction:column;gap:14px}
 .facts h2{font-size:24px;line-height:1.1}
 .bars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
@@ -337,9 +337,6 @@ body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.acce
 .bar{height:10px;border-radius:6px;background:#EFE4DC;overflow:hidden}
 .bar span{display:block;height:100%;background:var(--accent)}
 .bar-n{text-align:right;font-variant-numeric:tabular-nums}
-.brands{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:14px;color:#5C3D30}
-.brands li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E0D0C4;padding-bottom:8px}
-.brands b,.brands a{font-weight:500;color:#2A1A14}
 .note{font-size:13px;line-height:1.6;color:#5C3D30}
 
 .cta-wrap{padding-top:64px}
@@ -428,12 +425,6 @@ ${grid(`${esc(Name)} lipsticks under $15`, `The ${budget.length} nearest in colo
       <section>
         <h2>By price</h2>
         ${bars(pg.prices)}
-      </section>
-      <section>
-        <h2>Most shades from</h2>
-        <ul class="brands">${pg.topBrands.map(([b, n]) => `
-          <li>${pg.brandLink.has(b) ? `<a class="u" href="${wheelUrl(pg.brandLink.get(b), [['fbrand', b]])}" translate="no">${esc(brandName(b))}</a>` : `<b translate="no">${esc(brandName(b))}</b>`}<span>${n} ${n === 1 ? 'shade' : 'shades'}</span></li>`).join('')}
-        </ul>
       </section>
     </div>
     <p class="note" style="margin-top:20px">Out of the ${fmt(pg.current)} ${esc(lc)} lipsticks still on sale. Each lipstick's color is measured from its product photo and grouped with the wheel color it is nearest to. <a class="u" href="/color-science/">How we measure color</a></p>
@@ -601,9 +592,6 @@ function writeGuideCards(pages) {
     const share = (key, values, label = v => v) => values.map(v => [label(v), pct(current.filter(p => key(p) === v).length, current.length)]).filter(([, n]) => n > 0);
     pg.finishes = share(p => p.finish, FINISHES, f => f === 'Shimmer' ? 'Shimmer & Metallic' : f).sort((a, b) => b[1] - a[1]).slice(0, 5);
     pg.prices = share(p => p.tier, ['$', '$$', '$$$', '$$$$'], t => ({ '$': '$ (under $15)', '$$': '$$', '$$$': '$$$', '$$$$': '$$$$' })[t]);
-    const brandCounts = new Map();
-    current.forEach(p => brandCounts.set(p.brand, (brandCounts.get(p.brand) || 0) + 1));
-    pg.topBrands = [...brandCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
     // Links open the wheel on one of the page's colors, so they only offer values its results have
     const live = products.filter(p => !p.discontinued);
     for (const c of pg.wheel) {
@@ -617,8 +605,6 @@ function writeGuideCards(pages) {
       // How many a filter leaves; one is only offered when it leaves at least three
       c.left = test => c.band.filter(test).length;
       const has = test => c.left(test) >= 3;
-      const counted = new Map(); c.band.forEach(p => counted.set(p.brand, (counted.get(p.brand) || 0) + 1));
-      const brands = [...counted].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b]) => b);
       const finishes = FINISHES.filter(f => has(p => p.finish === f)).slice(0, 4);
       const formats = ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Gloss', 'Lip Stain & Tint'].filter(f => has(p => formatGroup(p.format) === f));
       // The under-$15 link only filters by price when the wheel has some under $15 for this color
@@ -626,15 +612,7 @@ function writeGuideCards(pages) {
       c.filterRows = [
         ['Finish', finishes.map(f => [f === 'Shimmer' ? 'Shimmer & Metallic' : f, ['finish', f]])],
         ['Format', formats.map(f => [f === 'Bullet Lipstick' ? 'Bullet & Crayon' : FORMATS[f], ['format', f]])],
-        ['Brand', brands.map(b => [brandName(b), ['fbrand', b]])],
       ].filter(([, pills]) => pills.length);
-    }
-    // The brands in "Most shades from" link to the wheel filtered by brand, on the page color with most of
-    // that brand's lipsticks, when that leaves at least three
-    pg.brandLink = new Map();
-    for (const [b] of pg.topBrands) {
-      const [best] = pg.wheel.map(c => [c, c.left(p => p.brand === b)]).sort((x, y) => y[1] - x[1]);
-      if (best[1] >= 3) pg.brandLink.set(b, best[0]);
     }
     // Which of the page's colors each listed lipstick is nearest (for the see-more cards of a two-color page)
     for (const p of pg.listed) p.color = pg.wheel.reduce((m, c) => utils.deltaE(c.lab, p.lab) < utils.deltaE(m.lab, p.lab) ? c : m);
