@@ -1,6 +1,7 @@
 // Writes one page per popular shade at /dupe-finder/<brand>/<shade>/: the shade, five close color
-// matches, five close ones under $15, and links into the dupe finder's filters, all from the live
-// catalogue. Needs the network, so it is run on its own:
+// matches, five close ones under $15, and links into the dupe finder's filters. Reads the catalogue
+// file in data-build/ (readCatalogue); -- --live reads the Supabase table instead, for a run right
+// after the catalogue changed. Fetches photos, so it is run on its own:
 //   npm run dupes:pick    pick each page's matches out of its 10 closest, save, and rebuild
 //   npm run build:dupes   rebuild the pages with the saved picks (dupe-picks.json)
 //                         (-- --only mac/ruby-woo,dior/670-rose-blues for just those pages)
@@ -13,7 +14,7 @@ const path = require('path');
 const vm = require('vm');
 const sharp = require('sharp');
 const { SHADES, slug, pageUrl } = require('./dupe-shades');
-const { SITE, esc, nt, titleCase, brandName, CREAM, TEXT_MID, contrast, pageColors, inkOn, fetchImage, writeWebp, updateSitemap, FINISHES, FORMATS, formatGroup } = require('./page-utils');
+const { SITE, esc, nt, titleCase, brandName, CREAM, TEXT_MID, contrast, pageColors, inkOn, readCatalogue, fetchImage, writeWebp, updateSitemap, FINISHES, FORMATS, formatGroup } = require('./page-utils');
 const { DETAIL_CSS, detailDialog, detailJson } = require('./detail-dialog');
 
 const IMG_DIR = path.join(__dirname, 'dupe-finder', 'assets');
@@ -50,8 +51,10 @@ const SIMILAR_FINISHES = {
   'Shimmer': ['Shimmer', 'Glossy'],
 };
 // " in a similar finish (matte or semi-matte)", from the finishes the lists allow
-const finishNote = src => {
-  const f = SIMILAR_FINISHES[src.finish];
+// A shade's own finishes (dupe-shades.js) replace the map's
+const allowedFinishes = (s, src) => s.finishes || SIMILAR_FINISHES[src.finish];
+const finishNote = (s, src) => {
+  const f = allowedFinishes(s, src);
   if (!f) return '';
   const names = f.map(x => x.toLowerCase());
   return ` in a similar finish (${names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0]})`;
@@ -249,8 +252,8 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg) {
 
   const grid = (heading, intro, items) => !items.length ? '' : `
     <section class="matches">
-      <h2>${heading}</h2>
-      <p class="sub">${intro}</p>
+      <h2>${heading}</h2>${intro ? `
+      <p class="sub">${intro}</p>` : ''}
       <ol class="grid">${items.map(card(s, src)).join('')}
       </ol>
     </section>`;
@@ -461,8 +464,8 @@ ${DETAIL_CSS}
   </section>
 
   <div class="in">
-${grid(`Closest color matches to ${nt(esc(s.short))}`, `The 5 closest shades${finishNote(src)}, any brand, any price.`, top)}
-${grid(`Closest ${nt(esc(s.short))} dupes under $15`, 'The 5 closest matches under $15.', budget)}
+${grid(`Closest color matches to ${nt(esc(s.short))}`, `The 5 closest shades${finishNote(s, src)}, any brand, any price.`, top)}
+${grid(`Closest shades to ${nt(esc(s.short))} under $15`, finishNote(s, src).replace(/^ in/, 'In') + (finishNote(s, src) ? '.' : ''), budget)}
 
     <div class="cta-wrap"><section class="cta">
       <div class="cta-text">
@@ -537,7 +540,7 @@ function choose(list, keys, where) {
 // ── Build ─────────────────────────────────────────────────────────────────────
 // Everything about each shade that doesn't depend on the picks
 async function prepare() {
-  const products = await fetchCatalogue();
+  const products = process.argv.includes('--live') ? await fetchCatalogue() : readCatalogue();
   const tidy = p => p.shade && p.shade.length <= 40 && !p.shade.includes('|') && p.hex
     && !SKIP_FORMATS.includes(p.format) && !SKIP.includes(`${p.brand}|${p.product}|${p.shade}`);
 
@@ -561,7 +564,7 @@ async function prepare() {
       .map(p => ({ ...p, d: utils.deltaE(src.lab, p.lab) })).sort((a, b) => a.d - b.d)
       .filter(p => { const k = productKey(p); if (seen.has(k)) return false; seen.add(k); return true; });
     // What the page's two lists can show
-    const finishes = SIMILAR_FINISHES[src.finish];
+    const finishes = allowedFinishes(s, src);
     const listed = ranked.filter(p => LISTED_FORMATS.includes(p.format) && (!finishes || finishes.includes(p.finish))
       && !(s.skip || []).includes(productKey(p)));
     const budgetAll = listed.filter(p => p.tier === '$');
