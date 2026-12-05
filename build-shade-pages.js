@@ -20,8 +20,8 @@ const IMG_DIR = path.join(ROOT, 'shades', 'assets');
 const DUPE_IMG_DIR = path.join(ROOT, 'dupe-finder', 'assets');
 // Saved at about twice the size they are shown at, for sharp screens
 const THUMB = 144;
-// A few of each on the page, then a card that opens the rest on the color wheel (so the rows are full: 12 and 6)
-const TOP = 11, BUDGET = 5;
+// The top few of each on the page, then a card that opens the rest on the color wheel (one full row of 6)
+const TOP = 5, BUDGET = 5;
 // What the lists show: lipsticks, liquids, stains and glosses (no liners, oils or balms)
 const LISTED_FORMATS = ['Bullet Lipstick', 'Lip Crayon', 'Liquid Lipstick', 'Lip Stain & Tint', 'Lip Gloss'];
 // The color wheel's results for a color: everything this close to it (WHEEL_RADIUS in app.jsx), at least
