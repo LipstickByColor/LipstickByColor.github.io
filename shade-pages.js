@@ -9,9 +9,13 @@
 //   known  one to four well-known lipsticks in this color (only ones people know by name): [shown as, brand, part of the shade name], as in the
 //          catalogue. Named in the description and shown at the top of the page, so each must be on the page.
 //   intro  a sentence or two under the H1
+//   split  for a page with two wheel colors: a sentence on how they differ, and a word or two for each
+//          (shown beside its swatch and on its links)
 const PAGES = [
   // Red
   { slug: 'bright-orange-red', family: 'Red', colors: ['Poppy', 'Vermilion'], name: 'Bright orange-red',
+    split: ['Two colors on the wheel are this shade, and they are nearly the same: Poppy is a touch lighter, Vermilion a touch deeper and more vivid.',
+      { Poppy: 'Lighter', Vermilion: 'Deeper, more vivid' }],
     known: [['MAC Lady Danger', 'mac cosmetics', 'lady danger'], ['Revlon Fire & Ice', 'revlon', 'fire & ice'], ['YSL Le Orange', 'yves saint laurent', 'le orange']],
     intro: 'A vivid red with a strong orange lean. It reads warmer and louder than a classic red.' },
   { slug: 'bright-red', family: 'Red', colors: ['Signal Red'], name: 'Bright red',
@@ -21,6 +25,8 @@ const PAGES = [
     known: [['MAC All Fired Up', 'mac cosmetics', 'all fired up'], ['Dior Rouge Rose', 'dior', 'rouge rose']],
     intro: 'A red with a blue lean, between a true red and a pink.' },
   { slug: 'true-red', family: 'Red', colors: ['Classic Red', 'Ruby'], name: 'True red', more: 'Classic Reds', aka: 'classic red, not orange or blue',
+    split: ['Two colors on the wheel are this shade: Classic Red, and Ruby, which is a little deeper and warmer.',
+      { 'Classic Red': 'Lighter', Ruby: 'Deeper, warmer' }],
     known: [['Dior 999', 'dior', '999'], ['MAC Russian Red', 'mac cosmetics', 'russian red'], ['NARS Dragon Girl', 'nars', 'dragon girl']],
     intro: 'The balanced red in the middle: neither orange nor blue, at a medium depth.' },
   { slug: 'warm-red', family: 'Red', colors: ['Tomato'], name: 'Warm red', more: 'Orange-Reds', aka: 'medium orange-red',
@@ -100,6 +106,7 @@ const shadePageFor = wheelName => PAGES.find(p => p.colors.includes(wheelName)) 
       if (colors.has(c)) throw new Error(`shade-pages: "${c}" is on two pages`);
       colors.add(c);
     }
+    if (p.colors.length > 1 && !(p.split && p.colors.every(c => p.split[1][c]))) throw new Error(`shade-pages: "${p.slug}" has two colors, so it needs split`);
     if (!p.known || !p.known.length || p.known.length > 4) throw new Error(`shade-pages: "${p.slug}" needs one to four known lipsticks`);
   }
 }
