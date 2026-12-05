@@ -60,7 +60,7 @@
       "maybelline|crimson race",
       "sorme cosmetics|glamour red 107 old packaging",
       "ulta|lava",
-      "l.a. colors|clipc30 wild fire"
+      "oulac|sg07 body heat (creamy vibrant red)"
     ]
   },
   "chanel/49-ever-red": {
@@ -92,7 +92,7 @@
       "oulac|sg03 be seductive (creamy pinky nude)",
       "nyx professional makeup|stockholm",
       "e.l.f. cosmetics|dirty talk",
-      "morphe|honey"
+      "nyx professional makeup|athens"
     ]
   },
   "dior/422-rose-des-vents": {
@@ -157,6 +157,86 @@
       "nyx professional makeup|04 teddy fluff",
       "oden's eye|cream petal",
       "revlon|want it all"
+    ]
+  },
+  "mac/paramount": {
+    "top": [
+      "yves saint laurent|150 topanga sunset",
+      "refy|ruby",
+      "ulta|star attraction",
+      "givenchy|334 grenet volontaire",
+      "bobbi brown|cranberry"
+    ],
+    "budget": [
+      "ulta|star attraction",
+      "almay|love yourself",
+      "rimmel|red-y?",
+      "j.cat beauty|ssl110 russian spy",
+      "au naturale|spanish rose"
+    ]
+  },
+  "mac/creme-in-your-coffee": {
+    "top": [
+      "nars|excess 806 (auburn brown)",
+      "revlon|superstar brown",
+      "decorté|22g raspberry praline",
+      "revlon|320 copperglaze sienna",
+      "ulta|chocolate kiss 305"
+    ],
+    "budget": [
+      "revlon|superstar brown",
+      "revlon|320 copperglaze sienna",
+      "ulta|chocolate kiss 305",
+      "e.l.f. cosmetics|do not disturb - mahogany",
+      "milani|190 soho"
+    ]
+  },
+  "mac/syrup": {
+    "top": [
+      "sephora collection|02 soft twinkle",
+      "milani|43 pretty natural",
+      "charlotte tilbury|pillow talk medium",
+      "jane iredale|stephanie",
+      "chantecaille|ringlet"
+    ],
+    "budget": [
+      "milani|43 pretty natural",
+      "au naturale|float",
+      "peripera|#07 mute paradise",
+      "milani|25 naturally chic",
+      "covergirl|621 natural blush"
+    ]
+  },
+  "mac/alone-time": {
+    "top": [
+      "mac cosmetics|hug me",
+      "elizabeth arden|naturally mocha cream",
+      "rom&nd|12 canyon",
+      "beautycounter|rosewood warm neutral",
+      "gucci|214 call it a day"
+    ],
+    "budget": [
+      "milani|25 naturally chic",
+      "covergirl|natural blush 621",
+      "revlon|860 pink truffle",
+      "e.l.f. cosmetics|maple latte",
+      "au naturale|frosé"
+    ]
+  },
+  "nars/dolce-vita": {
+    "top": [
+      "mecca max|top down",
+      "mac cosmetics|alone time",
+      "mac cosmetics|hug me",
+      "honeybee gardens|san francisco",
+      "gucci|214 call it a day"
+    ],
+    "budget": [
+      "covergirl|natural blush 621",
+      "milani|25 naturally chic",
+      "milani|43 pretty natural",
+      "revlon|860 pink truffle",
+      "e.l.f. cosmetics|black cherry"
     ]
   },
   "photos": {

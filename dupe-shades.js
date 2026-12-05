@@ -6,6 +6,7 @@
 // ranks matches from it the way the color chart does, and its "filter all" links open the chart.
 // swatch is a photo of the shade swatched, shown beside the product in the page's hero;
 // swatchLip:true draws the lip in the shade's color over its bottom-right corner.
+// finishes lists the finishes the page's matches may have, in place of the usual similar ones.
 // skip lists matches never to offer for that page, as 'brand|shade' the way the catalogue has them.
 // Which matches a page lists is picked with npm run dupes:pick (kept in dupe-picks.json). Keep the list short and hand-picked: each page
 // should be a shade people really search for.
@@ -32,6 +33,15 @@ const SHADES = [
     swatch:'/dupe-finder/assets/bobbi-brown-blue-raspberry-swatch.webp' },
   { brand:'mac cosmetics', shade:'velvet teddy', product:'m·a·cximal silky matte lipstick', name:'MAC Velvet Teddy', short:'Velvet Teddy', brandSlug:'mac',
     swatch:'/dupe-finder/assets/mac-velvet-teddy-swatch.webp' },
+  { brand:'mac cosmetics', shade:'paramount', product:'m·a·cximal sleek satin lipstick', name:'MAC Paramount', short:'Paramount', brandSlug:'mac', finishes:['Satin', 'Cream'],
+    swatch:'/dupe-finder/assets/mac-paramount-swatch.webp' },
+  { brand:'mac cosmetics', shade:'crème in your coffee', product:'m·a·cximal sleek satin lipstick', name:'MAC Crème in Your Coffee', short:'Crème in Your Coffee', brandSlug:'mac', finishes:['Satin', 'Cream'],
+    swatch:'/dupe-finder/assets/mac-creme-in-your-coffee-swatch.webp' },
+  { brand:'mac cosmetics', shade:'syrup', product:'lustreglass sheer-shine lipstick', name:'MAC Syrup', short:'Syrup', brandSlug:'mac', finishes:['Sheer'],
+    swatch:'/dupe-finder/assets/mac-syrup-swatch.webp' },
+  { brand:'mac cosmetics', shade:'alone time', product:'lustreglass sheer-shine lipstick', name:'MAC Alone Time', short:'Alone Time', brandSlug:'mac', finishes:['Sheer'],
+    swatch:'/dupe-finder/assets/mac-alone-time-swatch.webp' },
+  { brand:'nars', shade:'dolce vita', product:'lipstick', name:'NARS Dolce Vita', short:'Dolce Vita', finishes:['Sheer'] },
 ];
 
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
