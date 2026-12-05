@@ -50,6 +50,20 @@ const fmt = n => n.toLocaleString('en-US');
 const pct = (n, total) => Math.round(n / total * 100);
 const capFirst = s => s[0].toUpperCase() + s.slice(1);
 const titleWords = s => s.replace(/(^|[\s-])([a-z])/g, (m, sep, c) => sep + c.toUpperCase());
+// A count rounded down, so it stays true as the catalogue grows: 1,000+, 500+, 150+
+const roughly = n => `${fmt(n >= 1000 ? Math.floor(n / 1000) * 1000 : n >= 200 ? Math.floor(n / 100) * 100 : Math.floor(n / 50) * 50)}+`;
+const listWords = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+// The page's title and description (titles under 60 characters, descriptions 140 to 158, so search results show them whole)
+function pageMeta(pg) {
+  const N = roughly(pg.count);
+  const title = `${titleWords(pg.name)} Lipstick Shades: ${N} ${pg.more || 'Across Brands'}`;
+  const named = `including ${listWords(pg.known.map(([label]) => label))}. Ranked by color, with options under $15.`;
+  const color = pg.desc || pg.name.toLowerCase();
+  let description = `${N} ${color} lipsticks${pg.aka ? ` (${pg.aka})` : ''}, ${named}`;
+  if (description.length > 158) description = `${N} ${color} lipsticks, ${named}`;
+  if (title.length > 60 || description.length < 140 || description.length > 158) console.warn(`${pg.slug}: title ${title.length} characters, description ${description.length}`);
+  return { title, description };
+}
 
 // ── Photos ────────────────────────────────────────────────────────────────────
 // Saved under the same name the dupe pages use, so a photo either builder already has is copied over
@@ -198,11 +212,10 @@ function byFamily(pages, first) {
 }
 
 // ── Shade page ────────────────────────────────────────────────────────────────
-function shadePage(pg, top, budget, colors, shareImg) {
+function shadePage(pg, known, top, budget, colors, shareImg) {
   const url = `${SITE}${pageUrl(pg)}`;
   const Name = capFirst(pg.name), lc = pg.name.toLowerCase();
-  const title = `${titleWords(pg.name)} Lipstick${pg.also ? ` (${titleWords(pg.also)})` : ''}: ${fmt(pg.count)} Shades by Color`;
-  const description = `${fmt(pg.count)} ${lc} lipsticks${pg.also ? ` (${pg.also})` : ''} from ${fmt(pg.brandCount)} brands, sorted by measured color: the closest shades, the closest under $15, and filters for finish, brand and format.`;
+  const { title, description } = pageMeta(pg);
   const today = new Date().toISOString().slice(0, 10);
   const updated = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const primary = pg.wheel[0];
@@ -342,7 +355,7 @@ ${siteHead(false)}
       <div class="hero-text">
         <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/shades/">Shades</a><span aria-hidden="true">/</span><span aria-current="page">${esc(Name)}</span></nav>
         <h1>${esc(Name)} lipstick</h1>
-        <p class="lede">${esc(pg.intro)} We found ${fmt(pg.count)} lipsticks in this color from ${fmt(pg.brandCount)} brands, out of over 24,000 we've measured.</p>
+        <p class="lede">${esc(pg.intro)} We found ${roughly(pg.count)} lipsticks in this color from ${fmt(pg.brandCount)} brands, out of over 24,000 we've measured.</p>
         <p class="trust"><span>Sorted by measured color</span><i aria-hidden="true"></i><span>Not sponsored</span><i aria-hidden="true"></i><span>Updated ${updated}</span></p>
       </div>
       <div class="swatches">${pg.wheel.map(c => `
@@ -356,6 +369,7 @@ ${siteHead(false)}
   </div>
 
   <div class="in">
+${grid(`Well-known ${esc(lc)} lipsticks`, 'Popular shades that measure as this color.', known)}
 ${grid(`The closest ${esc(lc)} lipsticks`, `The ${top.length} lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.`, top)}
 ${grid(`${esc(Name)} lipsticks under $15`, `The ${budget.length} nearest in color under $15, after the ones above.`, budget)}
 
@@ -410,8 +424,8 @@ ${siteFoot}
 // ── The /shades/ index ────────────────────────────────────────────────────────
 function hubPage(pages) {
   const url = `${SITE}/shades/`;
-  const title = 'Lipstick Shades by Color: Reds, Pinks and Black';
-  const description = 'Lipsticks grouped by shade, from bright orange-red to black, each sorted by measured color across brands and prices.';
+  const title = 'Lipstick Shades with Names: Red, Pink and Black';
+  const description = 'Lipstick shades by name, from brick red and oxblood to hot pink and dusty rose, each with the closest lipsticks across brands and prices.';
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -525,6 +539,16 @@ function writeGuideCards(pages) {
       .map(p => ({ ...p, d: Math.min(...pg.wheel.map(c => utils.deltaE(c.lab, p.lab))) }))
       .sort((a, b) => a.d - b.d)
       .filter(p => { const k = productKey(p); if (seen.has(k)) return false; seen.add(k); return true; });
+    // The well-known lipsticks named in the description: on sale, on this page and not a liner.
+    // An exact shade name (after any number) wins over one that only contains it, then the closest.
+    const bare = s => s.toLowerCase().replace(/^[\d\s/]+/, '').trim();
+    pg.knownProducts = pg.known.map(([label, brand, part]) => {
+      const hits = current.filter(p => p.brand === brand && p.shade.toLowerCase().includes(part) && !/Liner/.test(p.format))
+        .map(p => ({ ...p, d: Math.min(...pg.wheel.map(c => utils.deltaE(c.lab, p.lab))), exact: bare(p.shade) === part }))
+        .sort((a, b) => b.exact - a.exact || LISTED_FORMATS.includes(b.format) - LISTED_FORMATS.includes(a.format) || a.d - b.d);
+      if (!hits.length) throw new Error(`${pg.slug}: ${label} (${brand} / ${part}) isn't on this page`);
+      return hits;
+    });
     // Shares of the lipsticks still on sale, by finish and price
     const share = (key, values, label = v => v) => values.map(v => [label(v), pct(current.filter(p => key(p) === v).length, current.length)]).filter(([, n]) => n > 0);
     pg.finishes = share(p => p.finish, FINISHES, f => f === 'Shimmer' ? 'Shimmer & Metallic' : f).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -556,6 +580,16 @@ function writeGuideCards(pages) {
 
   fs.mkdirSync(IMG_DIR, { recursive: true });
   for (const pg of PAGES) {
+    const known = [];
+    for (const hits of pg.knownProducts) {
+      // Shown without a photo if none of its listings has one
+      const [p] = await withPhotos(hits, 1);
+      if (!p) console.warn(`${pg.slug}: no photo for ${hits[0].brand} / ${hits[0].shade}`);
+      known.push(p || hits[0]);
+    }
+    // The lists below leave out the well-known ones shown above them
+    const knownKeys = new Set(known.map(productKey));
+    pg.listed = pg.listed.filter(p => !knownKeys.has(productKey(p)));
     const top = await withPhotos(pg.listed, TOP);
     // Under $15: the nearest ones not already in the list above
     const budget = await withPhotos(pg.listed.filter(p => p.tier === '$' && !top.includes(p)), BUDGET);
@@ -563,7 +597,7 @@ function writeGuideCards(pages) {
     const shareImg = await shareImage(pg, colors, top);
     const dir = path.join(ROOT, pageUrl(pg));
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'index.html'), shadePage(pg, top, budget, colors, shareImg));
+    fs.writeFileSync(path.join(dir, 'index.html'), shadePage(pg, known, top, budget, colors, shareImg));
     console.log(`wrote ${pageUrl(pg).slice(1)}index.html (${fmt(pg.count)} lipsticks, ${top.length} listed, ${budget.length} under $15, ${[...top, ...budget].filter(p => !p.img).length} without a photo)`);
   }
   fs.writeFileSync(path.join(ROOT, 'shades', 'index.html'), hubPage(PAGES));
@@ -576,5 +610,15 @@ function writeGuideCards(pages) {
   for (const f of fs.readdirSync(IMG_DIR)) {
     if ((f.endsWith('.webp') && !used.has(f)) || (f.endsWith('-share.png') && !shares.has(f))) fs.unlinkSync(path.join(IMG_DIR, f));
   }
+  // Pages no longer in shade-pages.js: their folders and sitemap entries go
+  const slugs = new Set(PAGES.map(pg => pg.slug));
+  for (const d of fs.readdirSync(path.join(ROOT, 'shades'), { withFileTypes: true })) {
+    if (d.isDirectory() && d.name !== 'assets' && !slugs.has(d.name)) {
+      fs.rmSync(path.join(ROOT, 'shades', d.name), { recursive: true });
+      console.log(`removed shades/${d.name}/`);
+    }
+  }
+  const sitemapPath = path.join(ROOT, 'sitemap.xml');
+  fs.writeFileSync(sitemapPath, fs.readFileSync(sitemapPath, 'utf8').replace(/  <url>\n    <loc>[^<]*\/shades\/([^<\/]+)\/<\/loc>[\s\S]*?<\/url>\n/g, (m, s) => slugs.has(s) ? m : ''));
   updateSitemap(['/shades/', ...PAGES.map(pageUrl)]);
 })().catch(err => { console.error(err); process.exit(1); });
