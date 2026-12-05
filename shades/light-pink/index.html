@@ -90,9 +90,11 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
 .card-more .card-img{background:var(--tint)}
 .card-more .card-color{background:var(--accent)}
 .card-more .card-shade{color:#2A1A14;font-weight:600}
-.dots{display:flex}
-.dots i{width:40px;height:40px;border-radius:50%;border:3px solid #fff;margin-left:-10px}
-.dots i:first-child{margin-left:0}
+.bullets{display:flex;align-items:flex-end;gap:12px;height:88px}
+.bullet{display:flex;flex-direction:column;align-items:center;transform-origin:bottom center}
+.bullet i:nth-child(1){width:17px;height:26px;border-radius:16px 2px 0 0/23px 2px 0 0}
+.bullet i:nth-child(2){width:22px;height:18px;border-radius:2px 2px 0 0}
+.bullet i:nth-child(3){width:27px;height:42px;border-radius:3px 3px 6px 6px}
 .row-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:#5C3D30;margin-bottom:-6px}
 .grid+.row-head{margin-top:14px}
 .row-head i{width:18px;height:18px;border-radius:50%}
@@ -288,7 +290,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
           </span>
         </a></li>
         <li><a class="card card-more" href="/color-wheel/?wheel=bright-pink">
-          <span class="card-img"><span class="dots" aria-hidden="true"><i style="background:#e57f92"></i><i style="background:#eb8399"></i><i style="background:#e7809a"></i><i style="background:#ec8095"></i></span></span>
+          <span class="card-img"><span class="bullets" aria-hidden="true"><span class="bullet" style="transform:rotate(-8deg)"><i style="background:#e57f92"></i><i style="background:#D9B98A"></i><i style="background:#2A1A14"></i></span><span class="bullet" style="transform:rotate(0deg)"><i style="background:#eb8399"></i><i style="background:#E6CFC2"></i><i style="background:#C87890"></i></span><span class="bullet" style="transform:rotate(8deg)"><i style="background:#e7809a"></i><i style="background:#D9B98A"></i><i style="background:#5C3D30"></i></span></span></span>
           <span class="card-color"></span>
           <span class="card-body">
             <span class="card-brand">Color wheel</span>
@@ -350,7 +352,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
           </span>
         </a></li>
         <li><a class="card card-more" href="/color-wheel/?wheel=bright-pink&amp;price=1">
-          <span class="card-img"><span class="dots" aria-hidden="true"><i style="background:#e586a1"></i><i style="background:#e77d9c"></i><i style="background:#e47995"></i><i style="background:#e57b8c"></i></span></span>
+          <span class="card-img"><span class="bullets" aria-hidden="true"><span class="bullet" style="transform:rotate(-8deg)"><i style="background:#e586a1"></i><i style="background:#D9B98A"></i><i style="background:#2A1A14"></i></span><span class="bullet" style="transform:rotate(0deg)"><i style="background:#e77d9c"></i><i style="background:#E6CFC2"></i><i style="background:#C87890"></i></span><span class="bullet" style="transform:rotate(8deg)"><i style="background:#e47995"></i><i style="background:#D9B98A"></i><i style="background:#5C3D30"></i></span></span></span>
           <span class="card-color"></span>
           <span class="card-body">
             <span class="card-brand">Color wheel</span>
