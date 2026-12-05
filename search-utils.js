@@ -83,7 +83,8 @@ const NAME_WORD_RE = new RegExp(`(^|[^a-z0-9])(${Object.keys(NAME_WORDS).join('|
 // First letter of each word in capitals: "ruby woo" → "Ruby Woo", "kiss 'n' tell" → "Kiss 'n' Tell"
 const titleCase = s => (s || '')
   .replace(/(^|[\s\-/(])([a-zà-ÿ])/g, (m, pre, ch) => pre + ch.toUpperCase())
-  .replace(NAME_WORD_RE, (m, pre, w) => pre + NAME_WORDS[w.toLowerCase()]);
+  .replace(NAME_WORD_RE, (m, pre, w) => pre + NAME_WORDS[w.toLowerCase()])
+  .replace(/m·a·c/gi, 'M·A·C'); // "m·a·cximal" → "M·A·Cximal": the dots aren't word gaps
 // Small joining words stay lowercase: "Makeup by Mario", "Dose of Colors"
 const brandName = b => BRAND_NAMES[(b || '').toLowerCase()] || titleCase(b).replace(/(?<=\s)(Of|By|De|And|The|For)(?=\s)/g, w => w.toLowerCase());
 
