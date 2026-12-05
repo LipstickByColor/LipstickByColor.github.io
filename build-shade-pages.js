@@ -293,7 +293,6 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
           <span class="card-body">
             <span class="card-brand">Color wheel</span>
             <span class="card-shade">${line} →</span>
-            <span class="card-meta">Filter by finish, brand, format and price</span>
           </span>
         </a></li>`;
   const grid = (heading, sub, items, more = '', after = '') => !items.length ? '' : `
@@ -312,8 +311,8 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
   const rows = (heading, sub, key, line, pool, filters = () => [], after = '') => `
     <section class="matches">
       <h2>${heading}</h2>
-      <p class="sub">${sub}</p>${pg.wheel.map(c => `${dual ? `
-      <p class="row-head"><i aria-hidden="true" style="background:${c.hex}"></i><b>${esc(c.name)}</b><span>${esc(c.lean)}</span></p>` : ''}
+      ${sub ? `<p class="sub">${sub}</p>` : ''}${pg.wheel.map(c => `${dual ? `
+      <p class="row-head"><i aria-hidden="true" style="background:${c.hex}"></i><b>${esc(c.name)}</b>${key === 'top' ? `<span>${esc(c.lean)}</span>` : ''}</p>` : ''}
       <ol class="grid${dual ? ' grid-row' : ''}"${dual ? ` aria-label="${esc(c.name)}"` : ''}>${c[key].map(card).join('')}${moreCard(wheelUrl(c, filters(c)), dual ? `${line} ${esc(c.name)}` : line,
         pool(c).filter(p => p.color === c && !c.top.includes(p) && !c.budget.includes(p)), dual && c.hex)}
       </ol>`).join('')}${after ? `
@@ -465,7 +464,7 @@ ${siteHead(false)}
         <p class="hero-links">${dual
           ? pg.wheel.map(c => seeMore(wheelUrl(c), `${esc(c.name)} on the color wheel`)).join('')
           : `${seeMore(wheelUrl(primary), 'Open on the color wheel')}<a class="u" href="${chartUrl(primary)}">See it on the color chart</a>`}</p>
-        <p class="trust"><span>Sorted by measured color</span><i aria-hidden="true"></i><span>Not sponsored</span><i aria-hidden="true"></i><span>Updated ${updated}</span></p>
+        <p class="trust"><span>Not sponsored</span><i aria-hidden="true"></i><span>Updated ${updated}</span></p>
       </div>
       <div class="swatches">${map ? `
         <div class="map-head"><h2 class="swatch-label">Where it sits among ${pg.family.toLowerCase()}s</h2>${dual ? '' : `<span class="swatch-meta"><a class="u" href="${wheelUrl(primary)}">${esc(primary.name)}</a> on the color wheel <span class="nowrap">· <code translate="no">${primary.hex.toUpperCase()}</code></span></span>`}</div>
@@ -473,7 +472,7 @@ ${siteHead(false)}
         <h2 class="swatches-head">Two shades on the color wheel</h2>${pg.wheel.map(c => `
         <p class="pair"><i style="background:${c.hex}" aria-hidden="true"></i><span><a class="swatch-name u" href="${wheelUrl(c)}">${esc(c.name)}</a> <span class="swatch-meta">${esc(c.lean)} <span class="nowrap">· <code translate="no">${c.hex.toUpperCase()}</code></span></span></span></p>`).join('')}
         <p class="swatch-note">${esc(pg.split[0])}</p>` : ''}${map ? `
-        <p class="map-cap">${esc(capFirst(pg.family.toLowerCase()))}s measured from product photos. Read the <a class="u" href="${guide[0]}">${guide[1]}</a>.</p>` : `${pg.wheel.map(c => `
+        <p class="map-cap">Read the <a class="u" href="${guide[0]}">${guide[1]}</a>.</p>` : `${pg.wheel.map(c => `
         <div class="swatch-text"><span class="swatch-label">On the color wheel</span>
           <a class="swatch-name u" href="${wheelUrl(c)}">${esc(c.name)}</a>
           <span class="swatch-meta"><code translate="no">${c.hex.toUpperCase()}</code></span>
@@ -484,21 +483,21 @@ ${siteHead(false)}
 
   <div class="in">
 ${grid(`Popular ${esc(lc)} lipsticks`, '', known)}
-${rows(`The closest ${esc(lc)} lipsticks`, `The ${TOP} lipsticks nearest ${dual ? 'each shade' : 'in color'}, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.`,
+${rows(`The closest ${esc(lc)} lipsticks`, 'Lip liners, oils, balms and discontinued shades are left out.',
   'top', dual ? 'See more like' : `See more ${esc(lc)} lipsticks`, () => pg.listed, undefined,
   dual ? `Or find nearby shades on the color chart: ${chartLinks}.` : `Or find nearby shades on the ${chartLinks}.`)}
-${budget.length ? rows(`${esc(Name)} lipsticks under $15`, `The ${BUDGET} nearest ${dual ? 'each shade ' : 'in color '}under $15, after the ones above.`,
+${budget.length ? rows(`${esc(Name)} lipsticks under $15`, '',
   'budget', dual ? 'Under $15 like' : 'See more under $15', () => pg.listed.filter(p => p.tier === '$'), c => c.cheap ? [['price', '1']] : []) : ''}
 
     <div class="cta-wrap"><section class="cta">
       <div class="cta-text">
         <span class="eyebrow">Filter them your way</span>
         <h2>Open ${esc(lc)} on the color wheel</h2>
-        <p>The color wheel shows the lipsticks nearest ${dual ? `${esc(pg.wheel[0].name)} or ${esc(pg.wheel[1].name)}` : esc(primary.name)} and lets you filter by finish, brand, format and price, save favorites, and compare shades side by side.</p>${dual ? '' : `
+        <p>Save favorites and compare shades side by side on the color wheel.</p>${dual ? '' : `
         <a class="button" href="${wheelUrl(primary)}">Open the color wheel →</a>`}
       </div>
       <div class="filters">${pg.wheel.map(c => `${dual ? `
-        <a class="filters-color" href="${wheelUrl(c)}"><i aria-hidden="true" style="background:${c.hex}"></i>${esc(c.name)}<span>${esc(c.lean.toLowerCase())}</span> →</a>` : ''}${c.filterRows.map(([label, pills]) => `
+        <a class="filters-color" href="${wheelUrl(c)}"><i aria-hidden="true" style="background:${c.hex}"></i>${esc(c.name)} →</a>` : ''}${c.filterRows.map(([label, pills]) => `
         <div><span class="filters-label">${label}</span>${pills.map(([text, f]) => `<a href="${wheelUrl(c, [f])}">${esc(text)}</a>`).join('')}</div>`).join('')}`).join('')}
       </div>
     </section></div>
@@ -513,7 +512,7 @@ ${budget.length ? rows(`${esc(Name)} lipsticks under $15`, `The ${BUDGET} neares
         ${bars(pg.prices)}
       </section>
     </div>
-    <p class="note" style="margin-top:20px">Out of the ${fmt(pg.current)} ${esc(lc)} lipsticks still on sale. Each lipstick's color is measured from its product photo and grouped with the wheel color it is nearest to. <a class="u" href="/color-science/">How we measure color</a></p>
+    <p class="note" style="margin-top:20px">Out of the ${fmt(pg.current)} still on sale. <a class="u" href="/color-science/">How we measure color</a></p>
 
     <nav class="more" aria-label="Other shades">
       <div class="more-head"><span class="eyebrow">More ${esc(FAMILY_HEADS[pg.family].toLowerCase())}</span><hr>${guide ? `<a class="u" href="${guide[0]}">Read the ${guide[1]} →</a>` : ''}<a class="u" href="/shades/">All shades →</a></div>
