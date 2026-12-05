@@ -11,7 +11,7 @@ const path = require('path');
 const vm = require('vm');
 const sharp = require('sharp');
 const { PAGES, MOVED, pageUrl } = require('./shade-pages');
-const { shadeMap } = require('./shade-map');
+const { shadeMap, labToHex } = require('./shade-map');
 const { slug, SHADES: DUPE_SHADES, pageUrl: dupePageUrl } = require('./dupe-shades');
 const { DETAIL_CSS, detailDialog, detailJson } = require('./detail-dialog');
 const { SITE, esc, nt, titleCase, brandName, FINISHES, FORMATS, formatGroup, CREAM, TEXT_MID, pageColors, inkOn,
@@ -58,6 +58,7 @@ const fullName = p => `${brandName(p.brand)} ${titleCase(p.shade)} ${titleCase(p
 const finderUrl = p => `/dupe-finder/?brand=${encodeURIComponent(p.brand)}&amp;dupe=${encodeURIComponent(p.shade)}`;
 const wheelUrl = (c, filters = []) => `/color-wheel/?wheel=${wheelSlug(c.name)}` + filters.map(([k, v]) => `&amp;${k}=${encodeURIComponent(v)}`).join('');
 // The color chart with a color's hex code in it
+const nearbyUrl = c => `${chartUrl(c)}&amp;view=nearby`;
 const chartUrl = c => `/lipstick-color-chart/?color=${c.hex.slice(1).toLowerCase()}`;
 const productKey = p => `${p.brand}|${p.shade}`;
 const fmt = n => n.toLocaleString('en-US');
@@ -292,19 +293,22 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
             <span class="card-meta">${[p.product && nt(esc(titleCase(p.product))), ...[p.finish, FORMATS[p.format] || p.format, p.tier].filter(Boolean).map(esc)].filter(Boolean).join(' · ')}</span>
           </span>
         </a></li>`;
-  // The last card in a list: the rest on the color wheel. Its picture is three lipstick bullets in the colors
-  // of the next ones, drawn like the dupe finder's on the home page (LandingBullet in app.jsx)
-  const BULLET_CASES = [['#D9B98A', '#2A1A14', -8], ['#E6CFC2', '#C87890', 0], ['#D9B98A', '#5C3D30', 8]];
-  const moreCard = (href, line, next, strip) => `
-        <li><a class="card card-more" href="${href}">
-          <span class="card-img"><span class="bullets" aria-hidden="true">${BULLET_CASES.map(([sleeve, base, tilt], i) =>
-            `<span class="bullet" style="transform:rotate(${tilt}deg)"><i style="background:${(next[i] || next[0] || primary).hex}"></i><i style="background:${sleeve}"></i><i style="background:${base}"></i></span>`).join('')}</span></span>
-          <span class="card-color"${strip ? ` style="background:${strip}"` : ''}></span>
-          <span class="card-body">
-            <span class="card-brand">Color wheel</span>
-            <span class="card-shade">${line} →</span>
-          </span>
-        </a></li>`;
+  // The big box's pictures: the wheel's tone strip, and the lipsticks around the color as dots (this one ringed)
+  const ramp = c => `<span class="ramp" aria-hidden="true">${c.ramp.map(h => `<i style="background:${h}"></i>`).join('')}</span>`;
+  // Spread to fill the box (each axis scaled to its widest lipstick), so the neighbors read as a cloud around the color
+  const dots = c => {
+    const sx = 130 / Math.max(2, ...c.dots.map(([x]) => Math.abs(x))), sy = 50 / Math.max(1.5, ...c.dots.map(([, y]) => Math.abs(y)));
+    return `<svg class="dots" viewBox="0 0 300 120" aria-hidden="true">${c.dots.map(([x, y, h]) =>
+      `<circle cx="${(150 + x * sx).toFixed(1)}" cy="${(60 - y * sy).toFixed(1)}" r="6.5" fill="${h}" stroke="#F4ECE6" stroke-width="1.5"/>`).join('')}<circle cx="150" cy="60" r="12" fill="none" stroke="#2A1A14" stroke-width="2.5"/></svg>`;
+  };
+  // The last card in a row: the rest on the color wheel, with links that open it filtered by finish or format
+  const moreCard = (c, base, filterRows, title) => `
+        <li><div class="card card-more">
+          <span class="more-eyebrow">On the color wheel</span>
+          <a class="more-title" href="${wheelUrl(c, base)}">${title}</a>${filterRows.map(([label, pills]) => `
+          <div class="more-group"><span>${label}</span><div>${pills.map(([text, f]) => `<a href="${wheelUrl(c, [...base, f])}">${esc(text)}</a>`).join('')}</div></div>`).join('')}
+          <a class="more-all" href="${wheelUrl(c, base)}">See all →</a>
+        </div></li>`;
   const grid = (heading, sub, items, more = '', after = '') => !items.length ? '' : `
     <section class="matches">
       <h2>${heading}</h2>
@@ -322,17 +326,17 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
   const map = shadeMap(pg.family, pg.wheel, pg.slug);
   // A list with a row per wheel color (one row on most pages), each ending in a see-more card for its color;
   // on a two-color page each row is labeled with its color
-  const rows = (heading, sub, key, line, pool, filters = () => [], after = '') => `
+  const rows = (heading, sub, key, after = '') => `
     <section class="matches">
       <h2>${heading}</h2>
       ${sub ? `<p class="sub">${sub}</p>` : ''}${pg.wheel.map(c => `${dual ? `
       <p class="row-head"><i aria-hidden="true" style="background:${c.hex}"></i><b>${esc(c.name)}</b>${key === 'top' ? `<span>${esc(c.lean)}</span>` : ''}</p>` : ''}
-      <ol class="grid${dual ? ' grid-row' : ''}"${dual ? ` aria-label="${esc(c.name)}"` : ''}>${c[key].map(card).join('')}${moreCard(wheelUrl(c, filters(c)), dual ? `${line} ${esc(c.name)}` : line,
-        pool(c).filter(p => p.color === c && !c.top.includes(p) && !c.budget.includes(p)), dual && c.hex)}
+      <ol class="grid${dual ? ' grid-row' : ''}"${dual ? ` aria-label="${esc(c.name)}"` : ''}>${c[key].map(card).join('')}${key === 'top'
+        ? moreCard(c, [], c.filterRows, dual ? `More like ${esc(c.name)}` : `More ${esc(lc)} lipsticks`)
+        : moreCard(c, c.cheap ? [['price', '1']] : [], c.cheapRows, dual ? `More like ${esc(c.name)} under $15` : 'More under $15')}
       </ol>`).join('')}${after ? `
       <p class="chart-line">${after}</p>` : ''}
     </section>`;
-  const chartLinks = dual ? pg.wheel.map(c => `<a class="u" href="${chartUrl(c)}">${esc(c.name)}</a>`).join(' or ') : `<a class="u" href="${chartUrl(primary)}">color chart</a>`;
   const bars = rows => `<ul class="bars">${rows.map(([label, n]) => `
           <li><span class="bar-label">${esc(label)}</span><span class="bar"><span style="width:${n}%"></span></span><span class="bar-n">${n}%</span></li>`).join('')}
         </ul>`;
@@ -371,19 +375,18 @@ ${DETAIL_CSS}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
-.card-more .card-img{background:var(--tint)}
-.card-more .card-color{background:var(--accent)}
-.card-more{border-color:#3A261E}
-.card-more .card-body{background:#3A261E}
-.card-more .card-brand{color:#E8B4C0;font-weight:500}
-.card-more .card-shade{color:#FAF6F1;font-weight:600}
-.card-more .card-meta{color:#E6D6CC}
-.card-more:hover{border-color:#3A261E}
-.bullets{display:flex;align-items:flex-end;gap:12px;height:88px}
-.bullet{display:flex;flex-direction:column;align-items:center;transform-origin:bottom center}
-.bullet i:nth-child(1){width:17px;height:26px;border-radius:16px 2px 0 0/23px 2px 0 0}
-.bullet i:nth-child(2){width:22px;height:18px;border-radius:2px 2px 0 0}
-.bullet i:nth-child(3){width:27px;height:42px;border-radius:3px 3px 6px 6px}
+/* The last card in a row: the rest on the color wheel, with finish and format links */
+.card.card-more{background:#3A261E;border-color:#3A261E;color:#FAF6F1;padding:16px 14px;gap:12px}
+.card.card-more:hover{border-color:#3A261E;box-shadow:none}
+.more-eyebrow{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#E8B4C0}
+.more-title{font-family:'Gloock',serif;font-size:19px;line-height:1.15;color:#FAF6F1}
+.more-title:hover,.more-all:hover{color:#E8B4C0}
+.more-group{display:flex;flex-direction:column;gap:6px}
+.more-group>span{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#C9B2A6}
+.more-group>div{display:flex;flex-wrap:wrap;gap:5px}
+.more-group a{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:14px;background:#4A3329;color:#FAF6F1;font-size:12px;transition:background .15s}
+.more-group a:hover{background:#6A4E42;color:#FAF6F1}
+.more-all{margin-top:auto;font-size:14px;font-weight:600;color:#FAF6F1}
 .row-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:#5C3D30;margin-bottom:-6px}
 .grid+.row-head{margin-top:14px}
 .row-head i{width:18px;height:18px;border-radius:50%}
@@ -416,22 +419,24 @@ ${DETAIL_CSS}
 .note{font-size:13px;line-height:1.6;color:#5C3D30}
 
 .cta-wrap{padding-top:64px}
-.cta{background:#2A1A14;color:#FAF6F1;border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;padding:44px 48px;align-items:center}
-.cta-text{display:flex;flex-direction:column;gap:14px}
-.cta .eyebrow{color:#E8B4C0;font-weight:400}
-.cta h2{font-size:36px;line-height:1.05;text-wrap:balance}
-.cta p{font-size:15px;line-height:1.6;color:#E6D6CC;text-wrap:pretty}
+/* The big box: lighter or deeper on the wheel, nearby on the chart */
+.near{background:#2A1A14;color:#FAF6F1;border-radius:20px;padding:40px 44px;display:flex;flex-direction:column;gap:24px}
+.near-head{display:flex;flex-direction:column;gap:10px}
+.near .eyebrow{color:#E8B4C0;font-weight:400}
+.near h2{font-size:36px;line-height:1.05;text-wrap:balance}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tile{background:#3A261E;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px;color:#FAF6F1;transition:background .15s}
+a.tile:hover{background:#4A3329;color:#FAF6F1}
+.tile h3{font-family:'Gloock',serif;font-weight:400;font-size:24px;line-height:1.15}
+.tile p{font-size:14px;line-height:1.55;color:#E6D6CC;text-wrap:pretty}
+.tile .go{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.tile .go a{color:#FAF6F1}.tile .go a:hover{color:#E8B4C0}
+.ramp{display:flex;height:120px;border-radius:12px;overflow:hidden}.ramp i{flex:1}
+.ramp-link{display:flex;flex-direction:column;gap:8px;color:#FAF6F1;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.ramp-link:hover{color:#E8B4C0}.ramp-link .ramp{height:56px}
+.dots{display:block;width:100%;height:120px;background:#F4ECE6;border-radius:12px}
 .button{align-self:flex-start;margin-top:8px;background:#FAF6F1;color:#2A1A14;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:15px 26px;border-radius:40px;transition:background .15s}
 .button:hover{background:#E8B4C0;color:#2A1A14}
-.filters{background:#3A261E;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:16px}
-.filters>div{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
-.filters-label{width:64px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#C9B2A6}
-.filters a{font-size:13px;color:#FAF6F1;padding:6px 12px;border-radius:30px;border:1px solid #6A4E42;transition:border-color .15s}
-.filters a:hover{color:#FAF6F1;border-color:#E8B4C0}
-.filters a.filters-color{display:flex;align-items:center;gap:10px;align-self:flex-start;border:0;padding:0;font-family:'Gloock',serif;font-size:21px}
-.filters a.filters-color:not(:first-child){margin-top:10px;padding-top:18px;border-top:1px solid #6A4E42;border-radius:0;align-self:stretch}
-.filters-color i{width:22px;height:22px;border-radius:50%;border:2px solid #FAF6F1}
-.filters-color span{font-family:'Hanken Grotesk',system-ui,sans-serif;font-size:13px;color:#C9B2A6}
 
 .more{display:flex;flex-direction:column;gap:18px;padding-top:64px;padding-bottom:56px}
 .more-head{display:flex;align-items:center;gap:16px}
@@ -447,7 +452,8 @@ ${DETAIL_CSS}
 @media (max-width:900px){
   .hero{grid-template-columns:minmax(0,1fr);gap:36px;padding-top:32px;padding-bottom:48px}
   .facts{grid-template-columns:minmax(0,1fr);gap:40px}
-  .cta{grid-template-columns:minmax(0,1fr);gap:28px;padding:32px 28px}
+  .near{padding:28px 22px}
+  .tiles{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:640px){
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -459,7 +465,7 @@ ${DETAIL_CSS}
 @media (max-width:540px){
   .swatches{padding:18px}
   .lip{width:64px}.lips .lip+.lip{margin-left:-30px}
-  .matches h2,.cta h2{font-size:29px}
+  .matches h2,.near h2{font-size:29px}
   .card-img{height:108px}.card-img img{height:88px}
   .card-body{padding:10px 12px 12px}
   .more-head{flex-wrap:wrap}.more-head hr{display:none}
@@ -497,22 +503,35 @@ ${siteHead(false)}
 
   <div class="in">
 ${grid(`Popular ${esc(lc)} lipsticks`, '', known)}
-${rows(`${onWheel} ${esc(lc)} lipsticks`, '',
-  'top', dual ? 'See more like' : `See more ${esc(lc)} lipsticks`, () => pg.listed, undefined,
-  dual ? `Or find nearby shades on the color chart: ${chartLinks}.` : `Or find nearby shades on the ${chartLinks}.`)}
-${budget.length ? rows(`${esc(Name)} lipsticks under $15`, '',
-  'budget', dual ? 'Under $15 like' : 'See more under $15', () => pg.listed.filter(p => p.tier === '$'), c => c.cheap ? [['price', '1']] : []) : ''}
+${rows(`${onWheel} ${esc(lc)} lipsticks`, '', 'top')}
+${budget.length ? rows(`${esc(Name)} lipsticks under $15`, '', 'budget') : ''}
 
-    <div class="cta-wrap"><section class="cta">
-      <div class="cta-text">
-        <span class="eyebrow">Filter them your way</span>
-        <h2>Open ${esc(lc)} on the color wheel</h2>
-        <p>Save favorites and compare shades side by side on the color wheel.</p>${dual ? '' : `
-        <a class="button" href="${wheelUrl(primary)}">Open the color wheel →</a>`}
-      </div>
-      <div class="filters">${pg.wheel.map(c => `${dual ? `
-        <a class="filters-color" href="${wheelUrl(c)}"><i aria-hidden="true" style="background:${c.hex}"></i>${esc(c.name)} →</a>` : ''}${c.filterRows.map(([label, pills]) => `
-        <div><span class="filters-label">${label}</span>${pills.map(([text, f]) => `<a href="${wheelUrl(c, [f])}">${esc(text)}</a>`).join('')}</div>`).join('')}`).join('')}
+    <div class="cta-wrap"><section class="near">
+      <div class="near-head"><span class="eyebrow">Next to this color</span><h2>Try a shade next to it</h2></div>
+      <div class="tiles">${dual ? `
+        <div class="tile">
+          <h3>Lighter or deeper</h3>
+          <p>The same color in five depths, from lightest to deepest, on the color wheel.</p>${pg.wheel.map(c => `
+          <a class="ramp-link" href="${wheelUrl(c)}"><span>${esc(c.name)} →</span>${ramp(c)}</a>`).join('')}
+        </div>
+        <div class="tile">
+          ${dots(primary)}
+          <h3>Nearby shades</h3>
+          <p>Every lipstick close to this color, a touch cooler, warmer, lighter or deeper.</p>
+          <span class="go">${pg.wheel.map(c => `<a href="${nearbyUrl(c)}">${esc(c.name)} on the color chart →</a>`).join('')}</span>
+        </div>` : `
+        <a class="tile" href="${wheelUrl(primary)}">
+          ${ramp(primary)}
+          <h3>Lighter or deeper</h3>
+          <p>The same color in five depths, from lightest to deepest.</p>
+          <span class="go">Color wheel →</span>
+        </a>
+        <a class="tile" href="${nearbyUrl(primary)}">
+          ${dots(primary)}
+          <h3>Nearby shades</h3>
+          <p>Every lipstick close to this color, a touch cooler, warmer, lighter or deeper.</p>
+          <span class="go">Color chart →</span>
+        </a>`}
       </div>
     </section></div>
 
@@ -848,14 +867,30 @@ function pickServer() {
       // How many a filter leaves; one is only offered when it leaves at least three
       c.left = test => c.band.filter(test).length;
       const has = test => c.left(test) >= 3;
-      const finishes = FINISHES.filter(f => has(p => p.finish === f)).slice(0, 4);
-      const formats = ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Gloss', 'Lip Stain & Tint'].filter(f => has(p => formatGroup(p.format) === f));
-      // The under-$15 link only filters by price when the wheel has some under $15 for this color
+      // The under-$15 links only filter by price when the wheel has some under $15 for this color
       c.cheap = has(p => p.tier === '$');
-      c.filterRows = [
-        ['Finish', finishes.map(f => [f === 'Shimmer' ? 'Shimmer & Metallic' : f, ['finish', f]])],
-        ['Format', formats.map(f => [f === 'Bullet Lipstick' ? 'Bullet & Crayon' : FORMATS[f], ['format', f]])],
-      ].filter(([, pills]) => pills.length);
+      // The finish and format links on a row's see-more card: values the wheel has at least three of
+      // (among those under $15, for that row)
+      const filterRows = within => {
+        const finishes = FINISHES.filter(f => has(p => within(p) && p.finish === f)).slice(0, 4);
+        const formats = ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Gloss', 'Lip Stain & Tint'].filter(f => has(p => within(p) && formatGroup(p.format) === f));
+        return [
+          ['Finish', finishes.map(f => [f === 'Shimmer' ? 'Shimmer & Metallic' : f, ['finish', f]])],
+          ['Format', formats.map(f => [f === 'Bullet Lipstick' ? 'Bullet & Crayon' : FORMATS[f], ['format', f]])],
+        ].filter(([, pills]) => pills.length);
+      };
+      c.filterRows = filterRows(() => true);
+      c.cheapRows = c.cheap ? filterRows(p => p.tier === '$') : [];
+      // The tone strip the wheel shows for the color (generateToneSteps in app.jsx): two lighter, the color, two deeper
+      const [L0, a0, b0] = c.lab, C0 = Math.hypot(a0, b0), h0 = Math.atan2(b0, a0);
+      c.ramp = [-2, -1, 0, 1, 2].map(d => {
+        const L = Math.max(14, Math.min(90, L0 - d * 13)), C = C0 * (1 - 0.12 * Math.abs(d));
+        return labToHex([L, Math.cos(h0) * C, Math.sin(h0) * C]);
+      });
+      // The lipsticks around it, for the nearby picture: across (along the hue) and up (lighter), within ΔE 9
+      c.dots = (ranked || live.map(p => ({ p, d: utils.deltaE(c.lab, p.lab) })).sort((x, y) => x.d - y.d))
+        .filter(x => x.d < 9).slice(0, 60)
+        .map(({ p }) => [(p.lab[1] - a0) * -Math.sin(h0) + (p.lab[2] - b0) * Math.cos(h0), p.lab[0] - L0, p.hex]);
     }
     // Which of the page's colors each listed lipstick is nearest (for the see-more cards of a two-color page)
     for (const p of pg.listed) p.color = pg.wheel.reduce((m, c) => utils.deltaE(c.lab, p.lab) < utils.deltaE(m.lab, p.lab) ? c : m);

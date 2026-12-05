@@ -150,4 +150,4 @@ function shadeMap(family, colors, seed) {
   return `<svg class="map" viewBox="0 0 ${W} 375" role="img" aria-label="${label}">${o.join('')}</svg>`;
 }
 
-module.exports = { shadeMap };
+module.exports = { shadeMap, labToHex };

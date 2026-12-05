@@ -1967,7 +1967,8 @@ function parseSharedLink(search) {
     const pick = q.get('pick') || '', i = pick.indexOf('|');
     return { type:'favorites', pick: i > 0 ? { brand: pick.slice(0, i), shade: pick.slice(i + 1) } : null };
   }
-  if (color && /^[0-9a-f]{6}$/i.test(color)) return { type:'color', hex:'#' + color.toLowerCase() };
+  // view=nearby (the shade pages' "Nearby shades"): the color chart opens on the color in its close-up, without results
+  if (color && /^[0-9a-f]{6}$/i.test(color)) return { type:'color', hex:'#' + color.toLowerCase(), nearby: q.get('view') === 'nearby' };
   const wheel = q.get('wheel');
   if (wheel) {
     // Wheel colors that were replaced keep working in old links
@@ -4183,10 +4184,12 @@ function App() {
   const [photoName, setPhotoName] = useState('');
   useEffect(() => { setPhotoSaveId(null); setPhotoName(''); }, [photoHex]);
   // Custom color: hexDraft is where the dot sits on the map, hexHex the color whose matches were asked for
-  const [hexHex, setHexHex] = useState(initialLink?.type === 'color' && !initialWheelColor ? initialLink.hex : null);
-  const [hexDraft, setHexDraft] = useState(() => draftFromLab(hexToLab(hexHex || EXPLORER_STARTS[0][1])));
+  const nearbyLink = initialLink?.type === 'color' && !initialWheelColor && initialLink.nearby ? initialLink.hex : null;
+  const [hexHex, setHexHex] = useState(initialLink?.type === 'color' && !initialWheelColor && !nearbyLink ? initialLink.hex : null);
+  const [hexDraft, setHexDraft] = useState(() => draftFromLab(hexToLab(hexHex || nearbyLink || EXPLORER_STARTS[0][1])));
   const [hexOrigin, setHexOrigin] = useState(hexDraft);
-  const [shadeZoom, setShadeZoom] = useState(null); // center of the map's close-up, or null for the full map
+  // center of the map's close-up, or null for the full map
+  const [shadeZoom, setShadeZoom] = useState(() => { if (!nearbyLink) return null; const c = draftColor(hexDraft); return { a: c.a, b: c.b }; });
   const [shadeInfo, setShadeInfo] = useState(null);
   const [dupeProduct, setDupeProduct] = useState(null);
   // Bumped to remount DupeFinder, clearing its brand/shade search back to step 1
@@ -4400,7 +4403,7 @@ function App() {
   }, [draftCol.hex, mode, dataReady, hexHex, tweaks.maxDeltaE]);
   // The pick goes in the URL as ?color= once the visitor has made one (or opened a link to one), so it
   // can be shared before results are asked for; written once the dot stops, as browsers limit how often it can change
-  const [chartPicked, setChartPicked] = useState(!!hexHex);
+  const [chartPicked, setChartPicked] = useState(!!hexHex || !!nearbyLink);
   const [chartLinkHex, setChartLinkHex] = useState(hexHex);
   useEffect(() => {
     if (mode !== 'hex' || !chartPicked) return;
@@ -4724,7 +4727,7 @@ function App() {
               <div className="shade-picker">
                 <ShadeExplorer draft={hexDraft} color={draftCol} origin={hexOrigin} zoom={shadeZoom} onZoom={setShadeZoom} onStep={d => changeHexDraft(d, true)} info={shadeInfo} committed={!!hexHex} pinned={pinnedItems.length > 0}
                   onDraft={changeHexDraft} onCommit={() => setHexHex(draftCol.hex)} onJump={jumpToNearestShade}
-                  linkHex={initialLink?.type === 'color' && !initialWheelColor ? initialLink.hex : null} onHex={showHexResults} />
+                  linkHex={initialLink?.type === 'color' && !initialWheelColor && !nearbyLink ? initialLink.hex : null} onHex={showHexResults} />
               </div>
               <div className="shade-side">
                 {/* Desktop only (the class hides it when the columns stack, where the bar under the map does this job) */}
