@@ -21,6 +21,12 @@ const ROOT = __dirname;
 const IMG_DIR = path.join(ROOT, 'shades', 'assets');
 const DUPE_IMG_DIR = path.join(ROOT, 'dupe-finder', 'assets');
 // Saved at about twice the size they are shown at, for sharp screens
+// Each wheel color's first row can be picked by hand (npm run shades:pick): CANDIDATES to choose from,
+// saved in shade-picks.json as 'brand|shade' keys under '<page slug>|<wheel color>'. A row with no picks lists its closest.
+const PICKS_FILE = path.join(ROOT, 'shade-picks.json'), CANDIDATES = 15, PICK_PORT = 8082;
+const picking = process.argv.includes('--pick');
+const readPicks = () => { try { return JSON.parse(fs.readFileSync(PICKS_FILE, 'utf8')); } catch { return {}; } };
+const pickKey = (pg, c) => `${pg.slug}|${c.name}`;
 const THUMB = 144, BIG = 240; // card photos, and the larger one in a card's detail view
 // The top few of each on the page, then a card that opens the rest on the color wheel (one full row of 6)
 const TOP = 5, BUDGET = 5;
@@ -100,8 +106,9 @@ async function eachLimited(items, n, fn) {
 // The first n of a list (closest first) that have a photo; one whose photo can't be had is passed over
 async function withPhotos(list, n) {
   const out = [];
-  for (let i = 0; i < list.length && out.length < n; i += n - out.length) {
+  for (let i = 0; i < list.length && out.length < n;) {
     const batch = list.slice(i, i + n - out.length);
+    i += batch.length;
     await eachLimited(batch, 8, async p => { p.img = await image(p); });
     out.push(...batch.filter(p => p.img));
   }
@@ -483,7 +490,7 @@ ${siteHead(false)}
 
   <div class="in">
 ${grid(`Popular ${esc(lc)} lipsticks`, '', known)}
-${rows(`The closest ${esc(lc)} lipsticks`, 'Lip liners, oils, balms and discontinued shades are left out.',
+${rows(`The closest ${esc(lc)} lipsticks`, '',
   'top', dual ? 'See more like' : `See more ${esc(lc)} lipsticks`, () => pg.listed, undefined,
   dual ? `Or find nearby shades on the color chart: ${chartLinks}.` : `Or find nearby shades on the ${chartLinks}.`)}
 ${budget.length ? rows(`${esc(Name)} lipsticks under $15`, '',
@@ -627,6 +634,154 @@ function writeGuideCards(pages) {
 }
 
 // ── Build ─────────────────────────────────────────────────────────────────────
+// ── Picker (npm run shades:pick) ──────────────────────────────────────────────
+// A local page listing each wheel color's CANDIDATES (closest first, one per brand), with the row's
+// current TOP ticked. Saving writes shade-picks.json (only rows that differ from the closest) and rebuilds.
+function pickerPage(picks) {
+  const rowsHtml = PAGES.map(pg => `
+  <section id="${pg.slug}">
+    <h2>${esc(capFirst(pg.name))} <a href="${pageUrl(pg)}" target="_blank" rel="noopener">page ↗</a></h2>${pg.wheel.map(c => {
+      const def = c.cands.slice(0, TOP).map(productKey), on = picks[pickKey(pg, c)] || def;
+      return `
+    <div class="row" data-key="${esc(pickKey(pg, c))}" data-default="${esc(JSON.stringify(def))}">
+      <h3><i style="background:${c.hex}"></i>${esc(c.name)} <span class="count"></span> <button type="button" class="reset">Closest 5</button></h3>
+      <div class="grid">${c.cands.map((p, i) => `
+        <button type="button" class="c" data-key="${esc(productKey(p))}" aria-pressed="${on.includes(productKey(p))}">
+          <span class="ci"><img src="${p.img}" alt="" width="96" height="96"><span class="r">${String(i + 1).padStart(2, '0')}</span><span class="tick" aria-hidden="true">✓</span></span>
+          <span class="pr"><span style="background:${c.hex}"></span><span style="background:${p.hex}"></span></span>
+          <span class="cb"><span class="b">${esc(brandName(p.brand))}</span><span class="s">${esc(titleCase(p.shade))}</span>
+          <span class="m">${esc([titleCase(p.product), p.finish, FORMATS[p.format] || p.format, p.tier].filter(Boolean).join(' · '))}</span>
+          <span class="d">ΔE ${p.d.toFixed(1)}</span></span>
+        </button>`).join('')}
+      </div>
+    </div>`; }).join('')}
+  </section>`).join('');
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shade page picks</title>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#FAF6F1;color:#2A1A14;font-family:'Hanken Grotesk',system-ui,sans-serif;padding:0 32px 100px}
+header,section{max-width:1240px;margin:0 auto}header{padding:32px 0 8px}
+h1,h2{font-family:'Gloock',serif;font-weight:400;margin:0}h1{font-size:40px}
+header p{margin:8px 0 0;font-size:15px;line-height:1.6;color:#5C3D30;max-width:760px}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.jump a{font-size:13px;color:#2A1A14;padding:6px 12px;border:1px solid #E0D0C4;border-radius:30px;background:#fff;text-decoration:none}
+section{padding:36px 0 28px;border-bottom:1px solid #E0D0C4}h2{font-size:30px}h2 a{font:500 13px 'Hanken Grotesk',sans-serif;color:#5C3D30;margin-left:8px}
+h3{display:flex;align-items:center;gap:10px;margin:20px 0 12px;font-size:15px;font-weight:600}h3 i{width:16px;height:16px;border-radius:50%}
+.count{font-weight:500;color:#5C3D30}.count.bad{color:#B54A6A}
+.reset{margin-left:auto;font:500 13px 'Hanken Grotesk',sans-serif;background:none;border:1px solid #E0D0C4;border-radius:20px;padding:5px 12px;cursor:pointer;color:#2A1A14}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.c{all:unset;box-sizing:border-box;display:flex;flex-direction:column;background:#fff;border:1px solid #E0D0C4;border-radius:12px;overflow:hidden;cursor:pointer}
+.c[aria-pressed=true]{border:2px solid #2A1A14;box-shadow:0 0 0 2px #2A1A14}.c:focus-visible{outline:3px solid #C87890}
+.ci{position:relative;height:110px;display:flex;align-items:center;justify-content:center}.ci img{width:96px;height:96px;object-fit:contain}
+.r{position:absolute;left:8px;top:6px;font-size:11px;color:#5C3D30}
+.tick{position:absolute;right:8px;top:6px;width:22px;height:22px;border-radius:50%;background:#2A1A14;color:#fff;font-size:13px;display:none;align-items:center;justify-content:center}
+.c[aria-pressed=true] .tick{display:flex}
+.pr{display:flex;height:18px}.pr span{flex:1}
+.cb{display:flex;flex-direction:column;gap:2px;padding:8px 10px 10px}
+.b{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}.s{font-size:14px}.m{font-size:11px;color:#5C3D30;line-height:1.35}.d{font-size:11px;color:#5C3D30}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#2A1A14;color:#FAF6F1;padding:14px 32px;display:flex;align-items:center;gap:16px;font-size:14px}
+.bar button{font:600 14px 'Hanken Grotesk',sans-serif;background:#FAF6F1;color:#2A1A14;border:0;border-radius:24px;padding:11px 24px;cursor:pointer}.bar button:disabled{opacity:.5;cursor:default}
+</style></head><body>
+<header><h1>Shade page picks</h1>
+<p>Each row is one wheel color's ${CANDIDATES} closest lipsticks (one per brand), closest first. The ticked ${TOP} are listed on the page; click to change them. "Closest ${TOP}" puts a row back to the nearest ones. Save rebuilds the shade pages.</p>
+<nav class="jump">${PAGES.map(pg => `<a href="#${pg.slug}">${esc(capFirst(pg.name))}</a>`).join('')}</nav></header>
+${rowsHtml}
+<div class="bar"><span id="status">No changes.</span><button type="button" id="save" disabled>Save and rebuild</button></div>
+<script>
+(() => {
+  const rows = [...document.querySelectorAll('.row')], status = document.getElementById('status'), save = document.getElementById('save');
+  const picked = row => [...row.querySelectorAll('.c[aria-pressed=true]')].map(b => b.dataset.key);
+  const saved = JSON.stringify(rows.map(picked));
+  function update() {
+    let ok = true;
+    for (const row of rows) {
+      const n = picked(row).length, count = row.querySelector('.count');
+      count.textContent = n + ' of ${TOP}'; count.classList.toggle('bad', n !== ${TOP});
+      if (n !== ${TOP}) ok = false;
+    }
+    const changed = JSON.stringify(rows.map(picked)) !== saved;
+    save.disabled = !changed || !ok;
+    status.textContent = !ok ? 'Each row needs ${TOP} ticked.' : changed ? 'Unsaved changes.' : 'No changes.';
+  }
+  for (const row of rows) {
+    row.addEventListener('click', e => {
+      const c = e.target.closest('.c');
+      if (c) {
+        const on = c.getAttribute('aria-pressed') === 'true';
+        if (!on && picked(row).length >= ${TOP}) { status.textContent = 'Untick one first: a row lists ${TOP}.'; return; }
+        c.setAttribute('aria-pressed', !on);
+      }
+      if (e.target.closest('.reset')) {
+        const def = JSON.parse(row.dataset.default);
+        row.querySelectorAll('.c').forEach(b => b.setAttribute('aria-pressed', def.includes(b.dataset.key)));
+      }
+      update();
+    });
+  }
+  save.addEventListener('click', async () => {
+    save.disabled = true; status.textContent = 'Saving and rebuilding the shade pages…';
+    const picks = {};
+    for (const row of rows) picks[row.dataset.key] = picked(row);
+    try {
+      const res = await fetch('/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(picks) });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error);
+      location.reload();
+    } catch (err) { status.textContent = 'Not saved: ' + err.message; save.disabled = false; }
+  });
+  update();
+})();
+</script>
+</body></html>`;
+}
+function pickServer() {
+  const http = require('http');
+  const { execFile } = require('child_process');
+  let busy = false;
+  http.createServer(async (req, res) => {
+    const json = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+    if (req.method === 'GET' && (req.url === '/' || req.url.startsWith('/?'))) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(pickerPage(readPicks()));
+    }
+    // Photos and the pages themselves, from the site folder
+    if (req.method === 'GET' && (req.url.startsWith('/shades/') || req.url.startsWith('/dupe-finder/assets/'))) {
+      const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]), req.url.endsWith('/') ? 'index.html' : '');
+      if (!file.startsWith(ROOT) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': file.endsWith('.webp') ? 'image/webp' : file.endsWith('.png') ? 'image/png' : 'text/html; charset=utf-8' });
+      return fs.createReadStream(file).pipe(res);
+    }
+    if (req.method === 'POST' && req.url === '/save') {
+      if (busy) return json(409, { error: 'still saving the last picks' });
+      busy = true;
+      try {
+        let body = '';
+        for await (const chunk of req) { body += chunk; if (body.length > 1e6) throw new Error('too large'); }
+        const sent = JSON.parse(body), picks = {};
+        for (const pg of PAGES) for (const c of pg.wheel) {
+          const keys = (Array.isArray(sent[pickKey(pg, c)]) ? sent[pickKey(pg, c)] : [])
+            .filter(k => typeof k === 'string' && c.cands.some(p => productKey(p) === k)).slice(0, TOP);
+          // a row left at its closest isn't saved, so it keeps following the catalogue
+          const def = c.cands.slice(0, TOP).map(productKey);
+          if (keys.length === TOP && !(keys.every(k => def.includes(k)))) picks[pickKey(pg, c)] = keys;
+        }
+        fs.writeFileSync(PICKS_FILE, JSON.stringify(picks, null, 2) + '\n');
+        console.log(`saved ${Object.keys(picks).length} picked row(s); rebuilding the shade pages…`);
+        await new Promise((ok, fail) => execFile(process.execPath, [__filename], { cwd: ROOT, maxBuffer: 1e7 },
+          (err, out, errOut) => { if (errOut) process.stderr.write(errOut); err ? fail(err) : ok(); }));
+        console.log('rebuilt. Run npm run build too, then commit.');
+        json(200, { rows: Object.keys(picks).length });
+      } catch (err) {
+        console.error(err);
+        json(500, { error: err.message });
+      } finally { busy = false; }
+      return;
+    }
+    res.writeHead(404); res.end();
+  }).listen(PICK_PORT, () => console.log(`Pick the cards at http://localhost:${PICK_PORT} (Ctrl+C to stop)`));
+}
+
 (async () => {
   const products = readCatalogue();
   const wheel = utils.LIPSTICK_DATA.map(c => ({ name: c.name, lab: utils.hexToLab(c.hex) }));
@@ -692,6 +847,7 @@ function writeGuideCards(pages) {
   }
 
   fs.mkdirSync(IMG_DIR, { recursive: true });
+  const picks = readPicks();
   for (const pg of PAGES) {
     const known = [];
     for (const hits of pg.knownProducts) {
@@ -709,9 +865,20 @@ function writeGuideCards(pages) {
       const mine = pg.listed.filter(p => p.color === c);
       // One lipstick per brand in a row, so one brand's near-identical shades don't fill it
       const oneEach = list => { const seen = new Set(); return list.filter(p => !seen.has(p.brand) && seen.add(p.brand)); };
-      c.top = await withPhotos(oneEach(mine), TOP);
+      const ranked = oneEach(mine), keys = picks[pickKey(pg, c)];
+      if (picking) c.cands = await withPhotos(ranked, CANDIDATES);
+      if (keys) {
+        // The picked ones, closest first; one no longer here is replaced by the closest not picked
+        const chosen = await withPhotos(keys.map(k => mine.find(p => productKey(p) === k)).filter(Boolean), TOP);
+        if (chosen.length < keys.length) {
+          console.warn(`${pg.slug} / ${c.name}: ${keys.length - chosen.length} pick(s) no longer listed; filled from the closest. Run npm run shades:pick to check.`);
+          for (const p of await withPhotos(ranked.filter(p => !chosen.includes(p)), keys.length - chosen.length)) chosen.push(p);
+        }
+        c.top = chosen.sort((a, b) => a.d - b.d);
+      } else c.top = await withPhotos(ranked, TOP);
       c.budget = await withPhotos(oneEach(mine.filter(p => p.tier === '$' && !c.top.includes(p))), BUDGET);
     }
+    if (picking) continue;
     // the larger photo for each card's detail view
     await eachLimited([...known, ...pg.wheel.flatMap(c => [...c.top, ...c.budget])], 8, async p => { p.big = await image(p, BIG); });
     const byDistance = list => list.sort((a, b) => a.d - b.d);
@@ -723,6 +890,7 @@ function writeGuideCards(pages) {
     fs.writeFileSync(path.join(dir, 'index.html'), shadePage(pg, known, top, budget, colors, shareImg));
     console.log(`wrote ${pageUrl(pg).slice(1)}index.html (${fmt(pg.count)} lipsticks, ${top.length} listed, ${budget.length} under $15, ${[...top, ...budget].filter(p => !p.img).length} without a photo)`);
   }
+  if (picking) return pickServer();
   fs.writeFileSync(path.join(ROOT, 'shades', 'index.html'), hubPage(PAGES));
   console.log('wrote shades/index.html');
   writeGuideCards(PAGES);
