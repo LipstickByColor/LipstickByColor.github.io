@@ -21,7 +21,7 @@ const PAGES = [
     known: [['MAC All Fired Up', 'mac cosmetics', 'all fired up'], ['Dior Rouge Rose', 'dior', 'rouge rose']],
     intro: 'A red with a blue lean, between a true red and a pink.' },
   { slug: 'true-red', family: 'Red', colors: ['Classic Red', 'Ruby'], name: 'True red', more: 'Classic Reds', aka: 'classic red, not orange or blue',
-    known: [['MAC Ruby Woo', 'mac cosmetics', 'ruby woo'], ['Dior 999', 'dior', '999'], ['MAC Russian Red', 'mac cosmetics', 'russian red'], ['NARS Dragon Girl', 'nars', 'dragon girl']],
+    known: [['Dior 999', 'dior', '999'], ['MAC Russian Red', 'mac cosmetics', 'russian red'], ['NARS Dragon Girl', 'nars', 'dragon girl']],
     intro: 'The balanced red in the middle: neither orange nor blue, at a medium depth.' },
   { slug: 'warm-red', family: 'Red', colors: ['Tomato'], name: 'Warm red', more: 'Orange-Reds', aka: 'medium orange-red',
     known: [['MAC Chili', 'mac cosmetics', 'chili'], ['Dior Fahrenheit', 'dior', 'fahrenheit']],
