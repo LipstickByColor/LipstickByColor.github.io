@@ -28,7 +28,7 @@
 <script src="/consent.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600;700&family=Caveat:wght@400;600&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:#FAF6F1;color:#2A1A14;font-family:'Hanken Grotesk',system-ui,sans-serif}
@@ -74,8 +74,15 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
 .trust{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#5C3D30}
 .trust i{width:4px;height:4px;border-radius:50%;background:var(--accent)}
 .swatches{background:#FAF6F1;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:18px;box-shadow:0 14px 40px rgba(110,50,40,.14)}
-.swatch{display:flex;align-items:center;gap:20px}
-.lip{flex:none;width:120px;aspect-ratio:10/7;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+.title{display:flex;align-items:center;gap:20px}
+.lips{display:flex;flex:none}.lips .lip+.lip{margin-left:-46px}
+.map-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}
+.map{display:block;width:100%;height:auto}
+.map-cap{font-size:13px;color:#5C3D30}
+.map-head h2{font-family:'Hanken Grotesk',system-ui,sans-serif;font-weight:500;line-height:1.4}
+.pair .swatch-name{font-size:20px}
+.pair{display:flex;gap:12px;align-items:baseline}.pair i{flex:none;width:12px;height:12px;border-radius:50%;transform:translateY(1px)}
+.lip{flex:none;width:96px;aspect-ratio:10/7;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
 .swatch-text{display:flex;flex-direction:column;gap:4px}
 .swatch-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8C6858}
 .swatch-name{font-family:'Gloock',serif;font-size:25px;line-height:1.1}
@@ -174,7 +181,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
 }
 @media (max-width:540px){
   .swatches{padding:18px}
-  .lip{width:96px}
+  .lip{width:64px}.lips .lip+.lip{margin-left:-30px}
   .matches h2,.cta h2{font-size:29px}
   .card-img{height:108px}.card-img img{height:88px}
   .card-body{padding:10px 12px 12px}
@@ -194,17 +201,15 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
     <div class="in hero">
       <div class="hero-text">
         <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/shades/">Shades</a><span aria-hidden="true">/</span><span aria-current="page">Light pink</span></nav>
-        <h1>Light pink lipstick</h1>
+        <div class="title"><span class="lips" aria-hidden="true"><span class="lip" style="background:#e58297"></span></span><h1>Light pink lipstick</h1></div>
         <p class="lede">A light, clear pink with more color than the palest pinks, neither warm nor cool. We found 500+ lipsticks in this color from 179 brands, out of over 24,000 we've measured.</p>
         <p class="hero-links"><a class="pill" href="/color-wheel/?wheel=bright-pink">Open on the color wheel →</a><a class="u" href="/lipstick-color-chart/?color=e58297">See it on the color chart</a></p>
         <p class="trust"><span>Sorted by measured color</span><i aria-hidden="true"></i><span>Not sponsored</span><i aria-hidden="true"></i><span>Updated December 2026</span></p>
       </div>
       <div class="swatches">
-        <div class="swatch"><div class="lip" aria-hidden="true" style="background:#e58297"></div><div class="swatch-text">
-          <span class="swatch-label">On the color wheel</span>
-          <a class="swatch-name u" href="/color-wheel/?wheel=bright-pink">Bright Pink</a>
-          <span class="swatch-meta">Bright light pink <span class="nowrap">· <code translate="no">#E58297</code></span></span>
-        </div></div>
+        <div class="map-head"><h2 class="swatch-label">Where it sits among pinks</h2><span class="swatch-meta"><a class="u" href="/color-wheel/?wheel=bright-pink">Bright Pink</a> on the color wheel <span class="nowrap">· <code translate="no">#E58297</code></span></span></div>
+        <svg class="map" viewBox="0 0 560 375" role="img" aria-label="Light neutral pink: a map of pinks from lighter to deeper and cooler to warmer, with Bright Pink marked"><defs><filter id="map-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="26"/></filter><clipPath id="map-field"><path d="M69.6 39.7 Q206.7 40.3 347.2 41.4 Q347.3 180.1 347.5 316.3 Q209.2 315.2 70.0 316.8 Q69.4 178.9 69.6 39.7"/></clipPath><pattern id="map-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)"><line x1="0" y1="0" x2="0" y2="6" stroke="#FAF6F1" stroke-width="1.8" opacity=".9"/></pattern></defs><g clip-path="url(#map-field)"><g filter="url(#map-blur)"><rect x="50.0" y="20.0" width="132.0" height="109.0" fill="#eab1c8"/><rect x="142.0" y="20.0" width="132.0" height="109.0" fill="#eeb1bc"/><rect x="234.0" y="20.0" width="132.0" height="109.0" fill="#efb2b1"/><rect x="50.0" y="89.0" width="132.0" height="109.0" fill="#d98cad"/><rect x="142.0" y="89.0" width="132.0" height="109.0" fill="#df8b9c"/><rect x="234.0" y="89.0" width="132.0" height="109.0" fill="#df8d8e"/><rect x="50.0" y="158.0" width="132.0" height="109.0" fill="#c86b94"/><rect x="142.0" y="158.0" width="132.0" height="109.0" fill="#cd6a80"/><rect x="234.0" y="158.0" width="132.0" height="109.0" fill="#ce6c6f"/><rect x="50.0" y="227.0" width="132.0" height="109.0" fill="#ae4a79"/><rect x="142.0" y="227.0" width="132.0" height="109.0" fill="#b34964"/><rect x="234.0" y="227.0" width="132.0" height="109.0" fill="#b34b52"/></g></g><path d="M69.6 39.7 Q206.7 40.3 347.2 41.4 Q347.3 180.1 347.5 316.3 Q209.2 315.2 70.0 316.8 Q69.4 178.9 69.6 39.7" fill="none" stroke="#5C3D30" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/><path d="M69.7 42.0 Q210.3 42.0 346.4 39.7 Q346.8 177.0 347.8 315.0 Q206.5 314.0 69.6 315.0 Q70.5 181.4 69.7 42.0" fill="none" stroke="#5C3D30" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity=".36"/><path d="M248.3 139.8 Q250.5 149.0 253.9 158.8 Q246.8 167.1 241.1 175.3 Q232.3 181.4 222.7 187.9 Q210.4 185.3 199.4 184.0 Q189.2 180.2 180.4 174.5 Q172.5 167.3 170.8 157.8 Q169.1 148.3 170.2 138.1 Q178.0 130.2 187.0 123.7 Q197.3 118.1 209.7 117.8 Q221.8 118.7 232.0 123.9 Q241.8 129.3 246.9 138.1 Q252.0 146.7 254.1 156.6" fill="url(#map-hatch)"/><path d="M248.3 139.8 Q250.5 149.0 253.9 158.8 Q246.8 167.1 241.1 175.3 Q232.3 181.4 222.7 187.9 Q210.4 185.3 199.4 184.0 Q189.2 180.2 180.4 174.5 Q172.5 167.3 170.8 157.8 Q169.1 148.3 170.2 138.1 Q178.0 130.2 187.0 123.7 Q197.3 118.1 209.7 117.8 Q221.8 118.7 232.0 123.9 Q241.8 129.3 246.9 138.1 Q252.0 146.7 254.1 156.6" fill="none" stroke="#FAF6F1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 52 Q31 178 35 306" fill="none" stroke="#5C3D30" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 294 L35 307 L42 295" fill="none" stroke="#5C3D30" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><text x="34.0" y="32.0" text-anchor="middle" style="font-family:Caveat,cursive;font-size:23px" fill="#5C3D30">lighter</text><text x="34.0" y="340.0" text-anchor="middle" style="font-family:Caveat,cursive;font-size:23px" fill="#5C3D30">deeper</text><text x="116.0" y="340.0" text-anchor="middle" style="font-family:Caveat,cursive;font-size:23px" fill="#5C3D30">cooler</text><text x="208.0" y="340.0" text-anchor="middle" style="font-family:Caveat,cursive;font-size:23px" fill="#5C3D30">neutral</text><text x="300.0" y="340.0" text-anchor="middle" style="font-family:Caveat,cursive;font-size:23px" fill="#5C3D30">warmer</text><path d="M84 350 Q208 346 334 351" fill="none" stroke="#5C3D30" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M322 345 L335 351 L323 358" fill="none" stroke="#5C3D30" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(-5 360 146.9)"><text x="360.0" y="146.9" font-weight="600" style="font-family:Caveat,cursive;font-size:31px" fill="#2A1A14">light neutral pink</text><text x="370.0" y="177.9" style="font-family:Caveat,cursive;font-size:25px" fill="#5C3D30">(bright pink)</text></g><path d="M354.0 142.9 Q286.4 155.1 254.7 152.9" fill="none" stroke="#FAF6F1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><path d="M266.8 148.1 L254.7 152.9 L266.0 159.3" fill="none" stroke="#FAF6F1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><path d="M354.0 142.9 Q286.4 155.1 254.7 152.9" fill="none" stroke="#2A1A14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M266.8 148.1 L254.7 152.9 L266.0 159.3" fill="none" stroke="#2A1A14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p class="map-cap">Pinks measured from product photos. Read the <a class="u" href="/guides/pink-lipstick/">pink lipstick guide</a>.</p>
       </div>
     </div>
   </div>

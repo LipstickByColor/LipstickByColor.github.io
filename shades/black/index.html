@@ -28,7 +28,7 @@
 <script src="/consent.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600;700&family=Caveat:wght@400;600&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:#FAF6F1;color:#2A1A14;font-family:'Hanken Grotesk',system-ui,sans-serif}
@@ -74,8 +74,15 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
 .trust{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#5C3D30}
 .trust i{width:4px;height:4px;border-radius:50%;background:var(--accent)}
 .swatches{background:#FAF6F1;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:18px;box-shadow:0 14px 40px rgba(110,50,40,.14)}
-.swatch{display:flex;align-items:center;gap:20px}
-.lip{flex:none;width:120px;aspect-ratio:10/7;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+.title{display:flex;align-items:center;gap:20px}
+.lips{display:flex;flex:none}.lips .lip+.lip{margin-left:-46px}
+.map-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}
+.map{display:block;width:100%;height:auto}
+.map-cap{font-size:13px;color:#5C3D30}
+.map-head h2{font-family:'Hanken Grotesk',system-ui,sans-serif;font-weight:500;line-height:1.4}
+.pair .swatch-name{font-size:20px}
+.pair{display:flex;gap:12px;align-items:baseline}.pair i{flex:none;width:12px;height:12px;border-radius:50%;transform:translateY(1px)}
+.lip{flex:none;width:96px;aspect-ratio:10/7;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
 .swatch-text{display:flex;flex-direction:column;gap:4px}
 .swatch-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8C6858}
 .swatch-name{font-family:'Gloock',serif;font-size:25px;line-height:1.1}
@@ -174,7 +181,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
 }
 @media (max-width:540px){
   .swatches{padding:18px}
-  .lip{width:96px}
+  .lip{width:64px}.lips .lip+.lip{margin-left:-30px}
   .matches h2,.cta h2{font-size:29px}
   .card-img{height:108px}.card-img img{height:88px}
   .card-body{padding:10px 12px 12px}
@@ -194,17 +201,16 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
     <div class="in hero">
       <div class="hero-text">
         <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/shades/">Shades</a><span aria-hidden="true">/</span><span aria-current="page">Black</span></nav>
-        <h1>Black lipstick</h1>
+        <div class="title"><span class="lips" aria-hidden="true"><span class="lip" style="background:#170e12"></span></span><h1>Black lipstick</h1></div>
         <p class="lede">Black and near-black lipsticks. We found 150+ lipsticks in this color from 64 brands, out of over 24,000 we've measured.</p>
         <p class="hero-links"><a class="pill" href="/color-wheel/?wheel=onyx">Open on the color wheel →</a><a class="u" href="/lipstick-color-chart/?color=170e12">See it on the color chart</a></p>
         <p class="trust"><span>Sorted by measured color</span><i aria-hidden="true"></i><span>Not sponsored</span><i aria-hidden="true"></i><span>Updated December 2026</span></p>
       </div>
       <div class="swatches">
-        <div class="swatch"><div class="lip" aria-hidden="true" style="background:#170e12"></div><div class="swatch-text">
-          <span class="swatch-label">On the color wheel</span>
+        <div class="swatch-text"><span class="swatch-label">On the color wheel</span>
           <a class="swatch-name u" href="/color-wheel/?wheel=onyx">Onyx</a>
-          <span class="swatch-meta">Black <span class="nowrap">· <code translate="no">#170E12</code></span></span>
-        </div></div>
+          <span class="swatch-meta"><code translate="no">#170E12</code></span>
+        </div>
       </div>
     </div>
   </div>
