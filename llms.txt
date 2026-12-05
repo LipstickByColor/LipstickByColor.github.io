@@ -26,6 +26,35 @@ Each page lists the 5 closest color matches overall and the 5 closest under $15.
 - [Pat McGrath Labs Elson 4 dupes](https://lipstickcolorfinder.com/dupe-finder/pat-mcgrath/elson-4/)
 - [Bobbi Brown Blue Raspberry dupes](https://lipstickcolorfinder.com/dupe-finder/bobbi-brown/blue-raspberry/)
 
+## Lipstick shade pages
+
+Each page lists the lipsticks nearest one color, across brands and prices, with the closest 5 overall and the closest 5 under $15.
+
+- [All lipstick shades](https://lipstickcolorfinder.com/shades/)
+- [Bright orange-red lipstick](https://lipstickcolorfinder.com/shades/bright-orange-red/): a vivid, warm red-orange family, ranging from more orange-leaning shades to brighter, redder tones.
+- [Bright red lipstick](https://lipstickcolorfinder.com/shades/bright-red/): a light, vivid red with no orange or blue lean.
+- [Bright cool red lipstick](https://lipstickcolorfinder.com/shades/bright-cool-red/): a bright, vivid red with a blue lean.
+- [True red lipstick](https://lipstickcolorfinder.com/shades/true-red/): a balanced red family, neither orange nor blue, ranging from brighter classic reds to deeper, richer tones.
+- [Warm red lipstick](https://lipstickcolorfinder.com/shades/warm-red/): a medium red with an orange lean.
+- [Medium cool red lipstick](https://lipstickcolorfinder.com/shades/cherry-red/): a medium red with a blue lean, a little muted, often called cherry red.
+- [Deep red lipstick](https://lipstickcolorfinder.com/shades/deep-red/): a deep, saturated red with no orange or blue lean.
+- [Deep muted red lipstick](https://lipstickcolorfinder.com/shades/oxblood/): a deep, muted red with a slight brown lean, often called oxblood.
+- [Deep cool red lipstick](https://lipstickcolorfinder.com/shades/black-cherry/): a deep red with a blue lean, often called black cherry.
+- [Deep warm red lipstick](https://lipstickcolorfinder.com/shades/brick-red/): a deep warm red with an orange-brown lean, often called brick red.
+- [Nude pink lipstick](https://lipstickcolorfinder.com/shades/nude-pink/): a very light, muted pink with a beige lean.
+- [Pale cool pink lipstick](https://lipstickcolorfinder.com/shades/lilac-pink/): a very light pink with a cool, slightly purple lean, often called lilac pink.
+- [Light pink lipstick](https://lipstickcolorfinder.com/shades/light-pink/): a light, clear pink with more color than the palest pinks, neither warm nor cool.
+- [Peachy pink lipstick](https://lipstickcolorfinder.com/shades/peachy-pink/): a light pink with a warm, peach lean.
+- [Medium warm pink lipstick](https://lipstickcolorfinder.com/shades/rose-pink/): a medium pink with a warm lean, often called rose pink.
+- [Soft warm pink lipstick](https://lipstickcolorfinder.com/shades/warm-pink/): a medium pink with a warm lean, a little muted.
+- [Classic pink lipstick](https://lipstickcolorfinder.com/shades/classic-pink/): a medium pink, neither warm nor cool.
+- [Hot pink lipstick](https://lipstickcolorfinder.com/shades/hot-pink/): a vivid, saturated pink, neither warm nor cool.
+- [Deep warm pink lipstick](https://lipstickcolorfinder.com/shades/deep-pink/): a deep pink with a warm lean, often called deep rose.
+- [Magenta lipstick](https://lipstickcolorfinder.com/shades/magenta/): a deep pink with a cool, purple lean.
+- [Muted warm pink lipstick](https://lipstickcolorfinder.com/shades/dusty-rose/): a muted medium pink with a warm, brownish lean, often called dusty rose.
+- [Deep muted pink lipstick](https://lipstickcolorfinder.com/shades/mauve-pink/): a muted, medium-deep pink with a slight brown lean, often called mauve.
+- [Black lipstick](https://lipstickcolorfinder.com/shades/black/): black and near-black lipsticks.
+
 ## Guides
 
 - [Red lipstick guide](https://lipstickcolorfinder.com/guides/red-lipstick/): how orange-reds, blue-reds and deep reds differ, where famous reds sit, and cheaper twins.
