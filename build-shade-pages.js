@@ -60,10 +60,13 @@ const listWords = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')}
 function pageMeta(pg) {
   const N = roughly(pg.count);
   const title = `${titleWords(pg.name)} Lipstick Shades: ${N} ${pg.more || 'Across Brands'}`;
-  const named = `including ${listWords(pg.known.map(([label]) => label))}. Ranked by color, with options under $15.`;
   const color = pg.desc || pg.name.toLowerCase();
-  let description = `${N} ${color} lipsticks${pg.aka ? ` (${pg.aka})` : ''}, ${named}`;
-  if (description.length > 158) description = `${N} ${color} lipsticks, ${named}`;
+  const start = [`${N} ${color} lipsticks${pg.aka ? ` (${pg.aka})` : ''}, `, `${N} ${color} lipsticks, `];
+  const middle = `including ${listWords(pg.known.map(([label]) => label))}. `;
+  // Pages naming fewer lipsticks take a longer ending
+  const ends = ['Ranked by color, with options under $15.', 'Ranked by measured color, with options under $15.', 'Ranked by color, with options under $15 and more on the color wheel.'];
+  const options = start.flatMap(a => ends.map(e => a + middle + e));
+  const description = options.find(d => d.length >= 140 && d.length <= 158) || options.find(d => d.length <= 158) || options[options.length - 1];
   if (title.length > 60 || description.length < 140 || description.length > 158) console.warn(`${pg.slug}: title ${title.length} characters, description ${description.length}`);
   return { title, description };
 }

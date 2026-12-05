@@ -6,40 +6,40 @@
 //   more   a second searched phrase for the end of the title, plural ("Orange-Reds"); "Across Brands" if none
 //   aka    another name for the color, in brackets in the description (dropped if it makes it too long)
 //   desc   how the description names the color, if not the name ("pale nude pink")
-//   known  three well-known lipsticks in this color: [shown as, brand, part of the shade name], as in the
+//   known  one to three well-known lipsticks in this color (only ones people know by name): [shown as, brand, part of the shade name], as in the
 //          catalogue. Named in the description and shown at the top of the page, so each must be on the page.
 //   intro  a sentence or two under the H1
 const PAGES = [
   // Red
   { slug: 'bright-orange-red', family: 'Red', colors: ['Poppy', 'Vermilion'], name: 'Bright orange-red',
-    known: [['MAC Lady Danger', 'mac cosmetics', 'lady danger'], ['Revlon Fire & Ice', 'revlon', 'fire & ice'], ['Maybelline More Scarlet', 'maybelline', 'more scarlet']],
+    known: [['MAC Lady Danger', 'mac cosmetics', 'lady danger'], ['Revlon Fire & Ice', 'revlon', 'fire & ice'], ['YSL Le Orange', 'yves saint laurent', 'le orange']],
     intro: 'A vivid red with a strong orange lean. It reads warmer and louder than a classic red.' },
   { slug: 'bright-red', family: 'Red', colors: ['Signal Red'], name: 'Bright red',
-    known: [['Charlotte Tilbury Hot Emily', 'charlotte tilbury', 'hot emily'], ['Chanel Imperturbable', 'chanel', 'imperturbable'], ['Tom Ford Empire', 'tom ford', 'empire']],
+    known: [['MAC Relentlessly Red', 'mac cosmetics', 'relentlessly red'], ['Revlon Electric Melon', 'revlon', 'electric melon']],
     intro: 'A light, vivid true red, neither orange nor blue. One of the brightest reds there is.' },
   { slug: 'deep-cool-red', family: 'Red', colors: ['Raspberry Red'], name: 'Deep cool red', more: 'Raspberry Reds', aka: 'raspberry',
-    known: [['NARS Dragon Girl', 'nars', 'dragon girl'], ['Maybelline Capricious', 'maybelline', 'capricious'], ['Chanel Immobile', 'chanel', 'immobile']],
+    known: [['NARS Dragon Girl', 'nars', 'dragon girl'], ['Dior Rouge Rose', 'dior', 'rouge rose']],
     intro: 'A red with a blue lean, between a true red and a pink.' },
   { slug: 'true-red', family: 'Red', colors: ['Classic Red', 'Ruby'], name: 'True red', more: 'Classic Reds', aka: 'classic red, not orange or blue',
     known: [['MAC Ruby Woo', 'mac cosmetics', 'ruby woo'], ['Dior 999', 'dior', '999'], ['MAC Russian Red', 'mac cosmetics', 'russian red']],
     intro: 'The balanced red in the middle: neither orange nor blue, at a medium depth.' },
   { slug: 'warm-red', family: 'Red', colors: ['Tomato'], name: 'Warm red', more: 'Orange-Reds', aka: 'medium orange-red',
-    known: [['MAC Chili', 'mac cosmetics', 'chili'], ['Revlon Extra Spicy', 'revlon', 'extra spicy'], ['Dior Fahrenheit', 'dior', 'fahrenheit']],
+    known: [['MAC Chili', 'mac cosmetics', 'chili'], ['Dior Fahrenheit', 'dior', 'fahrenheit']],
     intro: 'A medium red with an orange lean, warmer than a true red.' },
   { slug: 'cherry-red', family: 'Red', colors: ['Cherry'], name: 'Cherry red', more: 'Blue-Reds', aka: 'cool blue-red',
-    known: [['Revlon Cherries in the Snow', 'revlon', 'cherries in the snow'], ['Tom Ford Runway Rouge', 'tom ford', 'runway rouge'], ['Milani Red Label', 'milani', 'red label']],
+    known: [['Revlon Cherries in the Snow', 'revlon', 'cherries in the snow'], ['Maybelline Ruler', 'maybelline', 'ruler']],
     intro: 'A medium red with a blue lean. Cooler than a true red.' },
   { slug: 'dark-red', family: 'Red', colors: ['Scarlet'], name: 'Dark red', more: 'Deep Reds', aka: 'deep red',
     known: [['Chanel Ever Red', 'chanel', 'ever red'], ['Maybelline Rich Ruby', 'maybelline', 'rich ruby'], ["L'Oréal Le Rouge Paris", 'l oreal', 'le rouge paris']],
     intro: 'A dark, saturated true red, deeper than a classic red without turning brown or purple.' },
   { slug: 'oxblood', family: 'Red', colors: ['Oxblood'], name: 'Oxblood', more: 'Deep Brownish Reds', aka: 'almost red-brown',
-    known: [['MAC Dubonnet', 'mac cosmetics', 'dubonnet'], ['Pat McGrath Vendetta', 'pat mcgrath labs', 'vendetta'], ['Maybelline Plum Rule', 'maybelline', 'plum rule']],
+    known: [['MAC Dubonnet', 'mac cosmetics', 'dubonnet'], ['Charlotte Tilbury Red Carpet Red', 'charlotte tilbury', 'red carpet red'], ['Dior Red Shock', 'dior', 'red shock']],
     intro: 'A deep red, almost a red-brown. More muted than a dark red.' },
   { slug: 'black-cherry', family: 'Red', colors: ['Black Cherry'], name: 'Black cherry', more: 'Dark Blue-Reds', aka: 'dark blue-red',
-    known: [['Maybelline Divine Wine', 'maybelline', 'divine wine'], ['Revlon Vampire Love', 'revlon', 'vampire love'], ['MAC D For Danger', 'mac cosmetics', 'd for danger']],
+    known: [['Charlotte Tilbury Love Liberty', 'charlotte tilbury', 'love liberty']],
     intro: 'A deep red with a blue lean, close to wine.' },
   { slug: 'brick-red', family: 'Red', colors: ['Brick'], name: 'Brick red', more: 'Brown-Reds', aka: 'warm brown-red',
-    known: [['MAC Paramount', 'mac cosmetics', 'paramount'], ['Merit Tiger', 'merit', 'tiger'], ["Charlotte Tilbury So 90's", 'charlotte tilbury', "so 90's"]],
+    known: [['MAC Paramount', 'mac cosmetics', 'paramount'], ["Charlotte Tilbury So 90's", 'charlotte tilbury', "so 90's"]],
     intro: 'A deep red with an orange-brown lean, warmer than oxblood.' },
   // Pink
   { slug: 'nude-pink', family: 'Pink', colors: ['Ballet'], name: 'Nude pink', more: 'Light Nudes', desc: 'pale nude pink',
@@ -100,7 +100,7 @@ const shadePageFor = wheelName => PAGES.find(p => p.colors.includes(wheelName)) 
       if (colors.has(c)) throw new Error(`shade-pages: "${c}" is on two pages`);
       colors.add(c);
     }
-    if (!p.known || p.known.length !== 3) throw new Error(`shade-pages: "${p.slug}" needs three known lipsticks`);
+    if (!p.known || !p.known.length || p.known.length > 3) throw new Error(`shade-pages: "${p.slug}" needs one to three known lipsticks`);
   }
 }
 
