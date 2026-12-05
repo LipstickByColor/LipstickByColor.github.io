@@ -91,6 +91,49 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -220,7 +263,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
       <h2>Well-known oxblood lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=dubonnet">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=dubonnet" data-match="mac-cosmetics-dubonnet">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-m-a-cximal-sleek-satin-lipstick-dubonnet-144.webp" alt="MAC Dubonnet M·a·cximal Sleek Satin Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#7e1a1a"></span>
           <span class="card-body">
@@ -229,7 +272,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
             <span class="card-meta"><span translate="no">M·a·cximal Sleek Satin Lipstick</span> · Satin · Bullet · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=charlotte%20tilbury&amp;dupe=red%20carpet%20red">
+        <li><a class="card" href="/dupe-finder/?brand=charlotte%20tilbury&amp;dupe=red%20carpet%20red" data-match="charlotte-tilbury-red-carpet-red">
           <span class="card-img"><img src="/shades/assets/charlotte-tilbury-matte-revolution-lipstick-red-carpet-red-144.webp" alt="Charlotte Tilbury Red Carpet Red Matte Revolution Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#7e151c"></span>
           <span class="card-body">
@@ -238,7 +281,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
             <span class="card-meta"><span translate="no">Matte Revolution Lipstick</span> · Matte · Bullet · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=550%20red%20shock">
+        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=550%20red%20shock" data-match="dior-550-red-shock">
           <span class="card-img"><img src="/shades/assets/dior-rouge-dior-on-stage-550-red-shock-144.webp" alt="Dior 550 Red Shock Rouge Dior On Stage" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#922c2e"></span>
           <span class="card-body">
@@ -254,7 +297,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
       <h2>The closest oxblood lipsticks</h2>
       <p class="sub">The 5 lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=fenty%20beauty%20by%20rihanna&amp;dupe=h%20b%20i%20c">
+        <li><a class="card" href="/dupe-finder/?brand=fenty%20beauty%20by%20rihanna&amp;dupe=h%20b%20i%20c" data-match="fenty-beauty-by-rihanna-h-b-i-c">
           <span class="card-img"><img src="/shades/assets/fenty-beauty-by-rihanna-fenty-icon-velvet-liquid-lipstick-h-b-i-c-144.webp" alt="Fenty Beauty H B I C Fenty Icon Velvet Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#832525"></span>
           <span class="card-body">
@@ -263,7 +306,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
             <span class="card-meta"><span translate="no">Fenty Icon Velvet Liquid Lipstick</span> · Semi-Matte · Liquid · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=gucci&amp;dupe=502%20eadie%20scarlet">
+        <li><a class="card" href="/dupe-finder/?brand=gucci&amp;dupe=502%20eadie%20scarlet" data-match="gucci-502-eadie-scarlet">
           <span class="card-img"><img src="/shades/assets/gucci-502-eadie-scarlet-rouge-a-levre-voile-lipstick-502-eadie-scarlet-144.webp" alt="Gucci 502 Eadie Scarlet 502 Eadie Scarlet Rouge À Lèvre Voile Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#822525"></span>
           <span class="card-body">
@@ -272,7 +315,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
             <span class="card-meta"><span translate="no">502 Eadie Scarlet Rouge À Lèvre Voile Lipstick</span> · Satin · Bullet · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=prados%20beauty&amp;dupe=chief%20woman%20lippie">
+        <li><a class="card" href="/dupe-finder/?brand=prados%20beauty&amp;dupe=chief%20woman%20lippie" data-match="prados-beauty-chief-woman-lippie">
           <span class="card-img"><img src="/shades/assets/prados-beauty-liquid-lipstick-chief-woman-lippie-144.webp" alt="Prados Beauty Chief Woman Lippie Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#832926"></span>
           <span class="card-body">
@@ -281,7 +324,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
             <span class="card-meta"><span translate="no">Liquid Lipstick</span> · Liquid · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=pat%20mcgrath%20labs&amp;dupe=vendetta%20(dark%20red)">
+        <li><a class="card" href="/dupe-finder/?brand=pat%20mcgrath%20labs&amp;dupe=vendetta%20(dark%20red)" data-match="pat-mcgrath-labs-vendetta-dark-red">
           <span class="card-img"><img src="/shades/assets/pat-mcgrath-labs-mattetrance-lipstick-vendetta-dark-red-144.webp" alt="Pat McGrath Labs Vendetta (Dark Red) Mattetrance™ Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#872427"></span>
           <span class="card-body">
@@ -290,7 +333,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
             <span class="card-meta"><span translate="no">Mattetrance™ Lipstick</span> · Matte · Bullet · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=westman%20atelier&amp;dupe=ma%20biche">
+        <li><a class="card" href="/dupe-finder/?brand=westman%20atelier&amp;dupe=ma%20biche" data-match="westman-atelier-ma-biche">
           <span class="card-img"><img src="/shades/assets/westman-atelier-lip-suede-matte-lipstick-ma-biche-144.webp" alt="Westman Atelier Ma Biche Lip Suede Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#882527"></span>
           <span class="card-body">
@@ -316,7 +359,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
       <h2>Oxblood lipsticks under $15</h2>
       <p class="sub">The 5 nearest in color under $15, after the ones above.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=iatmomod&amp;dupe=1pcs-m04%23dark%20red">
+        <li><a class="card" href="/dupe-finder/?brand=iatmomod&amp;dupe=1pcs-m04%23dark%20red" data-match="iatmomod-1pcs-m04-dark-red">
           <span class="card-img"><img src="/shades/assets/iatmomod-maroon-red-matte-lipstick-for-women-mature-1pcs-m04-dark-red-144.webp" alt="Iatmomod 1pcs-M04#dark Red Maroon Red Matte Lipstick For Women Mature" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#872c2a"></span>
           <span class="card-body">
@@ -325,7 +368,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
             <span class="card-meta"><span translate="no">Maroon Red Matte Lipstick For Women Mature</span> · Matte · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=plum%20rule">
+        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=plum%20rule" data-match="maybelline-plum-rule">
           <span class="card-img"><img src="/shades/assets/maybelline-color-sensational-the-creams-lip-color-plum-rule-144.webp" alt="Maybelline Plum Rule Color Sensational The Creams Lip Color" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#841e24"></span>
           <span class="card-body">
@@ -334,7 +377,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
             <span class="card-meta"><span translate="no">Color Sensational The Creams Lip Color</span> · Cream · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=wet%20n%20wild&amp;dupe=sasspot%20red">
+        <li><a class="card" href="/dupe-finder/?brand=wet%20n%20wild&amp;dupe=sasspot%20red" data-match="wet-n-wild-sasspot-red">
           <span class="card-img"><img src="/shades/assets/wet-n-wild-mega-last-matte-lip-color-sasspot-red-144.webp" alt="Wet N Wild Sasspot Red Mega Last Matte Lip Color" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#842c2b"></span>
           <span class="card-body">
@@ -343,7 +386,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
             <span class="card-meta"><span translate="no">Mega Last Matte Lip Color</span> · Matte · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=the%20saem&amp;dupe=01%20cherry">
+        <li><a class="card" href="/dupe-finder/?brand=the%20saem&amp;dupe=01%20cherry" data-match="the-saem-01-cherry">
           <span class="card-img"><img src="/shades/assets/the-saem-saemmul-water-candy-tint-01-cherry-144.webp" alt="The Saem 01 Cherry Saemmul Water Candy Tint" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#7e2a27"></span>
           <span class="card-body">
@@ -352,7 +395,7 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
             <span class="card-meta"><span translate="no">Saemmul Water Candy Tint</span> · Sheer · Stain · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=jason%20wu%20beauty&amp;dupe=ep-01%20plump">
+        <li><a class="card" href="/dupe-finder/?brand=jason%20wu%20beauty&amp;dupe=ep-01%20plump" data-match="jason-wu-beauty-ep-01-plump">
           <span class="card-img"><img src="/shades/assets/jason-wu-beauty-extra-pout-ep-01-plump-144.webp" alt="Jason Wu Beauty Ep-01 Plump Extra Pout" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#832c28"></span>
           <span class="card-body">
@@ -445,5 +488,78 @@ body{--tint:#e7d0c9;--tint-border:#dab6b0;--accent:#5d0004}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"mac-cosmetics-dubonnet":{"brand":"MAC","shade":"Dubonnet","product":"M·a·cximal Sleek Satin Lipstick","img":"/shades/assets/mac-cosmetics-m-a-cximal-sleek-satin-lipstick-dubonnet-240.webp","alt":"MAC Dubonnet M·a·cximal Sleek Satin Lipstick","hex":"#7e1a1a","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=dubonnet","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"mac cosmetics","product":"m·a·cximal sleek satin lipstick","shade":"dubonnet","finish":"Satin","hex":"#7e1a1a"}},"charlotte-tilbury-red-carpet-red":{"brand":"Charlotte Tilbury","shade":"Red Carpet Red","product":"Matte Revolution Lipstick","img":"/shades/assets/charlotte-tilbury-matte-revolution-lipstick-red-carpet-red-240.webp","alt":"Charlotte Tilbury Red Carpet Red Matte Revolution Lipstick","hex":"#7e151c","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=charlotte%20tilbury&dupe=red%20carpet%20red","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"charlotte tilbury","product":"matte revolution lipstick","shade":"red carpet red","finish":"Matte","hex":"#7e151c"}},"dior-550-red-shock":{"brand":"Dior","shade":"550 Red Shock","product":"Rouge Dior On Stage","img":"/shades/assets/dior-rouge-dior-on-stage-550-red-shock-240.webp","alt":"Dior 550 Red Shock Rouge Dior On Stage","hex":"#922c2e","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=dior&dupe=550%20red%20shock","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"dior","product":"rouge dior on stage","shade":"550 red shock","finish":"Satin","hex":"#922c2e"}},"fenty-beauty-by-rihanna-h-b-i-c":{"brand":"Fenty Beauty","shade":"H B I C","product":"Fenty Icon Velvet Liquid Lipstick","img":"/shades/assets/fenty-beauty-by-rihanna-fenty-icon-velvet-liquid-lipstick-h-b-i-c-240.webp","alt":"Fenty Beauty H B I C Fenty Icon Velvet Liquid Lipstick","hex":"#832525","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Semi-Matte"],["Type","Liquid Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=fenty%20beauty%20by%20rihanna&dupe=h%20b%20i%20c","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"fenty beauty by rihanna","product":"fenty icon velvet liquid lipstick","shade":"h b i c","finish":"Semi-Matte","hex":"#832525"}},"gucci-502-eadie-scarlet":{"brand":"Gucci","shade":"502 Eadie Scarlet","product":"502 Eadie Scarlet Rouge À Lèvre Voile Lipstick","img":"/shades/assets/gucci-502-eadie-scarlet-rouge-a-levre-voile-lipstick-502-eadie-scarlet-240.webp","alt":"Gucci 502 Eadie Scarlet 502 Eadie Scarlet Rouge À Lèvre Voile Lipstick","hex":"#822525","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=gucci&dupe=502%20eadie%20scarlet","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"gucci","product":"502 eadie scarlet rouge à lèvre voile lipstick","shade":"502 eadie scarlet","finish":"Satin","hex":"#822525"}},"prados-beauty-chief-woman-lippie":{"brand":"Prados Beauty","shade":"Chief Woman Lippie","product":"Liquid Lipstick","img":"/shades/assets/prados-beauty-liquid-lipstick-chief-woman-lippie-240.webp","alt":"Prados Beauty Chief Woman Lippie Liquid Lipstick","hex":"#832926","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Unlisted"],["Type","Liquid Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=prados%20beauty&dupe=chief%20woman%20lippie","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"prados beauty","product":"liquid lipstick","shade":"chief woman lippie","finish":"","hex":"#832926"}},"pat-mcgrath-labs-vendetta-dark-red":{"brand":"Pat McGrath Labs","shade":"Vendetta (Dark Red)","product":"Mattetrance™ Lipstick","img":"/shades/assets/pat-mcgrath-labs-mattetrance-lipstick-vendetta-dark-red-240.webp","alt":"Pat McGrath Labs Vendetta (Dark Red) Mattetrance™ Lipstick","hex":"#872427","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=pat%20mcgrath%20labs&dupe=vendetta%20(dark%20red)","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"pat mcgrath labs","product":"mattetrance™ lipstick","shade":"vendetta (dark red)","finish":"Matte","hex":"#872427"}},"westman-atelier-ma-biche":{"brand":"Westman Atelier","shade":"Ma Biche","product":"Lip Suede Matte Lipstick","img":"/shades/assets/westman-atelier-lip-suede-matte-lipstick-ma-biche-240.webp","alt":"Westman Atelier Ma Biche Lip Suede Matte Lipstick","hex":"#882527","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=westman%20atelier&dupe=ma%20biche","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"westman atelier","product":"lip suede matte lipstick","shade":"ma biche","finish":"Matte","hex":"#882527"}},"iatmomod-1pcs-m04-dark-red":{"brand":"Iatmomod","shade":"1pcs-M04#dark Red","product":"Maroon Red Matte Lipstick For Women Mature","img":"/shades/assets/iatmomod-maroon-red-matte-lipstick-for-women-mature-1pcs-m04-dark-red-240.webp","alt":"Iatmomod 1pcs-M04#dark Red Maroon Red Matte Lipstick For Women Mature","hex":"#872c2a","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=iatmomod&dupe=1pcs-m04%23dark%20red","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"iatmomod","product":"maroon red matte lipstick for women mature","shade":"1pcs-m04#dark red","finish":"Matte","hex":"#872c2a"}},"maybelline-plum-rule":{"brand":"Maybelline","shade":"Plum Rule","product":"Color Sensational The Creams Lip Color","img":"/shades/assets/maybelline-color-sensational-the-creams-lip-color-plum-rule-240.webp","alt":"Maybelline Plum Rule Color Sensational The Creams Lip Color","hex":"#841e24","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=maybelline&dupe=plum%20rule","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"maybelline","product":"color sensational the creams lip color","shade":"plum rule","finish":"Cream","hex":"#841e24"}},"wet-n-wild-sasspot-red":{"brand":"Wet N Wild","shade":"Sasspot Red","product":"Mega Last Matte Lip Color","img":"/shades/assets/wet-n-wild-mega-last-matte-lip-color-sasspot-red-240.webp","alt":"Wet N Wild Sasspot Red Mega Last Matte Lip Color","hex":"#842c2b","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=wet%20n%20wild&dupe=sasspot%20red","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"wet n wild","product":"mega last matte lip color","shade":"sasspot red","finish":"Matte","hex":"#842c2b"}},"the-saem-01-cherry":{"brand":"The Saem","shade":"01 Cherry","product":"Saemmul Water Candy Tint","img":"/shades/assets/the-saem-saemmul-water-candy-tint-01-cherry-240.webp","alt":"The Saem 01 Cherry Saemmul Water Candy Tint","hex":"#7e2a27","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Sheer"],["Type","Lip Stain & Tint"],["Price","$"]],"dupes":"/dupe-finder/?brand=the%20saem&dupe=01%20cherry","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"the saem","product":"saemmul water candy tint","shade":"01 cherry","finish":"Sheer","hex":"#7e2a27"}},"jason-wu-beauty-ep-01-plump":{"brand":"Jason Wu Beauty","shade":"Ep-01 Plump","product":"Extra Pout","img":"/shades/assets/jason-wu-beauty-extra-pout-ep-01-plump-240.webp","alt":"Jason Wu Beauty Ep-01 Plump Extra Pout","hex":"#832c28","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=jason%20wu%20beauty&dupe=ep-01%20plump","ref":["Oxblood","#842525","#FFFFFF"],"save":{"brand":"jason wu beauty","product":"extra pout","shade":"ep-01 plump","finish":"Cream","hex":"#832c28"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>

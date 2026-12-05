@@ -91,6 +91,49 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -220,7 +263,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
       <h2>Well-known warm red lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=chili">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=chili" data-match="mac-cosmetics-chili">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-m-a-cximal-silky-matte-lipstick-chili-144.webp" alt="MAC Chili M·a·cximal Silky Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#a62c1c"></span>
           <span class="card-body">
@@ -229,7 +272,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
             <span class="card-meta"><span translate="no">M·a·cximal Silky Matte Lipstick</span> · Matte · Bullet · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=777%20fahrenheit">
+        <li><a class="card" href="/dupe-finder/?brand=dior&amp;dupe=777%20fahrenheit" data-match="dior-777-fahrenheit">
           <span class="card-img"><img src="/shades/assets/dior-rouge-dior-refillable-lipstick-777-fahrenheit-144.webp" alt="Dior 777 Fahrenheit Rouge Dior Refillable Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b63a2d"></span>
           <span class="card-body">
@@ -245,7 +288,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
       <h2>The closest warm red lipsticks</h2>
       <p class="sub">The 5 lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=l.a.%20colors&amp;dupe=clg942%20scarlett">
+        <li><a class="card" href="/dupe-finder/?brand=l.a.%20colors&amp;dupe=clg942%20scarlett" data-match="l-a-colors-clg942-scarlett">
           <span class="card-img"><img src="/shades/assets/l-a-colors-high-shine-lipgloss-clg942-scarlett-144.webp" alt="L.A. Colors Clg942 Scarlett High Shine Lipgloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b1291b"></span>
           <span class="card-body">
@@ -254,7 +297,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
             <span class="card-meta"><span translate="no">High Shine Lipgloss</span> · Glossy · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=live%20tinted&amp;dupe=spicy%20(bright%20orange%20red)">
+        <li><a class="card" href="/dupe-finder/?brand=live%20tinted&amp;dupe=spicy%20(bright%20orange%20red)" data-match="live-tinted-spicy-bright-orange-red">
           <span class="card-img"><img src="/shades/assets/live-tinted-huelip-liquid-lip-creme-spicy-bright-orange-red-144.webp" alt="Live Tinted Spicy (Bright Orange Red) Huelip Liquid Lip Crème" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b12e21"></span>
           <span class="card-body">
@@ -263,7 +306,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
             <span class="card-meta"><span translate="no">Huelip Liquid Lip Crème</span> · Cream · Liquid · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=yves%20saint%20laurent&amp;dupe=o4%20rusty%20orange">
+        <li><a class="card" href="/dupe-finder/?brand=yves%20saint%20laurent&amp;dupe=o4%20rusty%20orange" data-match="yves-saint-laurent-o4-rusty-orange">
           <span class="card-img"><img src="/shades/assets/yves-saint-laurent-rouge-pur-couture-caring-satin-lipstick-with-ceramides-o4-rusty-orange-144.webp" alt="Yves Saint Laurent O4 Rusty Orange Rouge Pur Couture Caring Satin Lipstick With Ceramides" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#ae3221"></span>
           <span class="card-body">
@@ -272,7 +315,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
             <span class="card-meta"><span translate="no">Rouge Pur Couture Caring Satin Lipstick With Ceramides</span> · Satin · Bullet · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=chili%20addict">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=chili%20addict" data-match="mac-cosmetics-chili-addict">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-retro-matte-liquid-lipcolour-chili-addict-144.webp" alt="MAC Chili Addict Retro Matte Liquid Lipcolour" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b5291a"></span>
           <span class="card-body">
@@ -281,7 +324,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
             <span class="card-meta"><span translate="no">Retro Matte Liquid Lipcolour</span> · Matte · Liquid · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=estate&amp;dupe=jam">
+        <li><a class="card" href="/dupe-finder/?brand=estate&amp;dupe=jam" data-match="estate-jam">
           <span class="card-img"><img src="/shades/assets/estate-lip-icing-lip-gloss-jam-144.webp" alt="Estate Jam Lip Icing | Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#ae311e"></span>
           <span class="card-body">
@@ -307,7 +350,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
       <h2>Warm red lipsticks under $15</h2>
       <p class="sub">The 5 nearest in color under $15, after the ones above.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=761%20extra%20spicy">
+        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=761%20extra%20spicy" data-match="revlon-761-extra-spicy">
           <span class="card-img"><img src="/shades/assets/revlon-super-lustrous-lipstick-761-extra-spicy-144.webp" alt="Revlon 761 Extra Spicy Super Lustrous Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#ac2d1c"></span>
           <span class="card-body">
@@ -316,7 +359,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
             <span class="card-meta"><span translate="no">Super Lustrous Lipstick</span> · Cream · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=catrice&amp;dupe=050%20redy%20or%20not">
+        <li><a class="card" href="/dupe-finder/?brand=catrice&amp;dupe=050%20redy%20or%20not" data-match="catrice-050-redy-or-not">
           <span class="card-img"><img src="/shades/assets/catrice-pillow-like-matte-lip-mousse-050-redy-or-not-144.webp" alt="Catrice 050 Redy Or Not Pillow Like Matte Lip Mousse" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b92a1b"></span>
           <span class="card-body">
@@ -325,7 +368,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
             <span class="card-meta"><span translate="no">Pillow Like Matte Lip Mousse</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=675%20all%20abuzz">
+        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=675%20all%20abuzz" data-match="covergirl-675-all-abuzz">
           <span class="card-img"><img src="/shades/assets/covergirl-exhibitionist-24hr-matte-lipstick-675-all-abuzz-144.webp" alt="CoverGirl 675 All Abuzz Exhibitionist 24hr Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#ac2519"></span>
           <span class="card-body">
@@ -334,7 +377,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
             <span class="card-meta"><span translate="no">Exhibitionist 24hr Matte Lipstick</span> · Matte · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=l.a.%20girl&amp;dupe=captivating">
+        <li><a class="card" href="/dupe-finder/?brand=l.a.%20girl&amp;dupe=captivating" data-match="l-a-girl-captivating">
           <span class="card-img"><img src="/shades/assets/l-a-girl-gloss-tint-lip-stain-captivating-144.webp" alt="L.A. Girl Captivating Gloss Tint Lip Stain" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b52d17"></span>
           <span class="card-body">
@@ -343,7 +386,7 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
             <span class="card-meta"><span translate="no">Gloss Tint Lip Stain</span> · Glossy · Stain · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=y05%20indian%20summer">
+        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=y05%20indian%20summer" data-match="oulac-y05-indian-summer">
           <span class="card-img"><img src="/shades/assets/oulac-velvet-matte-lipstick-y05-indian-summer-144.webp" alt="Oulac Y05 Indian Summer Velvet Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#b33628"></span>
           <span class="card-body">
@@ -436,5 +479,78 @@ body{--tint:#eed4cd;--tint-border:#e7beb3;--accent:#880000}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"mac-cosmetics-chili":{"brand":"MAC","shade":"Chili","product":"M·a·cximal Silky Matte Lipstick","img":"/shades/assets/mac-cosmetics-m-a-cximal-silky-matte-lipstick-chili-240.webp","alt":"MAC Chili M·a·cximal Silky Matte Lipstick","hex":"#a62c1c","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=chili","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"mac cosmetics","product":"m·a·cximal silky matte lipstick","shade":"chili","finish":"Matte","hex":"#a62c1c"}},"dior-777-fahrenheit":{"brand":"Dior","shade":"777 Fahrenheit","product":"Rouge Dior Refillable Lipstick","img":"/shades/assets/dior-rouge-dior-refillable-lipstick-777-fahrenheit-240.webp","alt":"Dior 777 Fahrenheit Rouge Dior Refillable Lipstick","hex":"#b63a2d","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=dior&dupe=777%20fahrenheit","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"dior","product":"rouge dior refillable lipstick","shade":"777 fahrenheit","finish":"Satin","hex":"#b63a2d"}},"l-a-colors-clg942-scarlett":{"brand":"L.A. Colors","shade":"Clg942 Scarlett","product":"High Shine Lipgloss","img":"/shades/assets/l-a-colors-high-shine-lipgloss-clg942-scarlett-240.webp","alt":"L.A. Colors Clg942 Scarlett High Shine Lipgloss","hex":"#b1291b","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=l.a.%20colors&dupe=clg942%20scarlett","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"l.a. colors","product":"high shine lipgloss","shade":"clg942 scarlett","finish":"Glossy","hex":"#b1291b"}},"live-tinted-spicy-bright-orange-red":{"brand":"Live Tinted","shade":"Spicy (Bright Orange Red)","product":"Huelip Liquid Lip Crème","img":"/shades/assets/live-tinted-huelip-liquid-lip-creme-spicy-bright-orange-red-240.webp","alt":"Live Tinted Spicy (Bright Orange Red) Huelip Liquid Lip Crème","hex":"#b12e21","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Cream"],["Type","Liquid Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=live%20tinted&dupe=spicy%20(bright%20orange%20red)","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"live tinted","product":"huelip liquid lip crème","shade":"spicy (bright orange red)","finish":"Cream","hex":"#b12e21"}},"yves-saint-laurent-o4-rusty-orange":{"brand":"Yves Saint Laurent","shade":"O4 Rusty Orange","product":"Rouge Pur Couture Caring Satin Lipstick With Ceramides","img":"/shades/assets/yves-saint-laurent-rouge-pur-couture-caring-satin-lipstick-with-ceramides-o4-rusty-orange-240.webp","alt":"Yves Saint Laurent O4 Rusty Orange Rouge Pur Couture Caring Satin Lipstick With Ceramides","hex":"#ae3221","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=yves%20saint%20laurent&dupe=o4%20rusty%20orange","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"yves saint laurent","product":"rouge pur couture caring satin lipstick with ceramides","shade":"o4 rusty orange","finish":"Satin","hex":"#ae3221"}},"mac-cosmetics-chili-addict":{"brand":"MAC","shade":"Chili Addict","product":"Retro Matte Liquid Lipcolour","img":"/shades/assets/mac-cosmetics-retro-matte-liquid-lipcolour-chili-addict-240.webp","alt":"MAC Chili Addict Retro Matte Liquid Lipcolour","hex":"#b5291a","ink":"#FFFFFF","tier":"Very close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=chili%20addict","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"mac cosmetics","product":"retro matte liquid lipcolour","shade":"chili addict","finish":"Matte","hex":"#b5291a"}},"estate-jam":{"brand":"Estate","shade":"Jam","product":"Lip Icing | Lip Gloss","img":"/shades/assets/estate-lip-icing-lip-gloss-jam-240.webp","alt":"Estate Jam Lip Icing | Lip Gloss","hex":"#ae311e","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=estate&dupe=jam","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"estate","product":"lip icing | lip gloss","shade":"jam","finish":"Glossy","hex":"#ae311e"}},"revlon-761-extra-spicy":{"brand":"Revlon","shade":"761 Extra Spicy","product":"Super Lustrous Lipstick","img":"/shades/assets/revlon-super-lustrous-lipstick-761-extra-spicy-240.webp","alt":"Revlon 761 Extra Spicy Super Lustrous Lipstick","hex":"#ac2d1c","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=revlon&dupe=761%20extra%20spicy","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"revlon","product":"super lustrous lipstick","shade":"761 extra spicy","finish":"Cream","hex":"#ac2d1c"}},"catrice-050-redy-or-not":{"brand":"Catrice","shade":"050 Redy Or Not","product":"Pillow Like Matte Lip Mousse","img":"/shades/assets/catrice-pillow-like-matte-lip-mousse-050-redy-or-not-240.webp","alt":"Catrice 050 Redy Or Not Pillow Like Matte Lip Mousse","hex":"#b92a1b","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=catrice&dupe=050%20redy%20or%20not","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"catrice","product":"pillow like matte lip mousse","shade":"050 redy or not","finish":"Matte","hex":"#b92a1b"}},"covergirl-675-all-abuzz":{"brand":"CoverGirl","shade":"675 All Abuzz","product":"Exhibitionist 24hr Matte Lipstick","img":"/shades/assets/covergirl-exhibitionist-24hr-matte-lipstick-675-all-abuzz-240.webp","alt":"CoverGirl 675 All Abuzz Exhibitionist 24hr Matte Lipstick","hex":"#ac2519","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=covergirl&dupe=675%20all%20abuzz","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"covergirl","product":"exhibitionist 24hr matte lipstick","shade":"675 all abuzz","finish":"Matte","hex":"#ac2519"}},"l-a-girl-captivating":{"brand":"L.A. Girl","shade":"Captivating","product":"Gloss Tint Lip Stain","img":"/shades/assets/l-a-girl-gloss-tint-lip-stain-captivating-240.webp","alt":"L.A. Girl Captivating Gloss Tint Lip Stain","hex":"#b52d17","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Stain & Tint"],["Price","$"]],"dupes":"/dupe-finder/?brand=l.a.%20girl&dupe=captivating","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"l.a. girl","product":"gloss tint lip stain","shade":"captivating","finish":"Glossy","hex":"#b52d17"}},"oulac-y05-indian-summer":{"brand":"Oulac","shade":"Y05 Indian Summer","product":"Velvet Matte Lipstick","img":"/shades/assets/oulac-velvet-matte-lipstick-y05-indian-summer-240.webp","alt":"Oulac Y05 Indian Summer Velvet Matte Lipstick","hex":"#b33628","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Semi-Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=oulac&dupe=y05%20indian%20summer","ref":["Tomato","#b12d1e","#FFFFFF"],"save":{"brand":"oulac","product":"velvet matte lipstick","shade":"y05 indian summer","finish":"Semi-Matte","hex":"#b33628"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>

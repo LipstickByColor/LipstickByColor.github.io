@@ -91,6 +91,49 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -220,7 +263,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
       <h2>Well-known light pink lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=gentlemen%20prefer%20pink">
+        <li><a class="card" href="/dupe-finder/?brand=revlon&amp;dupe=gentlemen%20prefer%20pink" data-match="revlon-gentlemen-prefer-pink">
           <span class="card-img"><img src="/shades/assets/revlon-super-lustrous-lipstick-pearl-finish-gentlemen-prefer-pink-144.webp" alt="Revlon Gentlemen Prefer Pink Super Lustrous™ Lipstick - Pearl Finish" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e07a9a"></span>
           <span class="card-body">
@@ -229,7 +272,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
             <span class="card-meta"><span translate="no">Super Lustrous™ Lipstick - Pearl Finish</span> · Shimmer · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=l%20oreal&amp;dupe=90%20rosy%20utopia">
+        <li><a class="card" href="/dupe-finder/?brand=l%20oreal&amp;dupe=90%20rosy%20utopia" data-match="l-oreal-90-rosy-utopia">
           <span class="card-img"><img src="/shades/assets/l-oreal-glow-paradise-lip-balm-in-gloss-90-rosy-utopia-144.webp" alt="L'Oréal 90 Rosy Utopia Glow Paradise Lip Balm-In-Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e07d8b"></span>
           <span class="card-body">
@@ -238,7 +281,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
             <span class="card-meta"><span translate="no">Glow Paradise Lip Balm-In-Gloss</span> · Glossy · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=pat%20mcgrath%20labs&amp;dupe=prima%20donna%20(mid-tone%20cool%20pink)">
+        <li><a class="card" href="/dupe-finder/?brand=pat%20mcgrath%20labs&amp;dupe=prima%20donna%20(mid-tone%20cool%20pink)" data-match="pat-mcgrath-labs-prima-donna-mid-tone-cool-pink">
           <span class="card-img"><img src="/shades/assets/pat-mcgrath-labs-lust-gloss-prima-donna-mid-tone-cool-pink-144.webp" alt="Pat McGrath Labs Prima Donna (Mid-Tone Cool Pink) Lust: Gloss™" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#ee8194"></span>
           <span class="card-body">
@@ -254,7 +297,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
       <h2>The closest light pink lipsticks</h2>
       <p class="sub">The 5 lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=ushas&amp;dupe=02">
+        <li><a class="card" href="/dupe-finder/?brand=ushas&amp;dupe=02" data-match="ushas-02">
           <span class="card-img"><img src="/shades/assets/ushas-moisturizing-matte-lipstick-02-144.webp" alt="Ushas 02 Moisturizing Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e58097"></span>
           <span class="card-body">
@@ -263,7 +306,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
             <span class="card-meta"><span translate="no">Moisturizing Matte Lipstick</span> · Matte · Bullet · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=fwee&amp;dupe=m03%20selfie%20pink">
+        <li><a class="card" href="/dupe-finder/?brand=fwee&amp;dupe=m03%20selfie%20pink" data-match="fwee-m03-selfie-pink">
           <span class="card-img"><img src="/shades/assets/fwee-pink-obsession-stay-fit-lip-tint-m03-selfie-pink-144.webp" alt="Fwee M03 Selfie Pink Pink Obsession Stay-Fit Lip Tint" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e58497"></span>
           <span class="card-body">
@@ -272,7 +315,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
             <span class="card-meta"><span translate="no">Pink Obsession Stay-Fit Lip Tint</span> · Stain · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=bud%20k%20beauty&amp;dupe=303">
+        <li><a class="card" href="/dupe-finder/?brand=bud%20k%20beauty&amp;dupe=303" data-match="bud-k-beauty-303">
           <span class="card-img"><img src="/shades/assets/bud-k-beauty-lip-stick-glaze-303-144.webp" alt="Bud K Beauty 303 Lip Stick Glaze" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e38197"></span>
           <span class="card-body">
@@ -281,7 +324,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
             <span class="card-meta"><span translate="no">Lip Stick Glaze</span> · Glossy · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=j.cat%20beauty&amp;dupe=llp106%20pout%20power">
+        <li><a class="card" href="/dupe-finder/?brand=j.cat%20beauty&amp;dupe=llp106%20pout%20power" data-match="j-cat-beauty-llp106-pout-power">
           <span class="card-img"><img src="/shades/assets/j-cat-beauty-liptonix-plumping-gloss-llp106-pout-power-144.webp" alt="J.Cat Beauty Llp106 Pout Power Liptonix Plumping Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e8819a"></span>
           <span class="card-body">
@@ -290,7 +333,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
             <span class="card-meta"><span translate="no">Liptonix Plumping Gloss</span> · Glossy · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=mary%20kay&amp;dupe=pink%20ballerina">
+        <li><a class="card" href="/dupe-finder/?brand=mary%20kay&amp;dupe=pink%20ballerina" data-match="mary-kay-pink-ballerina">
           <span class="card-img"><img src="/shades/assets/mary-kay-unlimited-lip-gloss-pink-ballerina-144.webp" alt="Mary Kay Pink Ballerina Unlimited Lip Gloss" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e67f93"></span>
           <span class="card-body">
@@ -316,7 +359,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
       <h2>Light pink lipsticks under $15</h2>
       <p class="sub">The 5 nearest in color under $15, after the ones above.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=colourpop&amp;dupe=juice%20box">
+        <li><a class="card" href="/dupe-finder/?brand=colourpop&amp;dupe=juice%20box" data-match="colourpop-juice-box">
           <span class="card-img"><img src="/shades/assets/colourpop-lip-stain-juice-box-144.webp" alt="ColourPop Juice Box Lip Stain" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e47c94"></span>
           <span class="card-body">
@@ -325,7 +368,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
             <span class="card-meta"><span translate="no">Lip Stain</span> · Glossy · Stain · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=makeup%20revolution&amp;dupe=sweet%20pink">
+        <li><a class="card" href="/dupe-finder/?brand=makeup%20revolution&amp;dupe=sweet%20pink" data-match="makeup-revolution-sweet-pink">
           <span class="card-img"><img src="/shades/assets/makeup-revolution-revolution-pout-tint-sweet-pink-144.webp" alt="Makeup Revolution Sweet Pink Revolution Pout Tint" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e97c95"></span>
           <span class="card-body">
@@ -334,7 +377,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
             <span class="card-meta"><span translate="no">Revolution Pout Tint</span> · Glossy · Stain · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=dreamer">
+        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=dreamer" data-match="maybelline-dreamer">
           <span class="card-img"><img src="/shades/assets/maybelline-superstay-matte-ink-liquid-lipstick-dreamer-144.webp" alt="Maybelline Dreamer Superstay Matte Ink Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#ee8194"></span>
           <span class="card-body">
@@ -343,7 +386,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
             <span class="card-meta"><span translate="no">Superstay Matte Ink Liquid Lipstick</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=burt's%20bees&amp;dupe=iced%20iris">
+        <li><a class="card" href="/dupe-finder/?brand=burt's%20bees&amp;dupe=iced%20iris" data-match="burt-s-bees-iced-iris">
           <span class="card-img"><img src="/shades/assets/burt-s-bees-satin-lipstick-iced-iris-144.webp" alt="Burt's Bees Iced Iris Satin Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#de879c"></span>
           <span class="card-body">
@@ -352,7 +395,7 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
             <span class="card-meta"><span translate="no">Satin Lipstick</span> · Satin · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=230%20amazing%20petal">
+        <li><a class="card" href="/dupe-finder/?brand=covergirl&amp;dupe=230%20amazing%20petal" data-match="covergirl-230-amazing-petal">
           <span class="card-img"><img src="/shades/assets/covergirl-simply-ageless-moisture-renew-core-lipstick-230-amazing-petal-144.webp" alt="CoverGirl 230 Amazing Petal Simply Ageless Moisture Renew Core Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#e6839f"></span>
           <span class="card-body">
@@ -445,5 +488,78 @@ body{--tint:#f8e1e0;--tint-border:#f7d3d5;--accent:#a2465c}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"revlon-gentlemen-prefer-pink":{"brand":"Revlon","shade":"Gentlemen Prefer Pink","product":"Super Lustrous™ Lipstick - Pearl Finish","img":"/shades/assets/revlon-super-lustrous-lipstick-pearl-finish-gentlemen-prefer-pink-240.webp","alt":"Revlon Gentlemen Prefer Pink Super Lustrous™ Lipstick - Pearl Finish","hex":"#e07a9a","ink":"#2A1A14","tier":"Same family","facts":[["Finish","Shimmer"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=revlon&dupe=gentlemen%20prefer%20pink","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"revlon","product":"super lustrous™ lipstick - pearl finish","shade":"gentlemen prefer pink","finish":"Shimmer","hex":"#e07a9a"}},"l-oreal-90-rosy-utopia":{"brand":"L'Oréal","shade":"90 Rosy Utopia","product":"Glow Paradise Lip Balm-In-Gloss","img":"/shades/assets/l-oreal-glow-paradise-lip-balm-in-gloss-90-rosy-utopia-240.webp","alt":"L'Oréal 90 Rosy Utopia Glow Paradise Lip Balm-In-Gloss","hex":"#e07d8b","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=l%20oreal&dupe=90%20rosy%20utopia","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"l oreal","product":"glow paradise lip balm-in-gloss","shade":"90 rosy utopia","finish":"Glossy","hex":"#e07d8b"}},"pat-mcgrath-labs-prima-donna-mid-tone-cool-pink":{"brand":"Pat McGrath Labs","shade":"Prima Donna (Mid-Tone Cool Pink)","product":"Lust: Gloss™","img":"/shades/assets/pat-mcgrath-labs-lust-gloss-prima-donna-mid-tone-cool-pink-240.webp","alt":"Pat McGrath Labs Prima Donna (Mid-Tone Cool Pink) Lust: Gloss™","hex":"#ee8194","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=pat%20mcgrath%20labs&dupe=prima%20donna%20(mid-tone%20cool%20pink)","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"pat mcgrath labs","product":"lust: gloss™","shade":"prima donna (mid-tone cool pink)","finish":"Glossy","hex":"#ee8194"}},"ushas-02":{"brand":"Ushas","shade":"02","product":"Moisturizing Matte Lipstick","img":"/shades/assets/ushas-moisturizing-matte-lipstick-02-240.webp","alt":"Ushas 02 Moisturizing Matte Lipstick","hex":"#e58097","ink":"#2A1A14","tier":"Very close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=ushas&dupe=02","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"ushas","product":"moisturizing matte lipstick","shade":"02","finish":"Matte","hex":"#e58097"}},"fwee-m03-selfie-pink":{"brand":"Fwee","shade":"M03 Selfie Pink","product":"Pink Obsession Stay-Fit Lip Tint","img":"/shades/assets/fwee-pink-obsession-stay-fit-lip-tint-m03-selfie-pink-240.webp","alt":"Fwee M03 Selfie Pink Pink Obsession Stay-Fit Lip Tint","hex":"#e58497","ink":"#2A1A14","tier":"Very close","facts":[["Finish","Unlisted"],["Type","Lip Stain & Tint"],["Price","$$"]],"dupes":"/dupe-finder/?brand=fwee&dupe=m03%20selfie%20pink","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"fwee","product":"pink obsession stay-fit lip tint","shade":"m03 selfie pink","finish":"","hex":"#e58497"}},"bud-k-beauty-303":{"brand":"Bud K Beauty","shade":"303","product":"Lip Stick Glaze","img":"/shades/assets/bud-k-beauty-lip-stick-glaze-303-240.webp","alt":"Bud K Beauty 303 Lip Stick Glaze","hex":"#e38197","ink":"#2A1A14","tier":"Very close","facts":[["Finish","Glossy"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=bud%20k%20beauty&dupe=303","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"bud k beauty","product":"lip stick glaze","shade":"303","finish":"Glossy","hex":"#e38197"}},"j-cat-beauty-llp106-pout-power":{"brand":"J.Cat Beauty","shade":"Llp106 Pout Power","product":"Liptonix Plumping Gloss","img":"/shades/assets/j-cat-beauty-liptonix-plumping-gloss-llp106-pout-power-240.webp","alt":"J.Cat Beauty Llp106 Pout Power Liptonix Plumping Gloss","hex":"#e8819a","ink":"#2A1A14","tier":"Very close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=j.cat%20beauty&dupe=llp106%20pout%20power","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"j.cat beauty","product":"liptonix plumping gloss","shade":"llp106 pout power","finish":"Glossy","hex":"#e8819a"}},"mary-kay-pink-ballerina":{"brand":"Mary Kay","shade":"Pink Ballerina","product":"Unlimited Lip Gloss","img":"/shades/assets/mary-kay-unlimited-lip-gloss-pink-ballerina-240.webp","alt":"Mary Kay Pink Ballerina Unlimited Lip Gloss","hex":"#e67f93","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mary%20kay&dupe=pink%20ballerina","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"mary kay","product":"unlimited lip gloss","shade":"pink ballerina","finish":"Glossy","hex":"#e67f93"}},"colourpop-juice-box":{"brand":"ColourPop","shade":"Juice Box","product":"Lip Stain","img":"/shades/assets/colourpop-lip-stain-juice-box-240.webp","alt":"ColourPop Juice Box Lip Stain","hex":"#e47c94","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Stain & Tint"],["Price","$"]],"dupes":"/dupe-finder/?brand=colourpop&dupe=juice%20box","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"colourpop","product":"lip stain","shade":"juice box","finish":"Glossy","hex":"#e47c94"}},"makeup-revolution-sweet-pink":{"brand":"Makeup Revolution","shade":"Sweet Pink","product":"Revolution Pout Tint","img":"/shades/assets/makeup-revolution-revolution-pout-tint-sweet-pink-240.webp","alt":"Makeup Revolution Sweet Pink Revolution Pout Tint","hex":"#e97c95","ink":"#2A1A14","tier":"Close","facts":[["Finish","Glossy"],["Type","Lip Stain & Tint"],["Price","$"]],"dupes":"/dupe-finder/?brand=makeup%20revolution&dupe=sweet%20pink","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"makeup revolution","product":"revolution pout tint","shade":"sweet pink","finish":"Glossy","hex":"#e97c95"}},"maybelline-dreamer":{"brand":"Maybelline","shade":"Dreamer","product":"Superstay Matte Ink Liquid Lipstick","img":"/shades/assets/maybelline-superstay-matte-ink-liquid-lipstick-dreamer-240.webp","alt":"Maybelline Dreamer Superstay Matte Ink Liquid Lipstick","hex":"#ee8194","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=maybelline&dupe=dreamer","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"maybelline","product":"superstay matte ink liquid lipstick","shade":"dreamer","finish":"Matte","hex":"#ee8194"}},"burt-s-bees-iced-iris":{"brand":"Burt's Bees","shade":"Iced Iris","product":"Satin Lipstick","img":"/shades/assets/burt-s-bees-satin-lipstick-iced-iris-240.webp","alt":"Burt's Bees Iced Iris Satin Lipstick","hex":"#de879c","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=burt's%20bees&dupe=iced%20iris","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"burt's bees","product":"satin lipstick","shade":"iced iris","finish":"Satin","hex":"#de879c"}},"covergirl-230-amazing-petal":{"brand":"CoverGirl","shade":"230 Amazing Petal","product":"Simply Ageless Moisture Renew Core Lipstick","img":"/shades/assets/covergirl-simply-ageless-moisture-renew-core-lipstick-230-amazing-petal-240.webp","alt":"CoverGirl 230 Amazing Petal Simply Ageless Moisture Renew Core Lipstick","hex":"#e6839f","ink":"#2A1A14","tier":"Similar","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=covergirl&dupe=230%20amazing%20petal","ref":["Bright Pink","#e58297","#2A1A14"],"save":{"brand":"covergirl","product":"simply ageless moisture renew core lipstick","shade":"230 amazing petal","finish":"Cream","hex":"#e6839f"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>

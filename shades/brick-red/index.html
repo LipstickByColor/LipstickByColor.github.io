@@ -91,6 +91,49 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -220,7 +263,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
       <h2>Well-known brick red lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=paramount">
+        <li><a class="card" href="/dupe-finder/?brand=mac%20cosmetics&amp;dupe=paramount" data-match="mac-cosmetics-paramount">
           <span class="card-img"><img src="/shades/assets/mac-cosmetics-m-a-cximal-sleek-satin-lipstick-paramount-144.webp" alt="MAC Paramount M·a·cximal Sleek Satin Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#691c17"></span>
           <span class="card-body">
@@ -229,7 +272,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
             <span class="card-meta"><span translate="no">M·a·cximal Sleek Satin Lipstick</span> · Satin · Bullet · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=charlotte%20tilbury&amp;dupe=so%2090's">
+        <li><a class="card" href="/dupe-finder/?brand=charlotte%20tilbury&amp;dupe=so%2090's" data-match="charlotte-tilbury-so-90-s">
           <span class="card-img"><img src="/shades/assets/charlotte-tilbury-matte-revolution-so-90-s-144.webp" alt="Charlotte Tilbury So 90's Matte Revolution" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#7f2511"></span>
           <span class="card-body">
@@ -245,7 +288,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
       <h2>The closest brick red lipsticks</h2>
       <p class="sub">The 5 lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=napoleon%20perdis&amp;dupe=115%20friend%20zone">
+        <li><a class="card" href="/dupe-finder/?brand=napoleon%20perdis&amp;dupe=115%20friend%20zone" data-match="napoleon-perdis-115-friend-zone">
           <span class="card-img"><img src="/shades/assets/napoleon-perdis-soul-matte-longwear-lipstick-115-friend-zone-144.webp" alt="Napoleon Perdis 115 Friend Zone Soul-Matte Longwear Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#7e1610"></span>
           <span class="card-body">
@@ -254,7 +297,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
             <span class="card-meta"><span translate="no">Soul-Matte Longwear Lipstick</span> · Matte · Bullet · $$$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=honeybee%20gardens&amp;dupe=vintage%20merlot">
+        <li><a class="card" href="/dupe-finder/?brand=honeybee%20gardens&amp;dupe=vintage%20merlot" data-match="honeybee-gardens-vintage-merlot">
           <span class="card-img"><img src="/shades/assets/honeybee-gardens-truly-natural-lipstick-vintage-merlot-144.webp" alt="Honeybee Gardens Vintage Merlot Truly Natural Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#7c140e"></span>
           <span class="card-body">
@@ -263,7 +306,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
             <span class="card-meta"><span translate="no">Truly Natural Lipstick</span> · Sheer · Bullet · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=nars&amp;dupe=rendez-vous%20805%20(rose%20brown)">
+        <li><a class="card" href="/dupe-finder/?brand=nars&amp;dupe=rendez-vous%20805%20(rose%20brown)" data-match="nars-rendez-vous-805-rose-brown">
           <span class="card-img"><img src="/shades/assets/nars-explicit-lipstick-rendez-vous-805-rose-brown-144.webp" alt="NARS Rendez-Vous 805 (Rose Brown) Explicit Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#811e17"></span>
           <span class="card-body">
@@ -272,7 +315,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
             <span class="card-meta"><span translate="no">Explicit Lipstick</span> · Satin · Bullet · $$$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=ushas&amp;dupe=2%23%20andy's%20mark">
+        <li><a class="card" href="/dupe-finder/?brand=ushas&amp;dupe=2%23%20andy's%20mark" data-match="ushas-2-andy-s-mark">
           <span class="card-img"><img src="/shades/assets/ushas-ushas-x-toy-story-5-lip-tint-2-andy-s-mark-144.webp" alt="Ushas 2# Andy's Mark Ushas X Toy Story 5丨lip Tint" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#83120e"></span>
           <span class="card-body">
@@ -281,7 +324,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
             <span class="card-meta"><span translate="no">Ushas X Toy Story 5丨lip Tint</span> · Stain · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=prada&amp;dupe=b103%20auburn">
+        <li><a class="card" href="/dupe-finder/?brand=prada&amp;dupe=b103%20auburn" data-match="prada-b103-auburn">
           <span class="card-img"><img src="/shades/assets/prada-prada-monochrome-soft-matte-blur-lipstick-b103-auburn-144.webp" alt="Prada B103 Auburn Prada Monochrome Soft Matte Blur Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#792316"></span>
           <span class="card-body">
@@ -307,7 +350,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
       <h2>Brick red lipsticks under $15</h2>
       <p class="sub">The 5 nearest in color under $15, after the ones above.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=j.cat%20beauty&amp;dupe=dlb108%20cap%20n%20quench">
+        <li><a class="card" href="/dupe-finder/?brand=j.cat%20beauty&amp;dupe=dlb108%20cap%20n%20quench" data-match="j-cat-beauty-dlb108-cap-n-quench">
           <span class="card-img"><img src="/shades/assets/j-cat-beauty-dew-glow-lip-hydrator-dlb108-cap-n-quench-144.webp" alt="J.Cat Beauty Dlb108 Cap N Quench Dew Glow Lip Hydrator" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#821c17"></span>
           <span class="card-body">
@@ -316,7 +359,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
             <span class="card-meta"><span translate="no">Dew Glow Lip Hydrator</span> · Glossy · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=wet%20n%20wild&amp;dupe=club%20brat">
+        <li><a class="card" href="/dupe-finder/?brand=wet%20n%20wild&amp;dupe=club%20brat" data-match="wet-n-wild-club-brat">
           <span class="card-img"><img src="/shades/assets/wet-n-wild-perfect-pout-lip-color-club-brat-144.webp" alt="Wet N Wild Club Brat Perfect Pout Lip Color" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#861712"></span>
           <span class="card-body">
@@ -325,7 +368,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
             <span class="card-meta"><span translate="no">Perfect Pout Lip Color</span> · Cream · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=kimchi%20chic%20beauty&amp;dupe=hkg-04%20pomegranate%20-%20deep%20wine%20red">
+        <li><a class="card" href="/dupe-finder/?brand=kimchi%20chic%20beauty&amp;dupe=hkg-04%20pomegranate%20-%20deep%20wine%20red" data-match="kimchi-chic-beauty-hkg-04-pomegranate-deep-wine-red">
           <span class="card-img"><img src="/shades/assets/kimchi-chic-beauty-high-key-gloss-04-pomegranate-hkg-04-pomegranate-deep-wine-red-144.webp" alt="Kimchi Chic Beauty Hkg-04 Pomegranate - Deep Wine Red High Key Gloss - 04 Pomegranate" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#830504"></span>
           <span class="card-body">
@@ -334,7 +377,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
             <span class="card-meta"><span translate="no">High Key Gloss - 04 Pomegranate</span> · Glossy · Gloss · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=juvia's%20place&amp;dupe=c%E2%80%99est%20la%20vie%20matte%20liquid%20lipstick">
+        <li><a class="card" href="/dupe-finder/?brand=juvia's%20place&amp;dupe=c%E2%80%99est%20la%20vie%20matte%20liquid%20lipstick" data-match="juvia-s-place-c-est-la-vie-matte-liquid-lipstick">
           <span class="card-img"><img src="/shades/assets/juvia-s-place-lipstick-c-est-la-vie-matte-liquid-lipstick-144.webp" alt="Juvia's Place C’est La Vie Matte Liquid Lipstick Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#841013"></span>
           <span class="card-body">
@@ -343,7 +386,7 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
             <span class="card-meta"><span translate="no">Lipstick</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=mango%20people&amp;dupe=cherry">
+        <li><a class="card" href="/dupe-finder/?brand=mango%20people&amp;dupe=cherry" data-match="mango-people-cherry">
           <span class="card-img"><img src="/shades/assets/mango-people-mango-cream-blush-lip-multistick-cherry-144.webp" alt="Mango People Cherry Mango Cream Blush &amp; Lip Multistick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#8b2114"></span>
           <span class="card-body">
@@ -436,5 +479,78 @@ body{--tint:#e6cec6;--tint-border:#d9b4ab;--accent:#570000}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"mac-cosmetics-paramount":{"brand":"MAC","shade":"Paramount","product":"M·a·cximal Sleek Satin Lipstick","img":"/shades/assets/mac-cosmetics-m-a-cximal-sleek-satin-lipstick-paramount-240.webp","alt":"MAC Paramount M·a·cximal Sleek Satin Lipstick","hex":"#691c17","ink":"#FFFFFF","tier":"Same family","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=mac%20cosmetics&dupe=paramount","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"mac cosmetics","product":"m·a·cximal sleek satin lipstick","shade":"paramount","finish":"Satin","hex":"#691c17"}},"charlotte-tilbury-so-90-s":{"brand":"Charlotte Tilbury","shade":"So 90's","product":"Matte Revolution","img":"/shades/assets/charlotte-tilbury-matte-revolution-so-90-s-240.webp","alt":"Charlotte Tilbury So 90's Matte Revolution","hex":"#7f2511","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=charlotte%20tilbury&dupe=so%2090's","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"charlotte tilbury","product":"matte revolution","shade":"so 90's","finish":"Matte","hex":"#7f2511"}},"napoleon-perdis-115-friend-zone":{"brand":"Napoleon Perdis","shade":"115 Friend Zone","product":"Soul-Matte Longwear Lipstick","img":"/shades/assets/napoleon-perdis-soul-matte-longwear-lipstick-115-friend-zone-240.webp","alt":"Napoleon Perdis 115 Friend Zone Soul-Matte Longwear Lipstick","hex":"#7e1610","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=napoleon%20perdis&dupe=115%20friend%20zone","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"napoleon perdis","product":"soul-matte longwear lipstick","shade":"115 friend zone","finish":"Matte","hex":"#7e1610"}},"honeybee-gardens-vintage-merlot":{"brand":"Honeybee Gardens","shade":"Vintage Merlot","product":"Truly Natural Lipstick","img":"/shades/assets/honeybee-gardens-truly-natural-lipstick-vintage-merlot-240.webp","alt":"Honeybee Gardens Vintage Merlot Truly Natural Lipstick","hex":"#7c140e","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Sheer"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=honeybee%20gardens&dupe=vintage%20merlot","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"honeybee gardens","product":"truly natural lipstick","shade":"vintage merlot","finish":"Sheer","hex":"#7c140e"}},"nars-rendez-vous-805-rose-brown":{"brand":"NARS","shade":"Rendez-Vous 805 (Rose Brown)","product":"Explicit Lipstick","img":"/shades/assets/nars-explicit-lipstick-rendez-vous-805-rose-brown-240.webp","alt":"NARS Rendez-Vous 805 (Rose Brown) Explicit Lipstick","hex":"#811e17","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$$$"]],"dupes":"/dupe-finder/?brand=nars&dupe=rendez-vous%20805%20(rose%20brown)","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"nars","product":"explicit lipstick","shade":"rendez-vous 805 (rose brown)","finish":"Satin","hex":"#811e17"}},"ushas-2-andy-s-mark":{"brand":"Ushas","shade":"2# Andy's Mark","product":"Ushas X Toy Story 5丨lip Tint","img":"/shades/assets/ushas-ushas-x-toy-story-5-lip-tint-2-andy-s-mark-240.webp","alt":"Ushas 2# Andy's Mark Ushas X Toy Story 5丨lip Tint","hex":"#83120e","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Unlisted"],["Type","Lip Stain & Tint"],["Price","$$"]],"dupes":"/dupe-finder/?brand=ushas&dupe=2%23%20andy's%20mark","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"ushas","product":"ushas x toy story 5丨lip tint","shade":"2# andy's mark","finish":"","hex":"#83120e"}},"prada-b103-auburn":{"brand":"Prada","shade":"B103 Auburn","product":"Prada Monochrome Soft Matte Blur Lipstick","img":"/shades/assets/prada-prada-monochrome-soft-matte-blur-lipstick-b103-auburn-240.webp","alt":"Prada B103 Auburn Prada Monochrome Soft Matte Blur Lipstick","hex":"#792316","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Semi-Matte"],["Type","Bullet Lipstick"],["Price","$$$$"]],"dupes":"/dupe-finder/?brand=prada&dupe=b103%20auburn","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"prada","product":"prada monochrome soft matte blur lipstick","shade":"b103 auburn","finish":"Semi-Matte","hex":"#792316"}},"j-cat-beauty-dlb108-cap-n-quench":{"brand":"J.Cat Beauty","shade":"Dlb108 Cap N Quench","product":"Dew Glow Lip Hydrator","img":"/shades/assets/j-cat-beauty-dew-glow-lip-hydrator-dlb108-cap-n-quench-240.webp","alt":"J.Cat Beauty Dlb108 Cap N Quench Dew Glow Lip Hydrator","hex":"#821c17","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Glossy"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=j.cat%20beauty&dupe=dlb108%20cap%20n%20quench","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"j.cat beauty","product":"dew glow lip hydrator","shade":"dlb108 cap n quench","finish":"Glossy","hex":"#821c17"}},"wet-n-wild-club-brat":{"brand":"Wet N Wild","shade":"Club Brat","product":"Perfect Pout Lip Color","img":"/shades/assets/wet-n-wild-perfect-pout-lip-color-club-brat-240.webp","alt":"Wet N Wild Club Brat Perfect Pout Lip Color","hex":"#861712","ink":"#FFFFFF","tier":"Close","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=wet%20n%20wild&dupe=club%20brat","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"wet n wild","product":"perfect pout lip color","shade":"club brat","finish":"Cream","hex":"#861712"}},"kimchi-chic-beauty-hkg-04-pomegranate-deep-wine-red":{"brand":"Kimchi Chic Beauty","shade":"Hkg-04 Pomegranate - Deep Wine Red","product":"High Key Gloss - 04 Pomegranate","img":"/shades/assets/kimchi-chic-beauty-high-key-gloss-04-pomegranate-hkg-04-pomegranate-deep-wine-red-240.webp","alt":"Kimchi Chic Beauty Hkg-04 Pomegranate - Deep Wine Red High Key Gloss - 04 Pomegranate","hex":"#830504","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Glossy"],["Type","Lip Gloss"],["Price","$"]],"dupes":"/dupe-finder/?brand=kimchi%20chic%20beauty&dupe=hkg-04%20pomegranate%20-%20deep%20wine%20red","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"kimchi chic beauty","product":"high key gloss - 04 pomegranate","shade":"hkg-04 pomegranate - deep wine red","finish":"Glossy","hex":"#830504"}},"juvia-s-place-c-est-la-vie-matte-liquid-lipstick":{"brand":"Juvia's Place","shade":"C’est La Vie Matte Liquid Lipstick","product":"Lipstick","img":"/shades/assets/juvia-s-place-lipstick-c-est-la-vie-matte-liquid-lipstick-240.webp","alt":"Juvia's Place C’est La Vie Matte Liquid Lipstick Lipstick","hex":"#841013","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=juvia's%20place&dupe=c%E2%80%99est%20la%20vie%20matte%20liquid%20lipstick","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"juvia's place","product":"lipstick","shade":"c’est la vie matte liquid lipstick","finish":"Matte","hex":"#841013"}},"mango-people-cherry":{"brand":"Mango People","shade":"Cherry","product":"Mango Cream Blush & Lip Multistick","img":"/shades/assets/mango-people-mango-cream-blush-lip-multistick-cherry-240.webp","alt":"Mango People Cherry Mango Cream Blush & Lip Multistick","hex":"#8b2114","ink":"#FFFFFF","tier":"Similar","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=mango%20people&dupe=cherry","ref":["Brick","#7e1c11","#FFFFFF"],"save":{"brand":"mango people","product":"mango cream blush & lip multistick","shade":"cherry","finish":"Satin","hex":"#8b2114"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>

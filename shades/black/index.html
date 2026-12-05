@@ -91,6 +91,49 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
 .nowrap{white-space:nowrap}
 .swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
+/* A match card opened up (like MatchDetail in the app): centered on desktop, a bottom sheet on phones */
+html{scrollbar-gutter:stable}
+body:has(.detail[open]){overflow:hidden}
+.detail{width:min(520px,92vw);max-width:none;max-height:88vh;padding:0;border:0;border-radius:18px;background:#fff;color:#2A1A14;box-shadow:0 24px 60px rgba(42,26,20,.32);overflow-y:auto;overscroll-behavior:contain}
+.detail[open]{animation:detailIn .2s ease}
+.detail::backdrop{background:rgba(42,26,20,.48)}
+@keyframes detailIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes detailUp{from{transform:translateY(100%)}to{transform:none}}
+.detail-top{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+.detail-handle{display:none;width:40px;height:4px;border-radius:2px;background:#E0D0C4}
+.detail-close{position:absolute;right:6px;top:0;width:44px;height:44px;border:0;padding:0;background:none;color:#5C3D30;font:20px/1 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-body{display:flex;flex-direction:column;gap:16px;padding:2px 18px 22px}
+.detail-head{display:flex;gap:14px;align-items:stretch}
+.detail-photo{flex:none;width:160px;height:170px;border-radius:12px;background:#F0E8DF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.detail-photo img{width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;mix-blend-mode:multiply}
+.detail-names{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.detail-brand{font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5C3D30}
+.detail-shade{font-family:'Gloock',serif;font-weight:400;font-size:25px;line-height:1.08}
+.detail-product{font-size:15px;line-height:1.35;color:#3D2820}
+.detail-strip{display:flex;gap:3px;height:64px;border-radius:12px;overflow:hidden;background:#fff}
+.detail-strip span{flex:1;min-width:0;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-this{justify-content:flex-end}
+.detail-match{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
+.detail-tier{font-size:17px;font-weight:600;color:#B54A6A}
+.detail-hex{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#5C3D30}
+.detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0}
+.detail-facts div{background:#FAF6F1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.detail-facts dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5C3D30}
+.detail-facts dd{margin:0;font-size:15px;font-weight:500}
+.detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-actions>*{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.detail-save{background:#2A1A14;color:#FAF6F1;border:1px solid #2A1A14}
+.detail-save.on{background:#B54A6A;border-color:#B54A6A}
+.detail-dupes{background:#fff;color:#2A1A14;border:1px solid #2A1A14}
+.detail-dupes:hover{color:#2A1A14;background:#FAF6F1}
+@media (max-width:900px){
+  .detail{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(42,26,20,.22);padding-bottom:env(safe-area-inset-bottom)}
+  .detail[open]{animation:detailUp .25s ease-out}
+  .detail-handle{display:block}
+  .detail-photo{width:124px;height:132px}
+  .detail-save .long{display:none}
+}
+@media (prefers-reduced-motion:reduce){.detail[open]{animation:none}}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
@@ -221,7 +264,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
       <h2>Well-known black lipsticks</h2>
       <p class="sub">Popular shades that measure as this color.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=nyx%20professional%20makeup&amp;dupe=alien">
+        <li><a class="card" href="/dupe-finder/?brand=nyx%20professional%20makeup&amp;dupe=alien" data-match="nyx-professional-makeup-alien">
           <span class="card-img"><img src="/shades/assets/nyx-professional-makeup-suede-matte-lipstick-alien-144.webp" alt="NYX Professional Makeup Alien Suede Matte Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#060606"></span>
           <span class="card-body">
@@ -230,7 +273,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
             <span class="card-meta"><span translate="no">Suede Matte Lipstick</span> · Matte · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=kvd%20beauty&amp;dupe=black%20briar">
+        <li><a class="card" href="/dupe-finder/?brand=kvd%20beauty&amp;dupe=black%20briar" data-match="kvd-beauty-black-briar">
           <span class="card-img"><img src="/shades/assets/kvd-beauty-everlasting-hyperlight-transfer-proof-liquid-lipstick-black-briar-144.webp" alt="KVD Beauty Black Briar Everlasting Hyperlight Transfer-Proof Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#151515"></span>
           <span class="card-body">
@@ -239,7 +282,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
             <span class="card-meta"><span translate="no">Everlasting Hyperlight Transfer-Proof Liquid Lipstick</span> · Matte · Liquid · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=explorer">
+        <li><a class="card" href="/dupe-finder/?brand=maybelline&amp;dupe=explorer" data-match="maybelline-explorer">
           <span class="card-img"><img src="/shades/assets/maybelline-superstay-matte-ink-lip-color-explorer-144.webp" alt="Maybelline Explorer Superstay Matte Ink Lip Color" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#1d2556"></span>
           <span class="card-body">
@@ -255,7 +298,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
       <h2>The closest black lipsticks</h2>
       <p class="sub">The 5 lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=lh%20cosmetics&amp;dupe=selkie">
+        <li><a class="card" href="/dupe-finder/?brand=lh%20cosmetics&amp;dupe=selkie" data-match="lh-cosmetics-selkie">
           <span class="card-img"><img src="/shades/assets/lh-cosmetics-crayon-selkie-144.webp" alt="LH Cosmetics Selkie Crayon" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#1a1112"></span>
           <span class="card-body">
@@ -264,7 +307,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
             <span class="card-meta"><span translate="no">Crayon</span> · Cream · Crayon · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=colourpop&amp;dupe=bull%20chic">
+        <li><a class="card" href="/dupe-finder/?brand=colourpop&amp;dupe=bull%20chic" data-match="colourpop-bull-chic">
           <span class="card-img"><img src="/shades/assets/colourpop-lippie-stix-bull-chic-144.webp" alt="ColourPop Bull Chic Lippie Stix" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#191110"></span>
           <span class="card-body">
@@ -273,7 +316,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
             <span class="card-meta"><span translate="no">Lippie Stix</span> · Cream · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=blk%2Fopl&amp;dupe=ebony%20wine">
+        <li><a class="card" href="/dupe-finder/?brand=blk%2Fopl&amp;dupe=ebony%20wine" data-match="blk-opl-ebony-wine">
           <span class="card-img"><img src="/shades/assets/blk-opl-cream-lipstick-ebony-wine-144.webp" alt="BLK/Opl Ebony Wine Cream Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#1c1312"></span>
           <span class="card-body">
@@ -282,7 +325,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
             <span class="card-meta"><span translate="no">Cream Lipstick</span> · Satin · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=nabla&amp;dupe=noir%20fatale%20(new!)">
+        <li><a class="card" href="/dupe-finder/?brand=nabla&amp;dupe=noir%20fatale%20(new!)" data-match="nabla-noir-fatale-new">
           <span class="card-img"><img src="/shades/assets/nabla-beyond-jelly-lipstick-noir-fatale-new-144.webp" alt="Nabla Noir Fatale (New!) Beyond Jelly Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#1d181e"></span>
           <span class="card-body">
@@ -291,7 +334,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
             <span class="card-meta"><span translate="no">Beyond Jelly Lipstick</span> · Glossy · Bullet · $$</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=kaleidos&amp;dupe=scorpion%20fruit">
+        <li><a class="card" href="/dupe-finder/?brand=kaleidos&amp;dupe=scorpion%20fruit" data-match="kaleidos-scorpion-fruit">
           <span class="card-img"><img src="/shades/assets/kaleidos-lip-scorpion-fruit-144.webp" alt="Kaleidos Scorpion Fruit Lip" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#1c181f"></span>
           <span class="card-body">
@@ -317,7 +360,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
       <h2>Black lipsticks under $15</h2>
       <p class="sub">The 5 nearest in color under $15, after the ones above.</p>
       <ol class="grid">
-        <li><a class="card" href="/dupe-finder/?brand=kaleidos&amp;dupe=de07%20scorpion%20fruit">
+        <li><a class="card" href="/dupe-finder/?brand=kaleidos&amp;dupe=de07%20scorpion%20fruit" data-match="kaleidos-de07-scorpion-fruit">
           <span class="card-img"><img src="/shades/assets/kaleidos-cloud-lab-lip-clay-de07-scorpion-fruit-144.webp" alt="Kaleidos De07 Scorpion Fruit Cloud Lab Lip Clay" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#1d191f"></span>
           <span class="card-body">
@@ -326,7 +369,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
             <span class="card-meta"><span translate="no">Cloud Lab Lip Clay</span> · Cream · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=sg16%20black%20silk">
+        <li><a class="card" href="/dupe-finder/?brand=oulac&amp;dupe=sg16%20black%20silk" data-match="oulac-sg16-black-silk">
           <span class="card-img"><img src="/shades/assets/oulac-sensual-glow-lipstick-sg16-black-silk-144.webp" alt="Oulac Sg16 Black Silk Sensual Glow Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#070506"></span>
           <span class="card-body">
@@ -335,7 +378,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
             <span class="card-meta"><span translate="no">Sensual Glow Lipstick</span> · Satin · Bullet · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=juvia's%20place&amp;dupe=chocolate%20mousse">
+        <li><a class="card" href="/dupe-finder/?brand=juvia's%20place&amp;dupe=chocolate%20mousse" data-match="juvia-s-place-chocolate-mousse">
           <span class="card-img"><img src="/shades/assets/juvia-s-place-velvety-matte-mousse-lip-cream-chocolate-mousse-144.webp" alt="Juvia's Place Chocolate Mousse Velvety Matte Mousse Lip Cream" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#26151b"></span>
           <span class="card-body">
@@ -344,7 +387,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
             <span class="card-meta"><span translate="no">Velvety Matte Mousse Lip Cream</span> · Semi-Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=wet%20n%20wild&amp;dupe=high%20shine%20midnight%20sky">
+        <li><a class="card" href="/dupe-finder/?brand=wet%20n%20wild&amp;dupe=high%20shine%20midnight%20sky" data-match="wet-n-wild-high-shine-midnight-sky">
           <span class="card-img"><img src="/shades/assets/wet-n-wild-megalast-catsuit-matte-liquid-lipstick-high-shine-midnight-sky-144.webp" alt="Wet N Wild High Shine Midnight Sky Megalast Catsuit Matte Liquid Lipstick" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#181818"></span>
           <span class="card-body">
@@ -353,7 +396,7 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
             <span class="card-meta"><span translate="no">Megalast Catsuit Matte Liquid Lipstick</span> · Matte · Liquid · $</span>
           </span>
         </a></li>
-        <li><a class="card" href="/dupe-finder/?brand=judydoll&amp;dupe=%23g205%20black%20galaxy">
+        <li><a class="card" href="/dupe-finder/?brand=judydoll&amp;dupe=%23g205%20black%20galaxy" data-match="judydoll-g205-black-galaxy">
           <span class="card-img"><img src="/shades/assets/judydoll-cushion-matte-lock-lip-cream-g205-black-galaxy-144.webp" alt="Judydoll #g205 Black Galaxy Cushion Matte Lock Lip Cream" width="112" height="112" loading="lazy" decoding="async"></span>
           <span class="card-color" style="background:#292327"></span>
           <span class="card-body">
@@ -443,5 +486,78 @@ body{--tint:#ccc6c3;--tint-border:#aea8a6;--accent:#020001}
 <footer class="site-foot">
   <div class="in"><a href="/">Lipstick Color Finder</a><a href="/about/">How it works</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
 </footer>
+<dialog class="detail">
+  <div class="detail-top"><span class="detail-handle" aria-hidden="true"></span><button type="button" class="detail-close" aria-label="Close details">✕</button></div>
+  <div class="detail-body">
+    <div class="detail-head">
+      <div class="detail-photo"><img alt="" width="240" height="240"></div>
+      <div class="detail-names" translate="no"><span class="detail-brand"></span><span class="detail-shade"></span><span class="detail-product"></span></div>
+    </div>
+    <div>
+      <div class="detail-strip"><span class="detail-src" translate="no"></span><span class="detail-this">This lipstick</span></div>
+      <div class="detail-match"><span class="detail-tier"></span><span class="detail-hex" translate="no"></span></div>
+    </div>
+    <dl class="detail-facts"></dl>
+    <div class="detail-actions">
+      <button type="button" class="detail-save" aria-pressed="false"><span class="heart" aria-hidden="true">♡</span><span class="label-off">Save<span class="long"> to My Favorites</span></span><span class="label-on" hidden>Saved</span></button>
+      <a class="detail-dupes" href="/dupe-finder/">See similar</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="match-data">{"nyx-professional-makeup-alien":{"brand":"NYX Professional Makeup","shade":"Alien","product":"Suede Matte Lipstick","img":"/shades/assets/nyx-professional-makeup-suede-matte-lipstick-alien-240.webp","alt":"NYX Professional Makeup Alien Suede Matte Lipstick","hex":"#060606","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Matte"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=nyx%20professional%20makeup&dupe=alien","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"nyx professional makeup","product":"suede matte lipstick","shade":"alien","finish":"Matte","hex":"#060606"}},"kvd-beauty-black-briar":{"brand":"KVD Beauty","shade":"Black Briar","product":"Everlasting Hyperlight Transfer-Proof Liquid Lipstick","img":"/shades/assets/kvd-beauty-everlasting-hyperlight-transfer-proof-liquid-lipstick-black-briar-240.webp","alt":"KVD Beauty Black Briar Everlasting Hyperlight Transfer-Proof Liquid Lipstick","hex":"#151515","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=kvd%20beauty&dupe=black%20briar","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"kvd beauty","product":"everlasting hyperlight transfer-proof liquid lipstick","shade":"black briar","finish":"Matte","hex":"#151515"}},"maybelline-explorer":{"brand":"Maybelline","shade":"Explorer","product":"Superstay Matte Ink Lip Color","img":"/shades/assets/maybelline-superstay-matte-ink-lip-color-explorer-240.webp","alt":"Maybelline Explorer Superstay Matte Ink Lip Color","hex":"#1d2556","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=maybelline&dupe=explorer","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"maybelline","product":"superstay matte ink lip color","shade":"explorer","finish":"Matte","hex":"#1d2556"}},"lh-cosmetics-selkie":{"brand":"LH Cosmetics","shade":"Selkie","product":"Crayon","img":"/shades/assets/lh-cosmetics-crayon-selkie-240.webp","alt":"LH Cosmetics Selkie Crayon","hex":"#1a1112","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Cream"],["Type","Lip Crayon"],["Price","$$"]],"dupes":"/dupe-finder/?brand=lh%20cosmetics&dupe=selkie","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"lh cosmetics","product":"crayon","shade":"selkie","finish":"Cream","hex":"#1a1112"}},"colourpop-bull-chic":{"brand":"ColourPop","shade":"Bull Chic","product":"Lippie Stix","img":"/shades/assets/colourpop-lippie-stix-bull-chic-240.webp","alt":"ColourPop Bull Chic Lippie Stix","hex":"#191110","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=colourpop&dupe=bull%20chic","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"colourpop","product":"lippie stix","shade":"bull chic","finish":"Cream","hex":"#191110"}},"blk-opl-ebony-wine":{"brand":"BLK/Opl","shade":"Ebony Wine","product":"Cream Lipstick","img":"/shades/assets/blk-opl-cream-lipstick-ebony-wine-240.webp","alt":"BLK/Opl Ebony Wine Cream Lipstick","hex":"#1c1312","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=blk%2Fopl&dupe=ebony%20wine","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"blk/opl","product":"cream lipstick","shade":"ebony wine","finish":"Satin","hex":"#1c1312"}},"nabla-noir-fatale-new":{"brand":"Nabla","shade":"Noir Fatale (New!)","product":"Beyond Jelly Lipstick","img":"/shades/assets/nabla-beyond-jelly-lipstick-noir-fatale-new-240.webp","alt":"Nabla Noir Fatale (New!) Beyond Jelly Lipstick","hex":"#1d181e","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Glossy"],["Type","Bullet Lipstick"],["Price","$$"]],"dupes":"/dupe-finder/?brand=nabla&dupe=noir%20fatale%20(new!)","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"nabla","product":"beyond jelly lipstick","shade":"noir fatale (new!)","finish":"Glossy","hex":"#1d181e"}},"kaleidos-scorpion-fruit":{"brand":"Kaleidos","shade":"Scorpion Fruit","product":"Lip","img":"/shades/assets/kaleidos-lip-scorpion-fruit-240.webp","alt":"Kaleidos Scorpion Fruit Lip","hex":"#1c181f","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=kaleidos&dupe=scorpion%20fruit","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"kaleidos","product":"lip","shade":"scorpion fruit","finish":"Cream","hex":"#1c181f"}},"kaleidos-de07-scorpion-fruit":{"brand":"Kaleidos","shade":"De07 Scorpion Fruit","product":"Cloud Lab Lip Clay","img":"/shades/assets/kaleidos-cloud-lab-lip-clay-de07-scorpion-fruit-240.webp","alt":"Kaleidos De07 Scorpion Fruit Cloud Lab Lip Clay","hex":"#1d191f","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Cream"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=kaleidos&dupe=de07%20scorpion%20fruit","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"kaleidos","product":"cloud lab lip clay","shade":"de07 scorpion fruit","finish":"Cream","hex":"#1d191f"}},"oulac-sg16-black-silk":{"brand":"Oulac","shade":"Sg16 Black Silk","product":"Sensual Glow Lipstick","img":"/shades/assets/oulac-sensual-glow-lipstick-sg16-black-silk-240.webp","alt":"Oulac Sg16 Black Silk Sensual Glow Lipstick","hex":"#070506","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Satin"],["Type","Bullet Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=oulac&dupe=sg16%20black%20silk","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"oulac","product":"sensual glow lipstick","shade":"sg16 black silk","finish":"Satin","hex":"#070506"}},"juvia-s-place-chocolate-mousse":{"brand":"Juvia's Place","shade":"Chocolate Mousse","product":"Velvety Matte Mousse Lip Cream","img":"/shades/assets/juvia-s-place-velvety-matte-mousse-lip-cream-chocolate-mousse-240.webp","alt":"Juvia's Place Chocolate Mousse Velvety Matte Mousse Lip Cream","hex":"#26151b","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Semi-Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=juvia's%20place&dupe=chocolate%20mousse","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"juvia's place","product":"velvety matte mousse lip cream","shade":"chocolate mousse","finish":"Semi-Matte","hex":"#26151b"}},"wet-n-wild-high-shine-midnight-sky":{"brand":"Wet N Wild","shade":"High Shine Midnight Sky","product":"Megalast Catsuit Matte Liquid Lipstick","img":"/shades/assets/wet-n-wild-megalast-catsuit-matte-liquid-lipstick-high-shine-midnight-sky-240.webp","alt":"Wet N Wild High Shine Midnight Sky Megalast Catsuit Matte Liquid Lipstick","hex":"#181818","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=wet%20n%20wild&dupe=high%20shine%20midnight%20sky","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"wet n wild","product":"megalast catsuit matte liquid lipstick","shade":"high shine midnight sky","finish":"Matte","hex":"#181818"}},"judydoll-g205-black-galaxy":{"brand":"Judydoll","shade":"#g205 Black Galaxy","product":"Cushion Matte Lock Lip Cream","img":"/shades/assets/judydoll-cushion-matte-lock-lip-cream-g205-black-galaxy-240.webp","alt":"Judydoll #g205 Black Galaxy Cushion Matte Lock Lip Cream","hex":"#292327","ink":"#FFFFFF","tier":"Black","facts":[["Finish","Matte"],["Type","Liquid Lipstick"],["Price","$"]],"dupes":"/dupe-finder/?brand=judydoll&dupe=%23g205%20black%20galaxy","ref":["Onyx","#170e12","#FFFFFF"],"save":{"brand":"judydoll","product":"cushion matte lock lip cream","shade":"#g205 black galaxy","finish":"Matte","hex":"#292327"}}}</script>
+<script>
+(() => {
+  const dialog = document.querySelector('.detail');
+  if (!dialog.showModal) return; // no dialog support: the cards stay links to the finder
+  const data = JSON.parse(document.getElementById('match-data').textContent);
+  const $ = sel => dialog.querySelector(sel);
+  const KEY = 'lipstick-wishlist';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const same = (a, b) => a.brand === b.brand && a.shade === b.shade;
+  let m;
+  function showSaved() {
+    const on = saved().some(x => same(x, m.save)), b = $('.detail-save');
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    $('.heart').textContent = on ? '♥' : '♡';
+    $('.label-off').hidden = on; $('.label-on').hidden = !on;
+  }
+  document.querySelectorAll('.card[data-match]').forEach(card => card.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // opening in a new tab still goes to the finder
+    e.preventDefault();
+    m = data[card.dataset.match];
+    dialog.setAttribute('aria-label', m.brand + ' ' + m.shade + ' details');
+    const img = $('.detail-photo img');
+    img.src = m.img; img.alt = m.alt; img.hidden = !m.img;
+    $('.detail-brand').textContent = m.brand;
+    $('.detail-shade').textContent = m.shade;
+    $('.detail-product').textContent = m.product;
+    const swatch = $('.detail-this');
+    swatch.style.background = m.hex; swatch.style.color = m.ink;
+    $('.detail-tier').textContent = m.tier;
+    $('.detail-hex').textContent = m.hex.toUpperCase();
+    $('.detail-facts').replaceChildren(...m.facts.map(([label, value]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; box.append(dt, dd); return box;
+    }));
+    $('.detail-dupes').href = m.dupes;
+    if (m.ref) { // the color this lipstick is compared with, when it differs from card to card
+      const src = $('.detail-src');
+      src.textContent = m.ref[0]; src.style.background = m.ref[1]; src.style.color = m.ref[2];
+    }
+    showSaved();
+    dialog.showModal();
+    window.gtag?.('event', 'view_match_detail', { brand: m.save.brand, shade: m.save.shade, ui_source: 'shade_page' });
+  }));
+  $('.detail-close').addEventListener('click', () => dialog.close());
+  // A click on the backdrop lands on the dialog itself
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  $('.detail-save').addEventListener('click', () => {
+    const list = saved(), has = list.some(x => same(x, m.save));
+    try { localStorage.setItem(KEY, JSON.stringify(has ? list.filter(x => !same(x, m.save)) : [...list, m.save])); } catch (e) {}
+    window.gtag?.('event', has ? 'remove_from_wishlist' : 'add_to_wishlist', { brand: m.save.brand, shade: m.save.shade });
+    showSaved();
+  });
+})();
+</script>
 </body>
 </html>
