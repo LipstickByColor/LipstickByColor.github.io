@@ -26,7 +26,10 @@ const DUPE_IMG_DIR = path.join(ROOT, 'dupe-finder', 'assets');
 const PICKS_FILE = path.join(ROOT, 'shade-picks.json'), CANDIDATES = 15, PICK_PORT = 8082;
 const picking = process.argv.includes('--pick');
 const readPicks = () => { try { return JSON.parse(fs.readFileSync(PICKS_FILE, 'utf8')); } catch { return {}; } };
-const pickKey = (pg, c) => `${pg.slug}|${c.name}`;
+// The closest row is keyed '<slug>|<color>', the under-$15 row '<slug>|<color>|under $15'
+const pickKey = (pg, c, list = 'top') => `${pg.slug}|${c.name}${list === 'budget' ? '|under $15' : ''}`;
+// Each color's two picked rows: the list, its label and where its candidates are kept
+const PICK_LISTS = [['top', 'Closest', 'cands'], ['budget', 'Under $15', 'cheapCands']];
 const THUMB = 144, BIG = 240; // card photos, and the larger one in a card's detail view
 // The top few of each on the page, then a card that opens the rest on the color wheel (one full row of 6)
 const TOP = 5, BUDGET = 5;
@@ -640,12 +643,13 @@ function writeGuideCards(pages) {
 function pickerPage(picks) {
   const rowsHtml = PAGES.map(pg => `
   <section id="${pg.slug}">
-    <h2>${esc(capFirst(pg.name))} <a href="${pageUrl(pg)}" target="_blank" rel="noopener">page ↗</a></h2>${pg.wheel.map(c => {
-      const def = c.cands.slice(0, TOP).map(productKey), on = picks[pickKey(pg, c)] || def;
+    <h2>${esc(capFirst(pg.name))} <a href="${pageUrl(pg)}" target="_blank" rel="noopener">page ↗</a></h2>${pg.wheel.flatMap(c => PICK_LISTS.map(([list, label, from]) => {
+      const cands = c[from], need = Math.min(TOP, cands.length);
+      const def = cands.slice(0, need).map(productKey), on = picks[pickKey(pg, c, list)] || def;
       return `
-    <div class="row" data-key="${esc(pickKey(pg, c))}" data-default="${esc(JSON.stringify(def))}">
-      <h3><i style="background:${c.hex}"></i>${esc(c.name)} <span class="count"></span> <button type="button" class="reset">Closest 5</button></h3>
-      <div class="grid">${c.cands.map((p, i) => `
+    <div class="row" data-key="${esc(pickKey(pg, c, list))}" data-color="${esc(pg.slug + '|' + c.name)}" data-need="${need}" data-default="${esc(JSON.stringify(def))}">
+      <h3><i style="background:${c.hex}"></i>${esc(c.name)} · ${label} <span class="count"></span> <button type="button" class="reset">Closest ${need}</button></h3>
+      <div class="grid">${cands.map((p, i) => `
         <button type="button" class="c" data-key="${esc(productKey(p))}" aria-pressed="${on.includes(productKey(p))}">
           <span class="ci"><img src="${p.img}" alt="" width="96" height="96"><span class="r">${String(i + 1).padStart(2, '0')}</span><span class="tick" aria-hidden="true">✓</span></span>
           <span class="pr"><span style="background:${c.hex}"></span><span style="background:${p.hex}"></span></span>
@@ -654,7 +658,7 @@ function pickerPage(picks) {
           <span class="d">ΔE ${p.d.toFixed(1)}</span></span>
         </button>`).join('')}
       </div>
-    </div>`; }).join('')}
+    </div>`; })).join('')}
   </section>`).join('');
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -677,6 +681,7 @@ h3{display:flex;align-items:center;gap:10px;margin:20px 0 12px;font-size:15px;fo
 .r{position:absolute;left:8px;top:6px;font-size:11px;color:#5C3D30}
 .tick{position:absolute;right:8px;top:6px;width:22px;height:22px;border-radius:50%;background:#2A1A14;color:#fff;font-size:13px;display:none;align-items:center;justify-content:center}
 .c[aria-pressed=true] .tick{display:flex}
+.c.twice{border-color:#B54A6A;box-shadow:0 0 0 2px #B54A6A}
 .pr{display:flex;height:18px}.pr span{flex:1}
 .cb{display:flex;flex-direction:column;gap:2px;padding:8px 10px 10px}
 .b{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}.s{font-size:14px}.m{font-size:11px;color:#5C3D30;line-height:1.35}.d{font-size:11px;color:#5C3D30}
@@ -684,7 +689,7 @@ h3{display:flex;align-items:center;gap:10px;margin:20px 0 12px;font-size:15px;fo
 .bar button{font:600 14px 'Hanken Grotesk',sans-serif;background:#FAF6F1;color:#2A1A14;border:0;border-radius:24px;padding:11px 24px;cursor:pointer}.bar button:disabled{opacity:.5;cursor:default}
 </style></head><body>
 <header><h1>Shade page picks</h1>
-<p>Each row is one wheel color's ${CANDIDATES} closest lipsticks (one per brand), closest first. The ticked ${TOP} are listed on the page; click to change them. "Closest ${TOP}" puts a row back to the nearest ones. Save rebuilds the shade pages.</p>
+<p>Each wheel color has two rows: its ${CANDIDATES} closest lipsticks, and its ${CANDIDATES} closest under $15 that aren't in the first row's saved picks (one per brand, closest first). The ticked ${TOP} are listed on the page; click to change them. "Closest ${TOP}" puts a row back to the nearest ones. Save rebuilds the shade pages.</p>
 <nav class="jump">${PAGES.map(pg => `<a href="#${pg.slug}">${esc(capFirst(pg.name))}</a>`).join('')}</nav></header>
 ${rowsHtml}
 <div class="bar"><span id="status">No changes.</span><button type="button" id="save" disabled>Save and rebuild</button></div>
@@ -696,20 +701,25 @@ ${rowsHtml}
   function update() {
     let ok = true;
     for (const row of rows) {
-      const n = picked(row).length, count = row.querySelector('.count');
-      count.textContent = n + ' of ${TOP}'; count.classList.toggle('bad', n !== ${TOP});
-      if (n !== ${TOP}) ok = false;
+      const n = picked(row).length, need = +row.dataset.need, count = row.querySelector('.count');
+      count.textContent = n + ' of ' + need; count.classList.toggle('bad', n !== need);
+      if (n !== need) ok = false;
     }
+    // A lipstick can't be in both of a color's rows
+    const twice = new Set();
+    for (const row of rows) for (const other of rows)
+      if (row !== other && row.dataset.color === other.dataset.color) picked(row).filter(k => picked(other).includes(k)).forEach(k => twice.add(k));
+    rows.forEach(row => row.querySelectorAll('.c').forEach(b => b.classList.toggle('twice', twice.has(b.dataset.key))));
     const changed = JSON.stringify(rows.map(picked)) !== saved;
-    save.disabled = !changed || !ok;
-    status.textContent = !ok ? 'Each row needs ${TOP} ticked.' : changed ? 'Unsaved changes.' : 'No changes.';
+    save.disabled = !changed || !ok || twice.size > 0;
+    status.textContent = !ok ? 'Each row needs 5 ticked.' : twice.size ? 'A lipstick is ticked in both rows of one color (marked in pink).' : changed ? 'Unsaved changes.' : 'No changes.';
   }
   for (const row of rows) {
     row.addEventListener('click', e => {
       const c = e.target.closest('.c');
       if (c) {
         const on = c.getAttribute('aria-pressed') === 'true';
-        if (!on && picked(row).length >= ${TOP}) { status.textContent = 'Untick one first: a row lists ${TOP}.'; return; }
+        if (!on && picked(row).length >= +row.dataset.need) { status.textContent = 'Untick one first: a row lists ' + row.dataset.need + '.'; return; }
         c.setAttribute('aria-pressed', !on);
       }
       if (e.target.closest('.reset')) {
@@ -759,12 +769,13 @@ function pickServer() {
         let body = '';
         for await (const chunk of req) { body += chunk; if (body.length > 1e6) throw new Error('too large'); }
         const sent = JSON.parse(body), picks = {};
-        for (const pg of PAGES) for (const c of pg.wheel) {
-          const keys = (Array.isArray(sent[pickKey(pg, c)]) ? sent[pickKey(pg, c)] : [])
-            .filter(k => typeof k === 'string' && c.cands.some(p => productKey(p) === k)).slice(0, TOP);
+        for (const pg of PAGES) for (const c of pg.wheel) for (const [list, , from] of PICK_LISTS) {
+          const key = pickKey(pg, c, list), cands = c[from], need = Math.min(TOP, cands.length);
+          const keys = (Array.isArray(sent[key]) ? sent[key] : [])
+            .filter(k => typeof k === 'string' && cands.some(p => productKey(p) === k)).slice(0, need);
           // a row left at its closest isn't saved, so it keeps following the catalogue
-          const def = c.cands.slice(0, TOP).map(productKey);
-          if (keys.length === TOP && !(keys.every(k => def.includes(k)))) picks[pickKey(pg, c)] = keys;
+          const def = cands.slice(0, need).map(productKey);
+          if (keys.length === need && !keys.every(k => def.includes(k))) picks[key] = keys;
         }
         fs.writeFileSync(PICKS_FILE, JSON.stringify(picks, null, 2) + '\n');
         console.log(`saved ${Object.keys(picks).length} picked row(s); rebuilding the shade pages…`);
@@ -865,18 +876,23 @@ function pickServer() {
       const mine = pg.listed.filter(p => p.color === c);
       // One lipstick per brand in a row, so one brand's near-identical shades don't fill it
       const oneEach = list => { const seen = new Set(); return list.filter(p => !seen.has(p.brand) && seen.add(p.brand)); };
-      const ranked = oneEach(mine), keys = picks[pickKey(pg, c)];
-      if (picking) c.cands = await withPhotos(ranked, CANDIDATES);
-      if (keys) {
-        // The picked ones, closest first; one no longer here is replaced by the closest not picked
-        const chosen = await withPhotos(keys.map(k => mine.find(p => productKey(p) === k)).filter(Boolean), TOP);
+      // A row's picks (shade-picks.json), closest first; one no longer in the pool is replaced by the
+      // closest not picked. With no picks, the row's closest.
+      const row = async (list, pool, n) => {
+        const ranked = oneEach(pool), keys = picks[pickKey(pg, c, list)];
+        if (!keys) return withPhotos(ranked, n);
+        const chosen = await withPhotos(keys.map(k => pool.find(p => productKey(p) === k)).filter(Boolean), n);
         if (chosen.length < keys.length) {
-          console.warn(`${pg.slug} / ${c.name}: ${keys.length - chosen.length} pick(s) no longer listed; filled from the closest. Run npm run shades:pick to check.`);
+          console.warn(`${pg.slug} / ${c.name}${list === 'budget' ? ' under $15' : ''}: ${keys.length - chosen.length} pick(s) no longer listed; filled from the closest. Run npm run shades:pick to check.`);
           for (const p of await withPhotos(ranked.filter(p => !chosen.includes(p)), keys.length - chosen.length)) chosen.push(p);
         }
-        c.top = chosen.sort((a, b) => a.d - b.d);
-      } else c.top = await withPhotos(ranked, TOP);
-      c.budget = await withPhotos(oneEach(mine.filter(p => p.tier === '$' && !c.top.includes(p))), BUDGET);
+        return chosen.sort((a, b) => a.d - b.d);
+      };
+      if (picking) c.cands = await withPhotos(oneEach(mine), CANDIDATES);
+      c.top = await row('top', mine, TOP);
+      const cheap = mine.filter(p => p.tier === '$' && !c.top.includes(p));
+      if (picking) c.cheapCands = await withPhotos(oneEach(cheap), CANDIDATES);
+      c.budget = await row('budget', cheap, BUDGET);
     }
     if (picking) continue;
     // the larger photo for each card's detail view
