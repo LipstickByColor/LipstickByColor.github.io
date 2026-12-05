@@ -333,7 +333,7 @@ body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.acce
 .bar-n{text-align:right;font-variant-numeric:tabular-nums}
 .brands{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:14px;color:#5C3D30}
 .brands li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E0D0C4;padding-bottom:8px}
-.brands b{font-weight:500;color:#2A1A14}
+.brands b,.brands a{font-weight:500;color:#2A1A14}
 .note{font-size:13px;line-height:1.6;color:#5C3D30}
 
 .cta-wrap{padding-top:64px}
@@ -419,7 +419,7 @@ ${grid(`${esc(Name)} lipsticks under $15`, `The ${budget.length} nearest in colo
       <section>
         <h2>Most shades from</h2>
         <ul class="brands">${pg.topBrands.map(([b, n]) => `
-          <li><b translate="no">${esc(brandName(b))}</b><span>${n} ${n === 1 ? 'shade' : 'shades'}</span></li>`).join('')}
+          <li>${pg.brandOnWheel.has(b) ? `<a class="u" href="${wheelUrl(primary, [['fbrand', b]])}" translate="no">${esc(brandName(b))}</a>` : `<b translate="no">${esc(brandName(b))}</b>`}<span>${n} ${n === 1 ? 'shade' : 'shades'}</span></li>`).join('')}
         </ul>
       </section>
     </div>
@@ -607,6 +607,8 @@ function writeGuideCards(pages) {
     const formats = ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Gloss', 'Lip Stain & Tint'].filter(f => has(p => formatGroup(p.format) === f));
     // The under-$15 link only filters by price when the wheel has some under $15 for this color
     pg.cheapOnWheel = has(p => p.tier === '$');
+    // The brands in "Most shades from" link to the wheel filtered by brand, when that leaves at least three
+    pg.brandOnWheel = new Set(pg.topBrands.map(([b]) => b).filter(b => has(p => p.brand === b)));
     pg.filterRows = [
       ['Finish', finishes.map(f => [f === 'Shimmer' ? 'Shimmer & Metallic' : f, ['finish', f]])],
       ['Format', formats.map(f => [f === 'Bullet Lipstick' ? 'Bullet & Crayon' : FORMATS[f], ['format', f]])],
