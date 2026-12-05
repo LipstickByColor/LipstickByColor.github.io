@@ -6,7 +6,7 @@
 //   more   a second searched phrase for the end of the title, plural ("Orange-Reds"); "Across Brands" if none
 //   aka    another name for the color, in brackets in the description (dropped if it makes it too long)
 //   desc   how the description names the color, if not the name ("pale nude pink")
-//   known  one to three well-known lipsticks in this color (only ones people know by name): [shown as, brand, part of the shade name], as in the
+//   known  one to four well-known lipsticks in this color (only ones people know by name): [shown as, brand, part of the shade name], as in the
 //          catalogue. Named in the description and shown at the top of the page, so each must be on the page.
 //   intro  a sentence or two under the H1
 const PAGES = [
@@ -18,10 +18,10 @@ const PAGES = [
     known: [['MAC Relentlessly Red', 'mac cosmetics', 'relentlessly red'], ['Revlon Electric Melon', 'revlon', 'electric melon']],
     intro: 'A light, vivid true red, neither orange nor blue. One of the brightest reds there is.' },
   { slug: 'deep-cool-red', family: 'Red', colors: ['Raspberry Red'], name: 'Deep cool red', more: 'Raspberry Reds', aka: 'raspberry',
-    known: [['NARS Dragon Girl', 'nars', 'dragon girl'], ['Dior Rouge Rose', 'dior', 'rouge rose']],
+    known: [['MAC All Fired Up', 'mac cosmetics', 'all fired up'], ['Dior Rouge Rose', 'dior', 'rouge rose']],
     intro: 'A red with a blue lean, between a true red and a pink.' },
   { slug: 'true-red', family: 'Red', colors: ['Classic Red', 'Ruby'], name: 'True red', more: 'Classic Reds', aka: 'classic red, not orange or blue',
-    known: [['MAC Ruby Woo', 'mac cosmetics', 'ruby woo'], ['Dior 999', 'dior', '999'], ['MAC Russian Red', 'mac cosmetics', 'russian red']],
+    known: [['MAC Ruby Woo', 'mac cosmetics', 'ruby woo'], ['Dior 999', 'dior', '999'], ['MAC Russian Red', 'mac cosmetics', 'russian red'], ['NARS Dragon Girl', 'nars', 'dragon girl']],
     intro: 'The balanced red in the middle: neither orange nor blue, at a medium depth.' },
   { slug: 'warm-red', family: 'Red', colors: ['Tomato'], name: 'Warm red', more: 'Orange-Reds', aka: 'medium orange-red',
     known: [['MAC Chili', 'mac cosmetics', 'chili'], ['Dior Fahrenheit', 'dior', 'fahrenheit']],
@@ -100,7 +100,7 @@ const shadePageFor = wheelName => PAGES.find(p => p.colors.includes(wheelName)) 
       if (colors.has(c)) throw new Error(`shade-pages: "${c}" is on two pages`);
       colors.add(c);
     }
-    if (!p.known || !p.known.length || p.known.length > 3) throw new Error(`shade-pages: "${p.slug}" needs one to three known lipsticks`);
+    if (!p.known || !p.known.length || p.known.length > 4) throw new Error(`shade-pages: "${p.slug}" needs one to four known lipsticks`);
   }
 }
 
