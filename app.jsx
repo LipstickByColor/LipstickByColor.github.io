@@ -3955,7 +3955,7 @@ const MODE_ICONS = {
 // Landing card pictures: each mode drawn as its own small object (Claude Design "Search landing" 3a)
 // Three depth rings of twelve wheel colors, light outside to deep inside
 const LANDING_WHEEL_RINGS = [
-  { inner:70, outer:100, colors:['#E3454D','#DE2A21','#EA8E83','#D9A083','#C48C7F','#C26F67','#AF5F64','#B24F5C','#F1ABB7','#E58297','#EFBFBB','#CA7780'] },
+  { inner:70, outer:100, colors:['#D8363B','#DE2A21','#EA8E83','#D9A083','#C48C7F','#C26F67','#AF5F64','#B24F5C','#F1ABB7','#E58297','#EFBFBB','#CA7780'] },
   { inner:47, outer:68, colors:['#B5252C','#B12D1E','#D85D5B','#C47159','#B07774','#AA6155','#92515A','#883042','#A22956','#B73E78','#CB6C7E','#C14D5D'] },
   { inner:22.5, outer:44, colors:['#9C0822','#7E1C11','#BA5250','#945C55','#76433D','#50332C','#6B272B','#6C3348','#801628','#DC3092','#D23658','#A4333E'] },
 ];

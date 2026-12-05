@@ -7338,7 +7338,7 @@ const MODE_ICONS = {
 const LANDING_WHEEL_RINGS = [{
   inner: 70,
   outer: 100,
-  colors: ['#E3454D', '#DE2A21', '#EA8E83', '#D9A083', '#C48C7F', '#C26F67', '#AF5F64', '#B24F5C', '#F1ABB7', '#E58297', '#EFBFBB', '#CA7780']
+  colors: ['#D8363B', '#DE2A21', '#EA8E83', '#D9A083', '#C48C7F', '#C26F67', '#AF5F64', '#B24F5C', '#F1ABB7', '#E58297', '#EFBFBB', '#CA7780']
 }, {
   inner: 47,
   outer: 68,

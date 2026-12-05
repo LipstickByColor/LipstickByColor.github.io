@@ -84,7 +84,7 @@ const LIPSTICK_DATA = [
   {id:12, hex:"#6b272b", name:"Syrah", tag:"Deep warm berry"},
   {id:13, hex:"#4b2323", name:"Dark Wine", tag:"Deep cool brown"},
   {id:14, hex:"#b07774", name:"Old Rose", tag:"Medium cool brown"},
-  {id:15, hex:"#e3454d", name:"Signal Red", tag:"Bright true red"},
+  {id:15, hex:"#d8363b", name:"Signal Red", tag:"Bright true red"},
   {id:16, hex:"#d85d5b", name:"Coral", tag:"Medium coral"},
   {id:17, hex:"#ba5250", name:"Rosewood", tag:"Medium rose-brown"},
   {id:18, hex:"#b5252c", name:"Classic Red", tag:"True red"},
