@@ -14,10 +14,10 @@
 const PAGES = [
   // Red
   { slug: 'bright-orange-red', family: 'Red', colors: ['Poppy', 'Vermilion'], name: 'Bright orange-red',
-    split: ['Two colors on the wheel are this shade, and they are nearly the same: Poppy is a touch lighter, Vermilion a touch deeper and more vivid.',
-      { Poppy: 'Lighter', Vermilion: 'Deeper, more vivid' }],
+    split: ["Both shades belong to the bright orange-red family, but they have noticeably different orange-to-red balances. We keep them separate so you can find the particular kind of orange-red you're looking for.",
+      { Poppy: 'More orange, slightly lighter', Vermilion: 'More red, deeper and more vivid' }],
     known: [['MAC Lady Danger', 'mac cosmetics', 'lady danger'], ['Revlon Fire & Ice', 'revlon', 'fire & ice'], ['YSL Le Orange', 'yves saint laurent', 'le orange']],
-    intro: 'A vivid red with a strong orange lean. It reads warmer and louder than a classic red.' },
+    intro: 'A vivid, warm red-orange family, ranging from more orange-leaning shades to brighter, redder tones.' },
   { slug: 'bright-red', family: 'Red', colors: ['Signal Red'], name: 'Bright red',
     known: [['MAC Relentlessly Red', 'mac cosmetics', 'relentlessly red'], ['Revlon Electric Melon', 'revlon', 'electric melon']],
     intro: 'A light, vivid true red, neither orange nor blue. One of the brightest reds there is.' },
