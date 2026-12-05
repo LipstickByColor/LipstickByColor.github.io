@@ -315,6 +315,10 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
     </section>`;
   const seeMore = (href, text) => `<a class="pill" href="${href}">${text} →</a>`;
   const dual = pg.wheel.length > 1;
+  // How many the color wheel shows for the page's colors (what "See more" opens), rounded down like
+  // the page's other counts, exact under 50
+  const wheelShown = new Set(pg.wheel.flatMap(c => c.shown)).size;
+  const onWheel = wheelShown < 50 ? fmt(wheelShown) : roughly(wheelShown);
   const map = shadeMap(pg.family, pg.wheel, pg.slug);
   // A list with a row per wheel color (one row on most pages), each ending in a see-more card for its color;
   // on a two-color page each row is labeled with its color
@@ -493,7 +497,7 @@ ${siteHead(false)}
 
   <div class="in">
 ${grid(`Popular ${esc(lc)} lipsticks`, '', known)}
-${rows(`The closest ${esc(lc)} lipsticks`, '',
+${rows(`${onWheel} ${esc(lc)} lipsticks`, '',
   'top', dual ? 'See more like' : `See more ${esc(lc)} lipsticks`, () => pg.listed, undefined,
   dual ? `Or find nearby shades on the color chart: ${chartLinks}.` : `Or find nearby shades on the ${chartLinks}.`)}
 ${budget.length ? rows(`${esc(Name)} lipsticks under $15`, '',
@@ -835,12 +839,12 @@ function pickServer() {
     const live = products.filter(p => !p.discontinued);
     for (const c of pg.wheel) {
       c.lean = pg.split ? pg.split[1][c.name] : '';
-      c.band = (() => {
-        if (isBlackLab(c.lab)) return live.filter(p => isBlackLab(p.lab));
-        const ranked = live.map(p => ({ p, d: utils.deltaE(c.lab, p.lab) })).sort((a, b) => a.d - b.d);
-        const inBand = ranked.filter(x => x.d <= WHEEL_RADIUS - 0.1);
-        return (inBand.length >= 5 ? inBand : ranked.slice(0, 5)).map(x => x.p);
-      })();
+      const ranked = isBlackLab(c.lab) ? null : live.map(p => ({ p, d: utils.deltaE(c.lab, p.lab) })).sort((a, b) => a.d - b.d);
+      // The wheel's results for the color (withinCut in app.jsx: those within its radius, at least 5, at most 500;
+      // every black for Onyx), less a hair at the edge for the filter links, so a value offered is surely there
+      const within = cut => { const inBand = ranked.filter(x => x.d <= cut); return (inBand.length >= 5 ? inBand : ranked.slice(0, 5)).slice(0, 500).map(x => x.p); };
+      c.shown = ranked ? within(WHEEL_RADIUS) : live.filter(p => isBlackLab(p.lab));
+      c.band = ranked ? within(WHEEL_RADIUS - 0.1) : c.shown;
       // How many a filter leaves; one is only offered when it leaves at least three
       c.left = test => c.band.filter(test).length;
       const has = test => c.left(test) >= 3;
