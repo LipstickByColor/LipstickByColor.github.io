@@ -252,10 +252,13 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
             <span class="card-meta">${[p.product && nt(esc(titleCase(p.product))), ...[p.finish, FORMATS[p.format] || p.format, p.tier].filter(Boolean).map(esc)].filter(Boolean).join(' · ')}</span>
           </span>
         </a></li>`;
-  // The last card in a list: the rest on the color wheel, with the colors of the next few as a preview
+  // The last card in a list: the rest on the color wheel. Its picture is three lipstick bullets in the colors
+  // of the next ones, drawn like the dupe finder's on the home page (LandingBullet in app.jsx)
+  const BULLET_CASES = [['#D9B98A', '#2A1A14', -8], ['#E6CFC2', '#C87890', 0], ['#D9B98A', '#5C3D30', 8]];
   const moreCard = (href, line, next, strip) => `
         <li><a class="card card-more" href="${href}">
-          <span class="card-img"><span class="dots" aria-hidden="true">${next.slice(0, 4).map(p => `<i style="background:${p.hex}"></i>`).join('')}</span></span>
+          <span class="card-img"><span class="bullets" aria-hidden="true">${BULLET_CASES.map(([sleeve, base, tilt], i) =>
+            `<span class="bullet" style="transform:rotate(${tilt}deg)"><i style="background:${(next[i] || next[0] || primary).hex}"></i><i style="background:${sleeve}"></i><i style="background:${base}"></i></span>`).join('')}</span></span>
           <span class="card-color"${strip ? ` style="background:${strip}"` : ''}></span>
           <span class="card-body">
             <span class="card-brand">Color wheel</span>
@@ -319,9 +322,11 @@ body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.acce
 .card-more .card-img{background:var(--tint)}
 .card-more .card-color{background:var(--accent)}
 .card-more .card-shade{color:#2A1A14;font-weight:600}
-.dots{display:flex}
-.dots i{width:40px;height:40px;border-radius:50%;border:3px solid #fff;margin-left:-10px}
-.dots i:first-child{margin-left:0}
+.bullets{display:flex;align-items:flex-end;gap:12px;height:88px}
+.bullet{display:flex;flex-direction:column;align-items:center;transform-origin:bottom center}
+.bullet i:nth-child(1){width:17px;height:26px;border-radius:16px 2px 0 0/23px 2px 0 0}
+.bullet i:nth-child(2){width:22px;height:18px;border-radius:2px 2px 0 0}
+.bullet i:nth-child(3){width:27px;height:42px;border-radius:3px 3px 6px 6px}
 .row-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:#5C3D30;margin-bottom:-6px}
 .grid+.row-head{margin-top:14px}
 .row-head i{width:18px;height:18px;border-radius:50%}

@@ -90,9 +90,11 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
 .card-more .card-img{background:var(--tint)}
 .card-more .card-color{background:var(--accent)}
 .card-more .card-shade{color:#2A1A14;font-weight:600}
-.dots{display:flex}
-.dots i{width:40px;height:40px;border-radius:50%;border:3px solid #fff;margin-left:-10px}
-.dots i:first-child{margin-left:0}
+.bullets{display:flex;align-items:flex-end;gap:12px;height:88px}
+.bullet{display:flex;flex-direction:column;align-items:center;transform-origin:bottom center}
+.bullet i:nth-child(1){width:17px;height:26px;border-radius:16px 2px 0 0/23px 2px 0 0}
+.bullet i:nth-child(2){width:22px;height:18px;border-radius:2px 2px 0 0}
+.bullet i:nth-child(3){width:27px;height:42px;border-radius:3px 3px 6px 6px}
 .row-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:#5C3D30;margin-bottom:-6px}
 .grid+.row-head{margin-top:14px}
 .row-head i{width:18px;height:18px;border-radius:50%}
@@ -294,7 +296,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
           </span>
         </a></li>
         <li><a class="card card-more" href="/color-wheel/?wheel=poppy">
-          <span class="card-img"><span class="dots" aria-hidden="true"><i style="background:#db311f"></i><i style="background:#e42723"></i><i style="background:#e41b1f"></i><i style="background:#de2424"></i></span></span>
+          <span class="card-img"><span class="bullets" aria-hidden="true"><span class="bullet" style="transform:rotate(-8deg)"><i style="background:#db311f"></i><i style="background:#D9B98A"></i><i style="background:#2A1A14"></i></span><span class="bullet" style="transform:rotate(0deg)"><i style="background:#e42723"></i><i style="background:#E6CFC2"></i><i style="background:#C87890"></i></span><span class="bullet" style="transform:rotate(8deg)"><i style="background:#e41b1f"></i><i style="background:#D9B98A"></i><i style="background:#5C3D30"></i></span></span></span>
           <span class="card-color" style="background:#de2a21"></span>
           <span class="card-body">
             <span class="card-brand">Color wheel</span>
@@ -351,7 +353,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
           </span>
         </a></li>
         <li><a class="card card-more" href="/color-wheel/?wheel=vermilion">
-          <span class="card-img"><span class="dots" aria-hidden="true"><i style="background:#d80c1a"></i><i style="background:#d91014"></i><i style="background:#da1e1b"></i><i style="background:#dd0511"></i></span></span>
+          <span class="card-img"><span class="bullets" aria-hidden="true"><span class="bullet" style="transform:rotate(-8deg)"><i style="background:#d80c1a"></i><i style="background:#D9B98A"></i><i style="background:#2A1A14"></i></span><span class="bullet" style="transform:rotate(0deg)"><i style="background:#d91014"></i><i style="background:#E6CFC2"></i><i style="background:#C87890"></i></span><span class="bullet" style="transform:rotate(8deg)"><i style="background:#da1e1b"></i><i style="background:#D9B98A"></i><i style="background:#5C3D30"></i></span></span></span>
           <span class="card-color" style="background:#da0f18"></span>
           <span class="card-body">
             <span class="card-brand">Color wheel</span>
@@ -414,7 +416,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
           </span>
         </a></li>
         <li><a class="card card-more" href="/color-wheel/?wheel=poppy&amp;price=1">
-          <span class="card-img"><span class="dots" aria-hidden="true"><i style="background:#e3302b"></i><i style="background:#e21d11"></i><i style="background:#e60511"></i><i style="background:#de2629"></i></span></span>
+          <span class="card-img"><span class="bullets" aria-hidden="true"><span class="bullet" style="transform:rotate(-8deg)"><i style="background:#e3302b"></i><i style="background:#D9B98A"></i><i style="background:#2A1A14"></i></span><span class="bullet" style="transform:rotate(0deg)"><i style="background:#e21d11"></i><i style="background:#E6CFC2"></i><i style="background:#C87890"></i></span><span class="bullet" style="transform:rotate(8deg)"><i style="background:#e60511"></i><i style="background:#D9B98A"></i><i style="background:#5C3D30"></i></span></span></span>
           <span class="card-color" style="background:#de2a21"></span>
           <span class="card-body">
             <span class="card-brand">Color wheel</span>
@@ -471,7 +473,7 @@ body{--tint:#f3d9d2;--tint-border:#efc5bc;--accent:#b20000}
           </span>
         </a></li>
         <li><a class="card card-more" href="/color-wheel/?wheel=vermilion&amp;price=1">
-          <span class="card-img"><span class="dots" aria-hidden="true"><i style="background:#d3050b"></i><i style="background:#d70405"></i><i style="background:#cd1d20"></i><i style="background:#cd2423"></i></span></span>
+          <span class="card-img"><span class="bullets" aria-hidden="true"><span class="bullet" style="transform:rotate(-8deg)"><i style="background:#d3050b"></i><i style="background:#D9B98A"></i><i style="background:#2A1A14"></i></span><span class="bullet" style="transform:rotate(0deg)"><i style="background:#d70405"></i><i style="background:#E6CFC2"></i><i style="background:#C87890"></i></span><span class="bullet" style="transform:rotate(8deg)"><i style="background:#cd1d20"></i><i style="background:#D9B98A"></i><i style="background:#5C3D30"></i></span></span></span>
           <span class="card-color" style="background:#da0f18"></span>
           <span class="card-body">
             <span class="card-brand">Color wheel</span>
