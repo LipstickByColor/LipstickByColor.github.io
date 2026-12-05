@@ -302,6 +302,8 @@ body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.acce
 .swatch-name{font-family:'Gloock',serif;font-size:25px;line-height:1.1}
 .swatch-meta{font-size:13px;color:#5C3D30}
 .swatch-meta code{font-family:ui-monospace,Menlo,monospace}
+.nowrap{white-space:nowrap}
+.swatches-head{font-size:22px;line-height:1.15}
 .swatch-note{font-size:14px;line-height:1.55;color:#5C3D30;border-top:1px solid #E0D0C4;padding-top:14px;text-wrap:pretty}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
@@ -398,11 +400,12 @@ ${siteHead(false)}
           : `${seeMore(wheelUrl(primary), 'Open on the color wheel')}<a class="u" href="${chartUrl(primary)}">See it on the color chart</a>`}</p>
         <p class="trust"><span>Sorted by measured color</span><i aria-hidden="true"></i><span>Not sponsored</span><i aria-hidden="true"></i><span>Updated ${updated}</span></p>
       </div>
-      <div class="swatches">${pg.wheel.map(c => `
-        <div class="swatch"><div class="lip" aria-hidden="true" style="background:${c.hex}"></div><div class="swatch-text">
-          <span class="swatch-label">On the color wheel</span>
+      <div class="swatches">${dual ? `
+        <h2 class="swatches-head">Two shades on the color wheel</h2>` : ''}${pg.wheel.map(c => `
+        <div class="swatch"><div class="lip" aria-hidden="true" style="background:${c.hex}"></div><div class="swatch-text">${dual ? '' : `
+          <span class="swatch-label">On the color wheel</span>`}
           <a class="swatch-name u" href="${wheelUrl(c)}">${esc(c.name)}</a>
-          <span class="swatch-meta">${(c.lean || c.tag) ? `${esc(c.lean || c.tag)} · ` : ''}<code translate="no">${c.hex.toUpperCase()}</code></span>
+          <span class="swatch-meta">${(c.lean || c.tag) ? `${esc(c.lean || c.tag)} <span class="nowrap">· ` : '<span class="nowrap">'}<code translate="no">${c.hex.toUpperCase()}</code></span></span>
         </div></div>`).join('')}${dual ? `
         <p class="swatch-note">${esc(pg.split[0])}</p>` : ''}
       </div>
