@@ -63,7 +63,7 @@ const PAGES = [
   { slug: 'warm-pink', family: 'Pink', colors: ['Rosy Pink'], name: 'Warm pink', desc: 'medium warm pink',
     known: [['Dior Iconic Rose', 'dior', 'iconic rose'], ['Rare Beauty Confident', 'rare beauty', 'confident'], ['MAC Pink Peppermint', 'mac cosmetics', 'pink peppermint']],
     intro: 'A medium pink with a warm lean, softer than rose pink.' },
-  { slug: 'medium-pink', family: 'Pink', colors: ['Classic Pink'], name: 'Medium pink', aka: 'medium neutral pink',
+  { slug: 'classic-pink', family: 'Pink', colors: ['Classic Pink'], name: 'Classic pink', aka: 'medium neutral pink',
     known: [['Maybelline Kneehigh', 'maybelline', 'kneehigh'], ['Revlon Primrose', 'revlon', 'primrose'], ['MAC Love Child', 'mac cosmetics', 'love child']],
     intro: 'A medium pink, neither warm nor cool.' },
   { slug: 'hot-pink', family: 'Pink', colors: ['Hot Pink'], name: 'Hot pink', more: 'Bright Pinks', aka: 'bright pink',
