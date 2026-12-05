@@ -11,6 +11,7 @@ const path = require('path');
 const vm = require('vm');
 const sharp = require('sharp');
 const { PAGES, MOVED, pageUrl } = require('./shade-pages');
+const { shadeMap } = require('./shade-map');
 const { slug } = require('./dupe-shades');
 const { SITE, esc, nt, titleCase, brandName, FINISHES, FORMATS, formatGroup, CREAM, TEXT_MID, pageColors, inkOn,
   readCatalogue, fetchImage, writeWebp, updateSitemap } = require('./page-utils');
@@ -154,7 +155,7 @@ const HEAD = (title, description, url, shareImg, shareAlt, jsonLd) => `<meta cha
 <script src="/consent.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">`;
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600;700&family=Caveat:wght@400;600&display=swap" rel="stylesheet">`;
 
 const BASE_CSS = `*,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:#FAF6F1;color:#2A1A14;font-family:'Hanken Grotesk',system-ui,sans-serif}
@@ -276,6 +277,7 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
     </section>`;
   const seeMore = (href, text) => `<a class="pill" href="${href}">${text} →</a>`;
   const dual = pg.wheel.length > 1;
+  const map = shadeMap(pg.family, pg.wheel, pg.slug);
   // A list with a row per wheel color (one row on most pages), each ending in a see-more card for its color;
   // on a two-color page each row is labeled with its color
   const rows = (heading, sub, key, line, pool, filters = () => [], after = '') => `
@@ -306,8 +308,15 @@ body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.acce
 .trust{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#5C3D30}
 .trust i{width:4px;height:4px;border-radius:50%;background:var(--accent)}
 .swatches{background:#FAF6F1;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:18px;box-shadow:0 14px 40px rgba(110,50,40,.14)}
-.swatch{display:flex;align-items:center;gap:20px}
-.lip{flex:none;width:120px;aspect-ratio:10/7;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22${encodeURIComponent(LIP_PATH)}%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22${encodeURIComponent(LIP_PATH)}%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+.title{display:flex;align-items:center;gap:20px}
+.lips{display:flex;flex:none}.lips .lip+.lip{margin-left:-46px}
+.map-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}
+.map{display:block;width:100%;height:auto}
+.map-cap{font-size:13px;color:#5C3D30}
+.map-head h2{font-family:'Hanken Grotesk',system-ui,sans-serif;font-weight:500;line-height:1.4}
+.pair .swatch-name{font-size:20px}
+.pair{display:flex;gap:12px;align-items:baseline}.pair i{flex:none;width:12px;height:12px;border-radius:50%;transform:translateY(1px)}
+.lip{flex:none;width:96px;aspect-ratio:10/7;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22${encodeURIComponent(LIP_PATH)}%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22${encodeURIComponent(LIP_PATH)}%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
 .swatch-text{display:flex;flex-direction:column;gap:4px}
 .swatch-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8C6858}
 .swatch-name{font-family:'Gloock',serif;font-size:25px;line-height:1.1}
@@ -406,7 +415,7 @@ body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.acce
 }
 @media (max-width:540px){
   .swatches{padding:18px}
-  .lip{width:96px}
+  .lip{width:64px}.lips .lip+.lip{margin-left:-30px}
   .matches h2,.cta h2{font-size:29px}
   .card-img{height:108px}.card-img img{height:88px}
   .card-body{padding:10px 12px 12px}
@@ -421,21 +430,24 @@ ${siteHead(false)}
     <div class="in hero">
       <div class="hero-text">
         <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/shades/">Shades</a><span aria-hidden="true">/</span><span aria-current="page">${esc(Name)}</span></nav>
-        <h1>${esc(Name)} lipstick</h1>
+        <div class="title"><span class="lips" aria-hidden="true">${pg.wheel.map(c => `<span class="lip" style="background:${c.hex}"></span>`).join('')}</span><h1>${esc(Name)} lipstick</h1></div>
         <p class="lede">${esc(pg.intro)} We found ${roughly(pg.count)} lipsticks in this color from ${fmt(pg.brandCount)} brands, out of over 24,000 we've measured.</p>
         <p class="hero-links">${dual
           ? pg.wheel.map(c => seeMore(wheelUrl(c), `${esc(c.name)} on the color wheel`)).join('')
           : `${seeMore(wheelUrl(primary), 'Open on the color wheel')}<a class="u" href="${chartUrl(primary)}">See it on the color chart</a>`}</p>
         <p class="trust"><span>Sorted by measured color</span><i aria-hidden="true"></i><span>Not sponsored</span><i aria-hidden="true"></i><span>Updated ${updated}</span></p>
       </div>
-      <div class="swatches">${dual ? `
-        <h2 class="swatches-head">Two shades on the color wheel</h2>` : ''}${pg.wheel.map(c => `
-        <div class="swatch"><div class="lip" aria-hidden="true" style="background:${c.hex}"></div><div class="swatch-text">${dual ? '' : `
-          <span class="swatch-label">On the color wheel</span>`}
+      <div class="swatches">${map ? `
+        <div class="map-head"><h2 class="swatch-label">Where it sits among ${pg.family.toLowerCase()}s</h2>${dual ? '' : `<span class="swatch-meta"><a class="u" href="${wheelUrl(primary)}">${esc(primary.name)}</a> on the color wheel <span class="nowrap">· <code translate="no">${primary.hex.toUpperCase()}</code></span></span>`}</div>
+        ${map}` : ''}${dual ? `
+        <h2 class="swatches-head">Two shades on the color wheel</h2>${pg.wheel.map(c => `
+        <p class="pair"><i style="background:${c.hex}" aria-hidden="true"></i><span><a class="swatch-name u" href="${wheelUrl(c)}">${esc(c.name)}</a> <span class="swatch-meta">${esc(c.lean)} <span class="nowrap">· <code translate="no">${c.hex.toUpperCase()}</code></span></span></span></p>`).join('')}
+        <p class="swatch-note">${esc(pg.split[0])}</p>` : ''}${map ? `
+        <p class="map-cap">${esc(capFirst(pg.family.toLowerCase()))}s measured from product photos. Read the <a class="u" href="${guide[0]}">${guide[1]}</a>.</p>` : `${pg.wheel.map(c => `
+        <div class="swatch-text"><span class="swatch-label">On the color wheel</span>
           <a class="swatch-name u" href="${wheelUrl(c)}">${esc(c.name)}</a>
-          <span class="swatch-meta">${(c.lean || c.tag) ? `${esc(c.lean || c.tag)} <span class="nowrap">· ` : '<span class="nowrap">'}<code translate="no">${c.hex.toUpperCase()}</code></span></span>
-        </div></div>`).join('')}${dual ? `
-        <p class="swatch-note">${esc(pg.split[0])}</p>` : ''}
+          <span class="swatch-meta"><code translate="no">${c.hex.toUpperCase()}</code></span>
+        </div>`).join('')}`}
       </div>
     </div>
   </div>
