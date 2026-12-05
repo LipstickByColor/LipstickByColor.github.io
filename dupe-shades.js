@@ -41,7 +41,6 @@ const SHADES = [
     swatch:'/dupe-finder/assets/mac-syrup-swatch.webp' },
   { brand:'mac cosmetics', shade:'alone time', product:'lustreglass sheer-shine lipstick', name:'MAC Alone Time', short:'Alone Time', brandSlug:'mac', finishes:['Sheer'],
     swatch:'/dupe-finder/assets/mac-alone-time-swatch.webp' },
-  { brand:'nars', shade:'dolce vita', product:'lipstick', name:'NARS Dolce Vita', short:'Dolce Vita', finishes:['Sheer'] },
 ];
 
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
