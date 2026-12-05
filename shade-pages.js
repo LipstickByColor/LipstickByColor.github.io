@@ -44,9 +44,9 @@ const PAGES = [
   { slug: 'black-cherry', family: 'Red', colors: ['Black Cherry'], name: 'Black cherry', more: 'Dark Blue-Reds', aka: 'dark blue-red',
     known: [['Charlotte Tilbury Love Liberty', 'charlotte tilbury', 'love liberty']],
     intro: 'A deep red with a blue lean.' },
-  { slug: 'brick-red', family: 'Red', colors: ['Brick'], name: 'Brick red', more: 'Brown-Reds', aka: 'warm brown-red',
+  { slug: 'brick-red', family: 'Red', colors: ['Brick'], name: 'Deep warm red', more: 'Brick Reds', aka: 'brick red',
     known: [['MAC Paramount', 'mac cosmetics', 'paramount'], ["Charlotte Tilbury So 90's", 'charlotte tilbury', "so 90's"]],
-    intro: 'A deep warm red with an orange-brown lean.' },
+    intro: 'A deep warm red with an orange-brown lean, often called brick red.' },
   // Pink
   { slug: 'nude-pink', family: 'Pink', colors: ['Ballet'], name: 'Nude pink', more: 'Light Nudes', desc: 'pale nude pink',
     known: [['MAC Oyster Girl', 'mac cosmetics', 'oyster girl'], ['Charlotte Tilbury Crystal Happikiss', 'charlotte tilbury', 'crystal happikiss'], ['Dior Diornatural', 'dior', 'diornatural']],
