@@ -464,7 +464,7 @@ ${DETAIL_CSS}
   </section>
 
   <div class="in">
-${grid(`Closest color matches to ${nt(esc(s.short))}`, `The 5 closest shades${finishNote(s, src)}, any brand, any price.`, top)}
+${grid(`Closest shades to ${nt(esc(s.short))}`, `The 5 closest shades${finishNote(s, src)}, any brand, any price.`, top)}
 ${grid(`Closest shades to ${nt(esc(s.short))} under $15`, finishNote(s, src).replace(/^ in/, 'In') + (finishNote(s, src) ? '.' : ''), budget)}
 
     <div class="cta-wrap"><section class="cta">
