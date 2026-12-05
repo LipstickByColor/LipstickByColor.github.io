@@ -217,12 +217,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://lipstickcolorfinder.com/shades/deep-cool-red/</loc>
-    <lastmod>2026-12-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://lipstickcolorfinder.com/shades/true-red/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
@@ -272,6 +266,12 @@
   </url>
   <url>
     <loc>https://lipstickcolorfinder.com/shades/classic-pink/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://lipstickcolorfinder.com/shades/bright-cool-red/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
