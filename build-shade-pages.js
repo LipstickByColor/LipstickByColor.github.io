@@ -126,7 +126,9 @@ const LIP_PATH = 'M1 34C8 20 20 3 34 3C42 3 46 9 50 12C54 9 58 3 66 3C80 3 92 20
 // lipstick's own color, so a smear on a plain background beats a tube in its packaging.
 // Photos are kept in data-build/share-photos/ (not committed), so reruns don't fetch them again.
 const SHARE_DIR = path.join(ROOT, 'data-build', 'share-photos');
-const COLS = 6, ROWS = 6, TILE_W = 1200 / COLS, TILE_H = 630 / ROWS, SHARE_POOL = 200;
+// 6 × 6 tiles; 5 × 4 larger ones for black, which has fewer clean photos (most are tubes or tinted swatches)
+const grid = (cols, rows) => ({ cols, rows, n: cols * rows, w: 1200 / cols, h: 630 / rows });
+const SHARE_POOL = 200;
 const srgbToLab = (r, g, b) => {
   const lin = v => (v /= 255) > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92;
   const [R, G, B] = [lin(r), lin(g), lin(b)];
@@ -134,7 +136,7 @@ const srgbToLab = (r, g, b) => {
   const x = f((R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047), y = f(R * 0.2126 + G * 0.7152 + B * 0.0722), z = f((R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883);
   return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
 };
-async function sharePhoto(p) {
+async function sharePhoto(p, g) {
   if (!p.imageUrl) return null;
   const file = path.join(SHARE_DIR, `${slug(`${p.brand} ${p.product} ${p.shade}`)}.webp`);
   if (!fs.existsSync(file)) {
@@ -157,7 +159,7 @@ async function sharePhoto(p) {
   const area = (x, y, w, h) => sum[(y + h) * (N + 1) + x + w] - sum[y * (N + 1) + x + w] - sum[(y + h) * (N + 1) + x] + sum[y * (N + 1) + x];
   let best = null;
   for (const frac of [0.55, 0.42, 0.3]) {
-    const w = Math.round(N * frac), h = Math.max(4, Math.round(w * TILE_H / TILE_W));
+    const w = Math.round(N * frac), h = Math.max(4, Math.round(w * g.h / g.w));
     for (let y = 0; y + h <= N; y += 2) for (let x = 0; x + w <= N; x += 2) {
       const purity = area(x, y, w, h) / (w * h) - (0.55 - frac) * 0.15; // a little in favor of larger windows
       if (!best || purity > best.score) best = { score: purity, box: [x / N, y / N, (x + w) / N, (y + h) / N] };
@@ -166,36 +168,59 @@ async function sharePhoto(p) {
   return best && best.score > 0.5 ? { file, ...best } : null;
 }
 // The tile: the photo's cleanest window, at the tile's shape
-async function shareTile({ file, box }) {
+async function shareTile({ file, box }, g) {
   const { width: W, height: H } = await sharp(file).metadata();
   const left = Math.floor(box[0] * W), top = Math.floor(box[1] * H);
   return sharp(file).extract({ left, top, width: Math.min(Math.ceil((box[2] - box[0]) * W), W - left), height: Math.min(Math.ceil((box[3] - box[1]) * H), H - top) })
-    .resize(TILE_W * 2, TILE_H * 2, { fit: 'cover' }).jpeg({ quality: 85 }).toBuffer();
+    .resize(Math.round(g.w * 2), Math.round(g.h * 2), { fit: 'cover' }).jpeg({ quality: 85 }).toBuffer();
 }
 let shareBrowser;
 async function shareImage(pg, colors, pool) {
   const name = `${pg.slug}-share.jpg`;
   fs.mkdirSync(SHARE_DIR, { recursive: true });
+  const black = pg.wheel.some(c => isBlackLab(c.lab)), g = black ? grid(5, 4) : grid(6, 6);
   // The nearest lipsticks, one per brand, scored; the best scores fill the tiles, lightest first
   const seen = new Set(), cands = pool.filter(p => p.imageUrl && !seen.has(p.brand) && seen.add(p.brand)).slice(0, SHARE_POOL);
   const scored = [];
-  await eachLimited(cands, 8, async p => { const s = await sharePhoto(p); if (s) scored.push({ p, ...s }); });
+  await eachLimited(cands, 8, async p => { const s = await sharePhoto(p, g); if (s) scored.push({ p, ...s }); });
   // Few brands (black): a brand's other lipsticks fill the rest
-  if (scored.length < COLS * ROWS) {
+  if (scored.length < g.n) {
     const more = pool.filter(p => p.imageUrl && !cands.includes(p)).slice(0, SHARE_POOL);
-    await eachLimited(more, 8, async p => { const s = await sharePhoto(p); if (s) scored.push({ p, ...s, score: s.score - 0.2 }); });
+    await eachLimited(more, 8, async p => { const s = await sharePhoto(p, g); if (s) scored.push({ p, ...s, score: s.score - 0.2 }); });
   }
   // a clean swatch first, then the nearer to the page color (each ΔE unit counts like 3% purity)
   const rank = x => x.score - x.p.d * 0.03;
-  const chosen = scored.sort((a, b) => rank(b) - rank(a)).slice(0, COLS * ROWS).sort((a, b) => b.p.lab[0] - a.p.lab[0]);
-  if (chosen.length < COLS * ROWS) console.warn(`${pg.slug}: share image has ${chosen.length} photos for ${COLS * ROWS} tiles`);
-  const tiles = await Promise.all(chosen.map(shareTile));
+  const chosen = scored.sort((a, b) => rank(b) - rank(a)).slice(0, g.n).sort((a, b) => b.p.lab[0] - a.p.lab[0]);
+  if (chosen.length < g.n) console.warn(`${pg.slug}: share image has ${chosen.length} photos for ${g.n} tiles`);
+  let tiles = await Promise.all(chosen.map(x => shareTile(x, g)));
+  // Black: near-blacks with a lean (navy, teal, plum, brown) read as colors in a big tile, so the
+  // image only takes tiles that are almost colorless, filling from the next best
+  if (black) {
+    const neutral = async t => { const { channels } = await sharp(t).stats(); const [L, a, b] = srgbToLab(...channels.map(c => c.mean)); return Math.hypot(a, b) < 6 && a > -2 && b > -2 && L < 26; }; // no green, blue or purple lean, which shows even in very dark tiles
+    const keys = new Set(scored.map(x => productKey(x.p)));
+    await eachLimited(pg.retired.filter(p => p.imageUrl && !keys.has(productKey(p))), 8, async p => { const s = await sharePhoto(p, g); if (s) scored.push({ p, ...s, score: s.score - 0.1 }); });
+    const ranked = scored.sort((a, b) => rank(b) - rank(a)), keep = [];
+    const urls = new Set();
+    for (const x of ranked) {
+      if (keep.length === g.n) break;
+      if (urls.has(x.p.imageUrl)) continue; // two products sharing one photo
+      urls.add(x.p.imageUrl);
+      const t = await shareTile(x, g);
+      if (await neutral(t)) keep.push({ x, t });
+    }
+    keep.sort((a, b) => b.x.p.lab[0] - a.x.p.lab[0]);
+    // Short of photos: plain black tiles, spread evenly through the mosaic
+    tiles = keep.map(k => k.t);
+    const blanks = g.n - tiles.length;
+    if (blanks) console.warn(`${pg.slug}: share image has ${tiles.length} neutral black photos for ${g.n} tiles`);
+    for (let i = 0; i < blanks; i++) tiles.splice(Math.round((i + 0.5) * g.n / blanks), 0, null);
+  }
   const html = `<!DOCTYPE html><html><head><link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@600&display=block" rel="stylesheet"><style>
 *{margin:0;box-sizing:border-box}body{width:1200px;height:630px;overflow:hidden;background:${pg.wheel[0].hex}}
-.m{display:grid;grid-template-columns:repeat(${COLS},${TILE_W}px);grid-auto-rows:${TILE_H}px}.m img{width:100%;height:100%;object-fit:cover;display:block}
+.m{display:grid;grid-template-columns:repeat(${g.cols},${g.w}px);grid-auto-rows:${g.h}px}.m img{width:100%;height:100%;object-fit:cover;display:block}
 .l{position:absolute;left:44px;bottom:44px;background:#FAF6F1;border-radius:22px;padding:28px 38px 30px;box-shadow:0 12px 40px rgba(40,20,14,.35)}
 .l b{display:block;font:400 64px/1.05 Gloock,serif;color:#2A1A14}.l span{display:block;margin-top:12px;font:600 30px/1.2 'Hanken Grotesk',sans-serif;color:#5C3D30}
-</style></head><body><div class="m">${tiles.map(t => `<img src="data:image/jpeg;base64,${t.toString('base64')}">`).join('')}</div>
+</style></head><body><div class="m">${tiles.map(t => t ? `<img src="data:image/jpeg;base64,${t.toString('base64')}">` : '<i style="background:#141414"></i>').join('')}</div>
 <div class="l"><b>${esc(capFirst(pg.name))} lipstick</b><span>${roughly(pg.count)} lipsticks · Lipstick Color Finder</span></div></body></html>`;
   shareBrowser ||= await require('playwright').chromium.launch();
   const page = await shareBrowser.newPage({ viewport: { width: 1200, height: 630 } });
@@ -903,6 +928,8 @@ function pickServer() {
     // The black page takes what measures as black, as the wheel's Onyx does: navy, deep purple and dark
     // green lipsticks are nearest Onyx too (the wheel has no blue, green or near-black purple) but aren't black
     const members = pg.wheel.some(c => isBlackLab(c.lab)) ? products.filter(p => isBlackLab(p.lab)) : products.filter(p => pg.colors.includes(p.nearest));
+    // discontinued ones too, for the black share image, which has few neutral black photos to draw on
+    pg.retired = members.filter(p => p.discontinued && tidy(p) && LISTED_FORMATS.includes(p.format)).map(p => ({ ...p, d: Math.min(...pg.wheel.map(c => utils.deltaE(c.lab, p.lab))) }));
     const current = members.filter(p => !p.discontinued);
     pg.count = members.length;
     pg.current = current.length;
