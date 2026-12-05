@@ -1975,7 +1975,9 @@ function parseSharedLink(search) {
     const RENAMED = { 'raspberry-sorbet':'lilac-pink', 'azalea':'peachy-pink', 'hot-magenta':'hot-pink', 'bubblegum':'classic-pink', 'tea-rose':'rose', 'flamingo':'bright-pink', 'cerise':'deep-rose' };
     const slug = RENAMED[wheel.toLowerCase()] || wheel.toLowerCase();
     const c = LIPSTICK_DATA.find(c => c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug);
-    if (c) return { type:'color', hex:c.hex.toLowerCase() };
+    // step=-2..2 opens on that step of the tone strip (the shade pages' lighter/deeper squares)
+    const step = Number(q.get('step'));
+    if (c) return { type:'color', hex:c.hex.toLowerCase(), step: Number.isInteger(step) && step >= -2 && step <= 2 ? step : 0 };
   }
   if (brand && dupe) return { type:'dupe', brand, shade:dupe };
   if (q.get('mode') === 'dupe') return { type:'dupe' };
@@ -4447,8 +4449,16 @@ function App() {
     }));
     return { ...base, ramp };
   }, [selectedColor?.id, selectedColor?.hex, mode, dataReady]);
+  // A wheel link's step is used once, after the catalogue loads (until then no step counts as having lipsticks)
+  const linkStep = React.useRef(initialLink?.step || 0);
   React.useEffect(() => {
-    setToneIdx(toneRamp ? toneRamp.anchorIdx : null);
+    let i = toneRamp ? toneRamp.anchorIdx : null;
+    if (toneRamp && linkStep.current && dataReady) {
+      const want = toneRamp.anchorIdx + linkStep.current;
+      if (toneRamp.ramp[want]?.hasMatch) i = want;
+      linkStep.current = 0;
+    }
+    setToneIdx(i);
   }, [toneRamp]);
   function handleToneIdxChange(i) {
     setToneIdx(prev => {

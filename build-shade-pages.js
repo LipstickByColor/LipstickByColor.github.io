@@ -294,7 +294,10 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
           </span>
         </a></li>`;
   // The big box's pictures: the wheel's tone strip, and the lipsticks around the color as dots (this one ringed)
-  const ramp = c => `<span class="ramp" aria-hidden="true">${c.ramp.map(h => `<i style="background:${h}"></i>`).join('')}</span>`;
+  // Each square opens the color wheel on that step of its tone strip (step=-2..2, 0 is the color itself)
+  const STEP_NAMES = ['Lightest', 'Lighter', 'This color', 'Deeper', 'Deepest'];
+  const ramp = c => `<span class="ramp">${c.ramp.map((h, i) =>
+    `<a href="${wheelUrl(c)}${i === 2 ? '' : `&amp;step=${i - 2}`}" style="background:${h}" title="${STEP_NAMES[i]}" aria-label="${esc(c.name)}, ${STEP_NAMES[i].toLowerCase()}, on the color wheel"></a>`).join('')}</span>`;
   // Spread to fill the box (each axis scaled to its widest lipstick), so the neighbors read as a cloud around the color
   const dots = c => {
     const sx = 130 / Math.max(2, ...c.dots.map(([x]) => Math.abs(x))), sy = 50 / Math.max(1.5, ...c.dots.map(([, y]) => Math.abs(y)));
@@ -426,14 +429,16 @@ ${DETAIL_CSS}
 .near h2{font-size:36px;line-height:1.05;text-wrap:balance}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .tile{background:#3A261E;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px;color:#FAF6F1;transition:background .15s}
-a.tile:hover{background:#4A3329;color:#FAF6F1}
+a.tile:hover,.tile-link:has(.stretch:hover){background:#4A3329;color:#FAF6F1}
+.tile-link{position:relative}.tile-link h3 a{color:inherit}.stretch::after{content:'';position:absolute;inset:0;border-radius:18px}
 .tile h3{font-family:'Gloock',serif;font-weight:400;font-size:24px;line-height:1.15}
 .tile p{font-size:14px;line-height:1.55;color:#E6D6CC;text-wrap:pretty}
 .tile .go{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .tile .go a{color:#FAF6F1}.tile .go a:hover{color:#E8B4C0}
-.ramp{display:flex;height:120px;border-radius:12px;overflow:hidden}.ramp i{flex:1}
-.ramp-link{display:flex;flex-direction:column;gap:8px;color:#FAF6F1;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
-.ramp-link:hover{color:#E8B4C0}.ramp-link .ramp{height:56px}
+.ramp{position:relative;z-index:1;display:flex;height:120px;border-radius:12px;overflow:hidden}
+.ramp a{flex:1;transition:flex .15s,box-shadow .15s}.ramp a:hover,.ramp a:focus-visible{flex:1.35;box-shadow:inset 0 0 0 3px #FAF6F1;outline:none}
+.ramp-link{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.ramp-link>a{color:#FAF6F1;align-self:flex-start}.ramp-link>a:hover{color:#E8B4C0}.ramp-link .ramp{height:56px}
 .dots{display:block;width:100%;height:120px;background:#F4ECE6;border-radius:12px}
 .button{align-self:flex-start;margin-top:8px;background:#FAF6F1;color:#2A1A14;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:15px 26px;border-radius:40px;transition:background .15s}
 .button:hover{background:#E8B4C0;color:#2A1A14}
@@ -512,7 +517,7 @@ ${budget.length ? rows(`${esc(Name)} lipsticks under $15`, '', 'budget') : ''}
         <div class="tile">
           <h3>Lighter or deeper</h3>
           <p>The same color in five depths, from lightest to deepest, on the color wheel.</p>${pg.wheel.map(c => `
-          <a class="ramp-link" href="${wheelUrl(c)}"><span>${esc(c.name)} →</span>${ramp(c)}</a>`).join('')}
+          <div class="ramp-link"><a href="${wheelUrl(c)}">${esc(c.name)} →</a>${ramp(c)}</div>`).join('')}
         </div>
         <div class="tile">
           ${dots(primary)}
@@ -520,12 +525,12 @@ ${budget.length ? rows(`${esc(Name)} lipsticks under $15`, '', 'budget') : ''}
           <p>Every lipstick close to this color, a touch cooler, warmer, lighter or deeper.</p>
           <span class="go">${pg.wheel.map(c => `<a href="${nearbyUrl(c)}">${esc(c.name)} on the color chart →</a>`).join('')}</span>
         </div>` : `
-        <a class="tile" href="${wheelUrl(primary)}">
+        <div class="tile tile-link">
           ${ramp(primary)}
-          <h3>Lighter or deeper</h3>
+          <h3><a class="stretch" href="${wheelUrl(primary)}">Lighter or deeper</a></h3>
           <p>The same color in five depths, from lightest to deepest.</p>
           <span class="go">Color wheel →</span>
-        </a>
+        </div>
         <a class="tile" href="${nearbyUrl(primary)}">
           ${dots(primary)}
           <h3>Nearby shades</h3>
