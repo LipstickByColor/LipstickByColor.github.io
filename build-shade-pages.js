@@ -660,8 +660,10 @@ function writeGuideCards(pages) {
     // not already in the row above
     for (const c of pg.wheel) {
       const mine = pg.listed.filter(p => p.color === c);
-      c.top = await withPhotos(mine, TOP);
-      c.budget = await withPhotos(mine.filter(p => p.tier === '$' && !c.top.includes(p)), BUDGET);
+      // One lipstick per brand in a row, so one brand's near-identical shades don't fill it
+      const oneEach = list => { const seen = new Set(); return list.filter(p => !seen.has(p.brand) && seen.add(p.brand)); };
+      c.top = await withPhotos(oneEach(mine), TOP);
+      c.budget = await withPhotos(oneEach(mine.filter(p => p.tier === '$' && !c.top.includes(p))), BUDGET);
     }
     const byDistance = list => list.sort((a, b) => a.d - b.d);
     const top = byDistance(pg.wheel.flatMap(c => c.top)), budget = byDistance(pg.wheel.flatMap(c => c.budget));
