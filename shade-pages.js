@@ -54,9 +54,9 @@ const PAGES = [
   { slug: 'lilac-pink', family: 'Pink', colors: ['Lilac Pink'], name: 'Pale cool pink', more: 'Lilac Pinks', aka: 'lilac pink',
     known: [['Huda Beauty Baby Pink', 'huda beauty', 'baby pink'], ['Dior Pink Lilac', 'dior', 'pink lilac'], ['NARS Wishing Star', 'nars', 'wishing star']],
     intro: 'A very light pink with a cool, slightly purple lean, often called lilac pink.' },
-  { slug: 'baby-pink', family: 'Pink', colors: ['Ballet Pink'], name: 'Baby pink', more: 'Pale Pinks', aka: 'pale neutral pink',
+  { slug: 'soft-pink', family: 'Pink', colors: ['Ballet Pink'], name: 'Soft pink', more: 'Baby Pinks', aka: 'baby pink',
     known: [['Fresh Peony', 'fresh', 'peony'], ['NYX Pale Pink', 'nyx professional makeup', 'pale pink'], ['Charlotte Tilbury Kim K.W', 'charlotte tilbury', 'kim k w']],
-    intro: 'A very light, clear pink, neither warm nor cool.' },
+    intro: 'A very light, clear pink, neither warm nor cool, often called baby pink.' },
   { slug: 'light-pink', family: 'Pink', colors: ['Bright Pink'], name: 'Light pink',
     known: [['Revlon Gentlemen Prefer Pink', 'revlon', 'gentlemen prefer pink'], ["L'Oréal Rosy Utopia", 'l oreal', 'rosy utopia'], ['Pat McGrath Prima Donna', 'pat mcgrath labs', 'prima donna']],
     intro: 'A light, clear pink with more color than the palest pinks, neither warm nor cool.' },
@@ -94,7 +94,7 @@ const PAGES = [
 ];
 
 // Pages that were renamed after going live: old slug → new. The old address gets a page that sends visitors on.
-const MOVED = { 'deep-cool-red': 'black-cherry', 'dark-red': 'deep-red' };
+const MOVED = { 'deep-cool-red': 'black-cherry', 'dark-red': 'deep-red', 'baby-pink': 'soft-pink' };
 
 const pageUrl = p => `/shades/${p.slug}/`;
 // The page a wheel color is on, if any

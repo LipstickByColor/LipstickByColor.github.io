@@ -235,12 +235,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://lipstickcolorfinder.com/shades/baby-pink/</loc>
-    <lastmod>2026-12-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://lipstickcolorfinder.com/shades/warm-pink/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
@@ -272,6 +266,12 @@
   </url>
   <url>
     <loc>https://lipstickcolorfinder.com/shades/deep-red/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://lipstickcolorfinder.com/shades/soft-pink/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
