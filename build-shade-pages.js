@@ -272,11 +272,19 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
       <p class="chart-line">${after}</p>` : ''}
     </section>`;
   const seeMore = (href, text) => `<a class="pill" href="${href}">${text} →</a>`;
-  const after = (list, shown) => list.filter(p => !shown.includes(p));
   const dual = pg.wheel.length > 1;
-  // One see-more card per wheel color; on a two-color page each names its color
-  const moreCards = (line, list, shown, filters = c => []) => pg.wheel.map(c =>
-    moreCard(wheelUrl(c, filters(c)), dual ? `${line}: ${esc(c.name)}` : line, after(list, shown).filter(p => !dual || p.color === c), dual && c.hex)).join('');
+  // A list with a row per wheel color (one row on most pages), each ending in a see-more card for its color;
+  // on a two-color page each row is labeled with its color
+  const rows = (heading, sub, key, line, pool, filters = () => [], after = '') => `
+    <section class="matches">
+      <h2>${heading}</h2>
+      <p class="sub">${sub}</p>${pg.wheel.map(c => `${dual ? `
+      <p class="row-head"><i aria-hidden="true" style="background:${c.hex}"></i><b>${esc(c.name)}</b><span>${esc(c.lean)}</span></p>` : ''}
+      <ol class="grid${dual ? ' grid-row' : ''}"${dual ? ` aria-label="${esc(c.name)}"` : ''}>${c[key].map(card).join('')}${moreCard(wheelUrl(c, filters(c)), dual ? `${line} ${esc(c.name)}` : line,
+        pool(c).filter(p => p.color === c && !c.top.includes(p) && !c.budget.includes(p)), dual && c.hex)}
+      </ol>`).join('')}${after ? `
+      <p class="chart-line">${after}</p>` : ''}
+    </section>`;
   const chartLinks = dual ? pg.wheel.map(c => `<a class="u" href="${chartUrl(c)}">${esc(c.name)}</a>`).join(' or ') : `<a class="u" href="${chartUrl(primary)}">color chart</a>`;
   const bars = rows => `<ul class="bars">${rows.map(([label, n]) => `
           <li><span class="bar-label">${esc(label)}</span><span class="bar"><span style="width:${n}%"></span></span><span class="bar-n">${n}%</span></li>`).join('')}
@@ -314,6 +322,10 @@ body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.acce
 .dots{display:flex}
 .dots i{width:40px;height:40px;border-radius:50%;border:3px solid #fff;margin-left:-10px}
 .dots i:first-child{margin-left:0}
+.row-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:#5C3D30;margin-bottom:-6px}
+.grid+.row-head{margin-top:14px}
+.row-head i{width:18px;height:18px;border-radius:50%}
+.row-head b{font-family:'Gloock',serif;font-weight:400;font-size:20px;color:#2A1A14}
 .chart-line{font-size:14px;color:#5C3D30}
 .hero-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;font-size:14px}
 .pill{display:inline-block;background:#2A1A14;color:#FAF6F1;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:13px 22px;border-radius:40px;transition:background .15s}
@@ -375,7 +387,13 @@ body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.acce
   .facts{grid-template-columns:minmax(0,1fr);gap:40px}
   .cta{grid-template-columns:minmax(0,1fr);gap:28px;padding:32px 28px}
 }
-@media (max-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@media (max-width:640px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  /* A two-color page's rows scroll sideways on phones, so both colors stay near the top */
+  .grid-row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 6px;scroll-padding:0 20px;scrollbar-width:none}
+  .grid-row::-webkit-scrollbar{display:none}
+  .grid-row>li{flex:0 0 42%;scroll-snap-align:start}
+}
 @media (max-width:540px){
   .swatches{padding:18px}
   .lip{width:96px}
@@ -414,11 +432,11 @@ ${siteHead(false)}
 
   <div class="in">
 ${grid(`Well-known ${esc(lc)} lipsticks`, 'Popular shades that measure as this color.', known)}
-${grid(`The closest ${esc(lc)} lipsticks`, `The ${top.length} lipsticks nearest in color, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.`, top,
-  moreCards(dual ? 'See more like' : `See more ${esc(lc)} lipsticks`, pg.listed, top),
+${rows(`The closest ${esc(lc)} lipsticks`, `The ${TOP} lipsticks nearest ${dual ? 'each shade' : 'in color'}, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.`,
+  'top', dual ? 'See more like' : `See more ${esc(lc)} lipsticks`, () => pg.listed, undefined,
   dual ? `Or find nearby shades on the color chart: ${chartLinks}.` : `Or find nearby shades on the ${chartLinks}.`)}
-${grid(`${esc(Name)} lipsticks under $15`, `The ${budget.length} nearest in color under $15, after the ones above.`, budget,
-  moreCards(dual ? 'Under $15 like' : 'See more under $15', pg.listed.filter(p => p.tier === '$' && !top.includes(p)), budget, c => c.cheap ? [['price', '1']] : []))}
+${budget.length ? rows(`${esc(Name)} lipsticks under $15`, `The ${BUDGET} nearest ${dual ? 'each shade ' : 'in color '}under $15, after the ones above.`,
+  'budget', dual ? 'Under $15 like' : 'See more under $15', () => pg.listed.filter(p => p.tier === '$'), c => c.cheap ? [['price', '1']] : []) : ''}
 
     <div class="facts">
       <section>
@@ -633,11 +651,15 @@ function writeGuideCards(pages) {
     // The lists below leave out the well-known ones shown above them
     const knownKeys = new Set(known.map(productKey));
     pg.listed = pg.listed.filter(p => !knownKeys.has(productKey(p)));
-    // A two-color page has a see-more card for each, so it lists one fewer of each kind
-    const extra = pg.wheel.length - 1;
-    const top = await withPhotos(pg.listed, TOP - extra);
-    // Under $15: the nearest ones not already in the list above
-    const budget = await withPhotos(pg.listed.filter(p => p.tier === '$' && !top.includes(p)), BUDGET - extra);
+    // Each of the page's wheel colors gets its own row: the nearest to it, then the nearest under $15
+    // not already in the row above
+    for (const c of pg.wheel) {
+      const mine = pg.listed.filter(p => p.color === c);
+      c.top = await withPhotos(mine, TOP);
+      c.budget = await withPhotos(mine.filter(p => p.tier === '$' && !c.top.includes(p)), BUDGET);
+    }
+    const byDistance = list => list.sort((a, b) => a.d - b.d);
+    const top = byDistance(pg.wheel.flatMap(c => c.top)), budget = byDistance(pg.wheel.flatMap(c => c.budget));
     const colors = pageColors(pg.wheel[0].hex);
     const shareImg = await shareImage(pg, colors, top);
     const dir = path.join(ROOT, pageUrl(pg));
