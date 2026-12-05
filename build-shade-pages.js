@@ -448,18 +448,6 @@ ${rows(`The closest ${esc(lc)} lipsticks`, `The ${TOP} lipsticks nearest ${dual 
 ${budget.length ? rows(`${esc(Name)} lipsticks under $15`, `The ${BUDGET} nearest ${dual ? 'each shade ' : 'in color '}under $15, after the ones above.`,
   'budget', dual ? 'Under $15 like' : 'See more under $15', () => pg.listed.filter(p => p.tier === '$'), c => c.cheap ? [['price', '1']] : []) : ''}
 
-    <div class="facts">
-      <section>
-        <h2>By finish</h2>
-        ${bars(pg.finishes)}
-      </section>
-      <section>
-        <h2>By price</h2>
-        ${bars(pg.prices)}
-      </section>
-    </div>
-    <p class="note" style="margin-top:20px">Out of the ${fmt(pg.current)} ${esc(lc)} lipsticks still on sale. Each lipstick's color is measured from its product photo and grouped with the wheel color it is nearest to. <a class="u" href="/color-science/">How we measure color</a></p>
-
     <div class="cta-wrap"><section class="cta">
       <div class="cta-text">
         <span class="eyebrow">Filter them your way</span>
@@ -472,6 +460,18 @@ ${budget.length ? rows(`${esc(Name)} lipsticks under $15`, `The ${BUDGET} neares
         <div><span class="filters-label">${label}</span>${pills.map(([text, f]) => `<a href="${wheelUrl(c, [f])}">${esc(text)}</a>`).join('')}</div>`).join('')}`).join('')}
       </div>
     </section></div>
+
+    <div class="facts">
+      <section>
+        <h2>By finish</h2>
+        ${bars(pg.finishes)}
+      </section>
+      <section>
+        <h2>By price</h2>
+        ${bars(pg.prices)}
+      </section>
+    </div>
+    <p class="note" style="margin-top:20px">Out of the ${fmt(pg.current)} ${esc(lc)} lipsticks still on sale. Each lipstick's color is measured from its product photo and grouped with the wheel color it is nearest to. <a class="u" href="/color-science/">How we measure color</a></p>
 
     <nav class="more" aria-label="Other shades">
       <div class="more-head"><span class="eyebrow">More ${esc(FAMILY_HEADS[pg.family].toLowerCase())}</span><hr>${guide ? `<a class="u" href="${guide[0]}">Read the ${guide[1]} →</a>` : ''}<a class="u" href="/shades/">All shades →</a></div>
