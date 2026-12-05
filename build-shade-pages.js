@@ -488,7 +488,7 @@ ${siteHead(false)}
         <p class="lede">${esc(pg.intro)} We found ${roughly(pg.count)} lipsticks in this color from ${fmt(pg.brandCount)} brands, out of over 24,000 we've measured.</p>
         <p class="hero-links">${dual
           ? pg.wheel.map(c => seeMore(wheelUrl(c), `${esc(c.name)} on the color wheel`)).join('')
-          : `${seeMore(wheelUrl(primary), 'Open on the color wheel')}<a class="u" href="${chartUrl(primary)}">See it on the color chart</a>`}</p>
+          : seeMore(wheelUrl(primary), 'Open on the color wheel')}</p>
         <p class="trust"><span>Not sponsored</span><i aria-hidden="true"></i><span>Updated ${updated}</span></p>
       </div>
       <div class="swatches">${map ? `
