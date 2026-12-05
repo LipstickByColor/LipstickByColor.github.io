@@ -2,60 +2,88 @@
 // Each page covers one or more wheel colors (names as in LIPSTICK_DATA in lipstick-utils.js)
 // and lists the lipsticks nearest those colors. The page's name is the one people search for;
 // the wheel keeps its own names. A wheel color can be on one page only.
-//   name   the H1 and the start of the title, in sentence case
-//   also   a second way to say it, used in the title and description (optional)
+//   name   the H1 and the start of the title, in sentence case: the phrase people search most
+//   more   a second searched phrase for the end of the title, plural ("Orange-Reds"); "Across Brands" if none
+//   aka    another name for the color, in brackets in the description (dropped if it makes it too long)
+//   desc   how the description names the color, if not the name ("pale nude pink")
+//   known  three well-known lipsticks in this color: [shown as, brand, part of the shade name], as in the
+//          catalogue. Named in the description and shown at the top of the page, so each must be on the page.
 //   intro  a sentence or two under the H1
 const PAGES = [
   // Red
   { slug: 'bright-orange-red', family: 'Red', colors: ['Poppy', 'Vermilion'], name: 'Bright orange-red',
+    known: [['MAC Lady Danger', 'mac cosmetics', 'lady danger'], ['Revlon Fire & Ice', 'revlon', 'fire & ice'], ['Maybelline More Scarlet', 'maybelline', 'more scarlet']],
     intro: 'A vivid red with a strong orange lean. It reads warmer and louder than a classic red.' },
   { slug: 'bright-red', family: 'Red', colors: ['Signal Red'], name: 'Bright red',
+    known: [['Charlotte Tilbury Hot Emily', 'charlotte tilbury', 'hot emily'], ['Chanel Imperturbable', 'chanel', 'imperturbable'], ['Tom Ford Empire', 'tom ford', 'empire']],
     intro: 'A light, vivid true red, neither orange nor blue. One of the brightest reds there is.' },
-  { slug: 'raspberry-red', family: 'Red', colors: ['Raspberry Red'], name: 'Raspberry red', also: 'bright blue-red',
-    intro: 'A bright red with a blue lean, between a true red and a pink.' },
-  { slug: 'classic-red', family: 'Red', colors: ['Classic Red', 'Ruby'], name: 'Classic red', also: 'true red',
+  { slug: 'deep-cool-red', family: 'Red', colors: ['Raspberry Red'], name: 'Deep cool red', more: 'Raspberry Reds', aka: 'raspberry',
+    known: [['NARS Dragon Girl', 'nars', 'dragon girl'], ['Maybelline Capricious', 'maybelline', 'capricious'], ['Chanel Immobile', 'chanel', 'immobile']],
+    intro: 'A red with a blue lean, between a true red and a pink.' },
+  { slug: 'true-red', family: 'Red', colors: ['Classic Red', 'Ruby'], name: 'True red', more: 'Classic Reds', aka: 'classic red, not orange or blue',
+    known: [['MAC Ruby Woo', 'mac cosmetics', 'ruby woo'], ['Dior 999', 'dior', '999'], ['MAC Russian Red', 'mac cosmetics', 'russian red']],
     intro: 'The balanced red in the middle: neither orange nor blue, at a medium depth.' },
-  { slug: 'orange-red', family: 'Red', colors: ['Tomato'], name: 'Orange-red',
-    intro: 'A medium red with an orange lean, warmer than a classic red.' },
-  { slug: 'cherry-red', family: 'Red', colors: ['Cherry'], name: 'Cherry red', also: 'blue-red',
-    intro: 'A medium red with a blue lean. Cooler than a classic red.' },
-  { slug: 'deep-red', family: 'Red', colors: ['Scarlet'], name: 'Deep red',
+  { slug: 'warm-red', family: 'Red', colors: ['Tomato'], name: 'Warm red', more: 'Orange-Reds', aka: 'medium orange-red',
+    known: [['MAC Chili', 'mac cosmetics', 'chili'], ['Revlon Extra Spicy', 'revlon', 'extra spicy'], ['Dior Fahrenheit', 'dior', 'fahrenheit']],
+    intro: 'A medium red with an orange lean, warmer than a true red.' },
+  { slug: 'cherry-red', family: 'Red', colors: ['Cherry'], name: 'Cherry red', more: 'Blue-Reds', aka: 'cool blue-red',
+    known: [['Revlon Cherries in the Snow', 'revlon', 'cherries in the snow'], ['Tom Ford Runway Rouge', 'tom ford', 'runway rouge'], ['Milani Red Label', 'milani', 'red label']],
+    intro: 'A medium red with a blue lean. Cooler than a true red.' },
+  { slug: 'dark-red', family: 'Red', colors: ['Scarlet'], name: 'Dark red', more: 'Deep Reds', aka: 'deep red',
+    known: [['Chanel Ever Red', 'chanel', 'ever red'], ['Maybelline Rich Ruby', 'maybelline', 'rich ruby'], ["L'Oréal Le Rouge Paris", 'l oreal', 'le rouge paris']],
     intro: 'A dark, saturated true red, deeper than a classic red without turning brown or purple.' },
-  { slug: 'oxblood', family: 'Red', colors: ['Oxblood'], name: 'Oxblood', also: 'dark red-brown',
-    intro: 'A deep red with a brown cast. Darker and more muted than a deep red.' },
-  { slug: 'black-cherry', family: 'Red', colors: ['Black Cherry'], name: 'Black cherry', also: 'deep blue-red',
+  { slug: 'oxblood', family: 'Red', colors: ['Oxblood'], name: 'Oxblood', more: 'Deep Brownish Reds', aka: 'almost red-brown',
+    known: [['MAC Dubonnet', 'mac cosmetics', 'dubonnet'], ['Pat McGrath Vendetta', 'pat mcgrath labs', 'vendetta'], ['Maybelline Plum Rule', 'maybelline', 'plum rule']],
+    intro: 'A deep red, almost a red-brown. More muted than a dark red.' },
+  { slug: 'black-cherry', family: 'Red', colors: ['Black Cherry'], name: 'Black cherry', more: 'Dark Blue-Reds', aka: 'dark blue-red',
+    known: [['Maybelline Divine Wine', 'maybelline', 'divine wine'], ['Revlon Vampire Love', 'revlon', 'vampire love'], ['MAC D For Danger', 'mac cosmetics', 'd for danger']],
     intro: 'A deep red with a blue lean, close to wine.' },
-  { slug: 'brick-red', family: 'Red', colors: ['Brick'], name: 'Brick red', also: 'warm deep red-brown',
+  { slug: 'brick-red', family: 'Red', colors: ['Brick'], name: 'Brick red', more: 'Brown-Reds', aka: 'warm brown-red',
+    known: [['MAC Paramount', 'mac cosmetics', 'paramount'], ['Merit Tiger', 'merit', 'tiger'], ["Charlotte Tilbury So 90's", 'charlotte tilbury', "so 90's"]],
     intro: 'A deep red with an orange-brown lean, warmer than oxblood.' },
   // Pink
-  { slug: 'pale-nude-pink', family: 'Pink', colors: ['Ballet'], name: 'Pale nude pink',
+  { slug: 'nude-pink', family: 'Pink', colors: ['Ballet'], name: 'Nude pink', more: 'Light Nudes', desc: 'pale nude pink',
+    known: [['MAC Oyster Girl', 'mac cosmetics', 'oyster girl'], ['Charlotte Tilbury Crystal Happikiss', 'charlotte tilbury', 'crystal happikiss'], ['Dior Diornatural', 'dior', 'diornatural']],
     intro: 'A very light pink with a beige lean, close to a nude.' },
-  { slug: 'lilac-pink', family: 'Pink', colors: ['Lilac Pink'], name: 'Lilac pink', also: 'pale cool pink',
+  { slug: 'lilac-pink', family: 'Pink', colors: ['Lilac Pink'], name: 'Lilac pink', more: 'Pale Cool Pinks', aka: 'pale cool pink',
+    known: [['Huda Beauty Baby Pink', 'huda beauty', 'baby pink'], ['Dior Pink Lilac', 'dior', 'pink lilac'], ['NARS Wishing Star', 'nars', 'wishing star']],
     intro: 'A pale pink with a cool, slightly purple lean.' },
-  { slug: 'pale-pink', family: 'Pink', colors: ['Ballet Pink'], name: 'Pale pink',
+  { slug: 'baby-pink', family: 'Pink', colors: ['Ballet Pink'], name: 'Baby pink', more: 'Pale Pinks', aka: 'pale neutral pink',
+    known: [['Fresh Peony', 'fresh', 'peony'], ['NYX Pale Pink', 'nyx professional makeup', 'pale pink'], ['Charlotte Tilbury Kim K.W', 'charlotte tilbury', 'kim k w']],
     intro: 'A light, clear pink, neither warm nor cool.' },
-  { slug: 'light-pink', family: 'Pink', colors: ['Bright Pink'], name: 'Light pink', also: 'bright light pink',
-    intro: 'A light pink with more color than a pale pink.' },
-  { slug: 'peachy-pink', family: 'Pink', colors: ['Peachy Pink'], name: 'Peachy pink', also: 'light warm pink',
+  { slug: 'light-pink', family: 'Pink', colors: ['Bright Pink'], name: 'Light pink',
+    known: [['Revlon Gentlemen Prefer Pink', 'revlon', 'gentlemen prefer pink'], ["L'Oréal Rosy Utopia", 'l oreal', 'rosy utopia'], ['Pat McGrath Prima Donna', 'pat mcgrath labs', 'prima donna']],
+    intro: 'A light pink with more color than a baby pink.' },
+  { slug: 'peachy-pink', family: 'Pink', colors: ['Peachy Pink'], name: 'Peachy pink', aka: 'light warm pink',
+    known: [['MAC Angel', 'mac cosmetics', 'angel'], ['Charlotte Tilbury Pillow Talk', 'charlotte tilbury', 'pillow talk'], ['NARS Orgasm', 'nars', 'orgasm']],
     intro: 'A light pink with a warm, peach lean.' },
   { slug: 'rose-pink', family: 'Pink', colors: ['Rose'], name: 'Rose pink',
+    known: [['Revlon Pink in the Afternoon', 'revlon', 'pink in the afternoon'], ['Clinique Peony Pop', 'clinique', 'peony pop'], ['e.l.f. Pinkies Up', 'e.l.f. cosmetics', 'pinkies up']],
     intro: 'A medium pink with a warm lean, brighter than a dusty rose.' },
-  { slug: 'medium-warm-pink', family: 'Pink', colors: ['Rosy Pink'], name: 'Medium warm pink',
+  { slug: 'warm-pink', family: 'Pink', colors: ['Rosy Pink'], name: 'Warm pink', desc: 'medium warm pink',
+    known: [['Dior Iconic Rose', 'dior', 'iconic rose'], ['Rare Beauty Confident', 'rare beauty', 'confident'], ['MAC Pink Peppermint', 'mac cosmetics', 'pink peppermint']],
     intro: 'A medium pink with a warm lean, softer than rose pink.' },
-  { slug: 'medium-pink', family: 'Pink', colors: ['Classic Pink'], name: 'Medium pink', also: 'medium true pink',
+  { slug: 'medium-pink', family: 'Pink', colors: ['Classic Pink'], name: 'Medium pink', aka: 'medium neutral pink',
+    known: [['Maybelline Kneehigh', 'maybelline', 'kneehigh'], ['Revlon Primrose', 'revlon', 'primrose'], ['MAC Love Child', 'mac cosmetics', 'love child']],
     intro: 'A medium pink, neither warm nor cool.' },
-  { slug: 'hot-pink', family: 'Pink', colors: ['Hot Pink'], name: 'Hot pink', also: 'vivid pink',
+  { slug: 'hot-pink', family: 'Pink', colors: ['Hot Pink'], name: 'Hot pink', more: 'Bright Pinks', aka: 'bright pink',
+    known: [['Dior Rose Blues', 'dior', 'rose blues'], ['MAC Lipstick Snob', 'mac cosmetics', 'lipstick snob'], ['MAC No Photos', 'mac cosmetics', 'no photos']],
     intro: 'A vivid, saturated pink.' },
-  { slug: 'deep-rose', family: 'Pink', colors: ['Deep Rose'], name: 'Deep rose', also: 'deep warm pink',
+  { slug: 'dark-pink', family: 'Pink', colors: ['Deep Rose'], name: 'Dark pink', more: 'Deep Rose Pinks', aka: 'deep rose',
+    known: [['Charlotte Tilbury Secret Salma', 'charlotte tilbury', 'secret salma'], ['Dior Rose Harpers', 'dior', 'rose harpers'], ['Maybelline Pink Wink', 'maybelline', 'pink wink']],
     intro: 'A deep pink with a warm lean, between a rose and a berry.' },
-  { slug: 'magenta', family: 'Pink', colors: ['Magenta'], name: 'Magenta', also: 'deep cool pink',
+  { slug: 'magenta', family: 'Pink', colors: ['Magenta'], name: 'Magenta', more: 'Fuchsia Pinks', aka: 'fuchsia',
+    known: [['MAC Flat Out Fabulous', 'mac cosmetics', 'flat out fabulous'], ['Revlon Wild Orchid', 'revlon', 'wild orchid'], ['Pat McGrath Extravaganza', 'pat mcgrath labs', 'extravaganza']],
     intro: 'A deep pink with a cool, purple lean.' },
-  { slug: 'dusty-rose', family: 'Pink', colors: ['Faded Rose'], name: 'Dusty rose',
+  { slug: 'dusty-rose', family: 'Pink', colors: ['Faded Rose'], name: 'Dusty rose', aka: 'muted warm pink',
+    known: [["MAC Thanks, It's MAC!", 'mac cosmetics', 'thanks its mac'], ['Dior Nude Look', 'dior', 'nude look'], ['Revlon Gut Instinct', 'revlon', 'gut instinct']],
     intro: 'A muted medium pink with a warm, brownish lean.' },
-  { slug: 'pink-nude', family: 'Pink', colors: ['Dusty Cedar'], name: 'Pink nude',
+  { slug: 'mauve-pink', family: 'Pink', colors: ['Dusty Cedar'], name: 'Mauve pink', more: 'Pink Nudes', aka: 'muted pink nude',
+    known: [["L'Oréal Mica", 'l oreal', 'mica'], ['Dior Rose des Vents', 'dior', 'rose des vents'], ['MAC Mehr', 'mac cosmetics', 'mehr']],
     intro: 'A muted pink with a brown lean, deeper than a dusty rose.' },
   // Black
-  { slug: 'black', family: 'Black', colors: ['Onyx'], name: 'Black',
+  { slug: 'black', family: 'Black', colors: ['Onyx'], name: 'Black', desc: 'black and near-black',
+    known: [['NYX Alien', 'nyx professional makeup', 'alien'], ['KVD Beauty Black Briar', 'kvd beauty', 'black briar'], ['Maybelline Explorer', 'maybelline', 'explorer']],
     intro: 'Black and near-black lipsticks.' },
 ];
 
@@ -72,6 +100,7 @@ const shadePageFor = wheelName => PAGES.find(p => p.colors.includes(wheelName)) 
       if (colors.has(c)) throw new Error(`shade-pages: "${c}" is on two pages`);
       colors.add(c);
     }
+    if (!p.known || p.known.length !== 3) throw new Error(`shade-pages: "${p.slug}" needs three known lipsticks`);
   }
 }
 
