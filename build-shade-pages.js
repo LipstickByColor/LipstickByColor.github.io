@@ -299,7 +299,7 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
   const grid = (heading, sub, items, more = '', after = '') => !items.length ? '' : `
     <section class="matches">
       <h2>${heading}</h2>
-      <p class="sub">${sub}</p>
+      ${sub ? `<p class="sub">${sub}</p>` : ''}
       <ol class="grid">${items.map(card).join('')}${more}
       </ol>${after ? `
       <p class="chart-line">${after}</p>` : ''}
@@ -483,7 +483,7 @@ ${siteHead(false)}
   </div>
 
   <div class="in">
-${grid(`Well-known ${esc(lc)} lipsticks`, 'Popular shades that measure as this color.', known)}
+${grid(`Popular ${esc(lc)} lipsticks`, '', known)}
 ${rows(`The closest ${esc(lc)} lipsticks`, `The ${TOP} lipsticks nearest ${dual ? 'each shade' : 'in color'}, any brand, any price. Lip liners, oils and balms are left out, and so are discontinued shades.`,
   'top', dual ? 'See more like' : `See more ${esc(lc)} lipsticks`, () => pg.listed, undefined,
   dual ? `Or find nearby shades on the color chart: ${chartLinks}.` : `Or find nearby shades on the ${chartLinks}.`)}
