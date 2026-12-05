@@ -5,7 +5,7 @@
 // Reads the catalogue file in data-build/ (readCatalogue in page-utils.js), not the Supabase table.
 // Product photos are saved as small WebP thumbnails in /shades/assets/; ones already saved (here or
 // in /dupe-finder/assets/) are reused, and ones no page shows any more are removed.
-// Each page also gets a share image (<slug>-share.png). Don't edit the generated pages.
+// Each page also gets a share image (<slug>-share.jpg). Don't edit the generated pages.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -119,24 +119,90 @@ async function withPhotos(list, n) {
   return out;
 }
 
-// ── Share image ───────────────────────────────────────────────────────────────
 const LIP_PATH = 'M1 34C8 20 20 3 34 3C42 3 46 9 50 12C54 9 58 3 66 3C80 3 92 20 99 34C82 33 66 30 50 32C34 30 18 33 1 34Z M2 37C18 38 34 37 50 38C66 37 82 38 98 37C90 56 72 68 50 68C28 68 10 56 2 37Z';
-async function shareImage(pg, colors, top) {
-  const name = `${pg.slug}-share.png`;
-  const line = (t, size, y, opts = '') => `<text x="80" y="${y}" font-size="${size}" ${opts}>${t}</text>`;
-  const fit = (t, size) => Math.min(size, Math.floor(560 / (t.length * 0.52)));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="${colors.tint}"/>
-  <g font-family="Georgia, 'Times New Roman', serif" fill="#2A1A14">
-    ${line('LIPSTICK COLOR FINDER', 22, 112, `font-family="Helvetica, Arial, sans-serif" letter-spacing="4" fill="${TEXT_MID}"`)}
-    ${line(esc(capFirst(pg.name)), fit(pg.name, 84), 300)}
-    ${line('lipsticks', 84, 395, `font-style="italic" fill="${colors.accent}"`)}
-    ${line(`${fmt(pg.count)} shades from ${fmt(pg.brandCount)} brands, sorted by color`, 26, 540, `font-family="Helvetica, Arial, sans-serif" fill="${TEXT_MID}"`)}
-  </g>
-  <g transform="translate(700 120) scale(4.2)"><path d="${LIP_PATH}" fill="${pg.wheel[0].hex}"/></g>
-  ${top.slice(0, 5).map((p, i) => `<circle cx="${738 + i * 82}" cy="480" r="32" fill="${p.hex}" stroke="${CREAM}" stroke-width="4"/>`).join('')}
-</svg>`;
-  await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(path.join(IMG_DIR, name));
+// ── Share image ───────────────────────────────────────────────────────────────
+// A mosaic of the page's lipsticks, edge to edge (6 across, 6 down), each tile cropped to the color in
+// its photo, with a label. Swatch photos are preferred: a photo scores by how much of it is the
+// lipstick's own color, so a smear on a plain background beats a tube in its packaging.
+// Photos are kept in data-build/share-photos/ (not committed), so reruns don't fetch them again.
+const SHARE_DIR = path.join(ROOT, 'data-build', 'share-photos');
+const COLS = 6, ROWS = 6, TILE_W = 1200 / COLS, TILE_H = 630 / ROWS, SHARE_POOL = 200;
+const srgbToLab = (r, g, b) => {
+  const lin = v => (v /= 255) > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92;
+  const [R, G, B] = [lin(r), lin(g), lin(b)];
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  const x = f((R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047), y = f(R * 0.2126 + G * 0.7152 + B * 0.0722), z = f((R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+};
+async function sharePhoto(p) {
+  if (!p.imageUrl) return null;
+  const file = path.join(SHARE_DIR, `${slug(`${p.brand} ${p.product} ${p.shade}`)}.webp`);
+  if (!fs.existsSync(file)) {
+    try { await sharp(await fetchImage(p.imageUrl)).flatten({ background: '#fff' }).resize(480, 480, { fit: 'inside' }).webp({ quality: 85 }).toFile(file); }
+    catch { return null; }
+  }
+  // On a 64 × 64 copy, mark the pixels near the lipstick's color, then find the tile-shaped window
+  // that is most purely that color. Its purity is the photo's score: a swatch has a large clean
+  // patch of color, a product shot mostly has tube, label and background.
+  const N = 64, { data } = await sharp(file).resize(N, N, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  // the page color's saturation (a clear gloss can measure near white even on a pink page)
+  const chroma = Math.max(Math.hypot(p.lab[1], p.lab[2]), p.color?.lab ? Math.hypot(p.color.lab[1], p.color.lab[2]) : 0);
+  const sum = new Float32Array((N + 1) * (N + 1)); // summed-area table of the near pixels
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, [L, a, b] = srgbToLab(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
+    // near the lipstick's color, and (for a colored lipstick) not a washed-out pixel of background or clear gloss
+    const near = Math.hypot(L - p.lab[0], a - p.lab[1], b - p.lab[2]) < 14 && (chroma < 10 || Math.hypot(a, b) > chroma * 0.6) ? 1 : 0;
+    sum[(y + 1) * (N + 1) + x + 1] = near + sum[y * (N + 1) + x + 1] + sum[(y + 1) * (N + 1) + x] - sum[y * (N + 1) + x];
+  }
+  const area = (x, y, w, h) => sum[(y + h) * (N + 1) + x + w] - sum[y * (N + 1) + x + w] - sum[(y + h) * (N + 1) + x] + sum[y * (N + 1) + x];
+  let best = null;
+  for (const frac of [0.55, 0.42, 0.3]) {
+    const w = Math.round(N * frac), h = Math.max(4, Math.round(w * TILE_H / TILE_W));
+    for (let y = 0; y + h <= N; y += 2) for (let x = 0; x + w <= N; x += 2) {
+      const purity = area(x, y, w, h) / (w * h) - (0.55 - frac) * 0.15; // a little in favor of larger windows
+      if (!best || purity > best.score) best = { score: purity, box: [x / N, y / N, (x + w) / N, (y + h) / N] };
+    }
+  }
+  return best && best.score > 0.5 ? { file, ...best } : null;
+}
+// The tile: the photo's cleanest window, at the tile's shape
+async function shareTile({ file, box }) {
+  const { width: W, height: H } = await sharp(file).metadata();
+  const left = Math.floor(box[0] * W), top = Math.floor(box[1] * H);
+  return sharp(file).extract({ left, top, width: Math.min(Math.ceil((box[2] - box[0]) * W), W - left), height: Math.min(Math.ceil((box[3] - box[1]) * H), H - top) })
+    .resize(TILE_W * 2, TILE_H * 2, { fit: 'cover' }).jpeg({ quality: 85 }).toBuffer();
+}
+let shareBrowser;
+async function shareImage(pg, colors, pool) {
+  const name = `${pg.slug}-share.jpg`;
+  fs.mkdirSync(SHARE_DIR, { recursive: true });
+  // The nearest lipsticks, one per brand, scored; the best scores fill the tiles, lightest first
+  const seen = new Set(), cands = pool.filter(p => p.imageUrl && !seen.has(p.brand) && seen.add(p.brand)).slice(0, SHARE_POOL);
+  const scored = [];
+  await eachLimited(cands, 8, async p => { const s = await sharePhoto(p); if (s) scored.push({ p, ...s }); });
+  // Few brands (black): a brand's other lipsticks fill the rest
+  if (scored.length < COLS * ROWS) {
+    const more = pool.filter(p => p.imageUrl && !cands.includes(p)).slice(0, SHARE_POOL);
+    await eachLimited(more, 8, async p => { const s = await sharePhoto(p); if (s) scored.push({ p, ...s, score: s.score - 0.2 }); });
+  }
+  // a clean swatch first, then the nearer to the page color (each ΔE unit counts like 3% purity)
+  const rank = x => x.score - x.p.d * 0.03;
+  const chosen = scored.sort((a, b) => rank(b) - rank(a)).slice(0, COLS * ROWS).sort((a, b) => b.p.lab[0] - a.p.lab[0]);
+  if (chosen.length < COLS * ROWS) console.warn(`${pg.slug}: share image has ${chosen.length} photos for ${COLS * ROWS} tiles`);
+  const tiles = await Promise.all(chosen.map(shareTile));
+  const html = `<!DOCTYPE html><html><head><link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@600&display=block" rel="stylesheet"><style>
+*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;overflow:hidden;background:${pg.wheel[0].hex}}
+.m{display:grid;grid-template-columns:repeat(${COLS},${TILE_W}px);grid-auto-rows:${TILE_H}px}.m img{width:100%;height:100%;object-fit:cover;display:block}
+.l{position:absolute;left:44px;bottom:44px;background:#FAF6F1;border-radius:22px;padding:28px 38px 30px;box-shadow:0 12px 40px rgba(40,20,14,.35)}
+.l b{display:block;font:400 64px/1.05 Gloock,serif;color:#2A1A14}.l span{display:block;margin-top:12px;font:600 30px/1.2 'Hanken Grotesk',sans-serif;color:#5C3D30}
+</style></head><body><div class="m">${tiles.map(t => `<img src="data:image/jpeg;base64,${t.toString('base64')}">`).join('')}</div>
+<div class="l"><b>${esc(capFirst(pg.name))} lipstick</b><span>${roughly(pg.count)} lipsticks · Lipstick Color Finder</span></div></body></html>`;
+  shareBrowser ||= await require('playwright').chromium.launch();
+  const page = await shareBrowser.newPage({ viewport: { width: 1200, height: 630 } });
+  await page.setContent(html, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: path.join(IMG_DIR, name), type: 'jpeg', quality: 86 });
+  await page.close();
   return `/shades/assets/${name}`;
 }
 
@@ -348,7 +414,7 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
 <!-- Generated by build-shade-pages.js from shade-pages.js. Do not edit. -->
 <html lang="en">
 <head>
-${HEAD(title, description, url, shareImg, `${Name} on a lip shape beside the colors of the closest ${lc} lipsticks`, jsonLd)}
+${HEAD(title, description, url, shareImg, `Swatches of ${lc} lipsticks from different brands`, jsonLd)}
 <style>
 ${BASE_CSS}
 body{--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.accent}}
@@ -944,12 +1010,13 @@ function pickServer() {
     const byDistance = list => list.sort((a, b) => a.d - b.d);
     const top = byDistance(pg.wheel.flatMap(c => c.top)), budget = byDistance(pg.wheel.flatMap(c => c.budget));
     const colors = pageColors(pg.wheel[0].hex);
-    const shareImg = await shareImage(pg, colors, top);
+    const shareImg = await shareImage(pg, colors, [...pg.listed].sort((a, b) => a.d - b.d));
     const dir = path.join(ROOT, pageUrl(pg));
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), shadePage(pg, known, top, budget, colors, shareImg));
     console.log(`wrote ${pageUrl(pg).slice(1)}index.html (${fmt(pg.count)} lipsticks, ${top.length} listed, ${budget.length} under $15, ${[...top, ...budget].filter(p => !p.img).length} without a photo)`);
   }
+  if (shareBrowser) await shareBrowser.close();
   if (picking) return pickServer();
   fs.writeFileSync(path.join(ROOT, 'shades', 'index.html'), hubPage(PAGES));
   console.log('wrote shades/index.html');
@@ -957,9 +1024,9 @@ function pickServer() {
   console.log(`wrote the shade cards in ${GUIDES.map(([f]) => f).join(' and ')}`);
 
   // Drop photos and share images no page shows any more
-  const shares = new Set(PAGES.map(pg => `${pg.slug}-share.png`));
+  const shares = new Set(PAGES.map(pg => `${pg.slug}-share.jpg`));
   for (const f of fs.readdirSync(IMG_DIR)) {
-    if ((f.endsWith('.webp') && !used.has(f)) || (f.endsWith('-share.png') && !shares.has(f))) fs.unlinkSync(path.join(IMG_DIR, f));
+    if ((f.endsWith('.webp') && !used.has(f)) || (/-share\.(png|jpg)$/.test(f) && !shares.has(f))) fs.unlinkSync(path.join(IMG_DIR, f));
   }
   // Pages no longer in shade-pages.js: their folders and sitemap entries go
   const slugs = new Set(PAGES.map(pg => pg.slug));
