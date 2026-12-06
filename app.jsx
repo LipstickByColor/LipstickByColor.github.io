@@ -1972,7 +1972,7 @@ function parseSharedLink(search) {
   const wheel = q.get('wheel');
   if (wheel) {
     // Wheel colors that were replaced keep working in old links
-    const RENAMED = { 'raspberry-sorbet':'lilac-pink', 'azalea':'peachy-pink', 'hot-magenta':'hot-pink', 'bubblegum':'classic-pink', 'tea-rose':'rose', 'flamingo':'bright-pink', 'cerise':'deep-rose' };
+    const RENAMED = { 'raspberry-sorbet':'lilac-pink', 'azalea':'peachy-pink', 'hot-magenta':'hot-pink', 'bubblegum':'classic-pink', 'tea-rose':'rose', 'flamingo':'bright-pink', 'cerise':'deep-rose', 'ballet':'pale-blush' };
     const slug = RENAMED[wheel.toLowerCase()] || wheel.toLowerCase();
     const c = LIPSTICK_DATA.find(c => c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug);
     // step=-2..2 opens on that step of the tone strip (the shade pages' lighter/deeper squares)

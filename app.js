@@ -3167,7 +3167,8 @@ function parseSharedLink(search) {
       'bubblegum': 'classic-pink',
       'tea-rose': 'rose',
       'flamingo': 'bright-pink',
-      'cerise': 'deep-rose'
+      'cerise': 'deep-rose',
+      'ballet': 'pale-blush'
     };
     const slug = RENAMED[wheel.toLowerCase()] || wheel.toLowerCase();
     const c = LIPSTICK_DATA.find(c => c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug);
