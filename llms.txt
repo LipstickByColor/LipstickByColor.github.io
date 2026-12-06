@@ -41,7 +41,6 @@ Each page lists the lipsticks nearest one color, across brands and prices, with 
 - [Deep muted red lipstick](https://lipstickcolorfinder.com/shades/oxblood/): a deep, muted red with a slight brown lean, often called oxblood.
 - [Deep cool red lipstick](https://lipstickcolorfinder.com/shades/black-cherry/): a deep red with a blue lean, often called black cherry.
 - [Deep warm red lipstick](https://lipstickcolorfinder.com/shades/brick-red/): a deep warm red with an orange-brown lean, often called brick red.
-- [Pale blush lipstick](https://lipstickcolorfinder.com/shades/pale-blush/): a very light, soft pink with a warm lean.
 - [Pale cool pink lipstick](https://lipstickcolorfinder.com/shades/lilac-pink/): a very light pink with a cool, slightly purple lean, often called lilac pink.
 - [Light pink lipstick](https://lipstickcolorfinder.com/shades/light-pink/): a light, clear pink with more color than the palest pinks, neither warm nor cool.
 - [Peachy pink lipstick](https://lipstickcolorfinder.com/shades/peachy-pink/): a light pink with a warm, peach lean.
