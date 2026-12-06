@@ -48,9 +48,6 @@ const PAGES = [
     known: [['MAC Paramount', 'mac cosmetics', 'paramount'], ["Charlotte Tilbury So 90's", 'charlotte tilbury', "so 90's"]],
     intro: 'A deep warm red with an orange-brown lean, often called brick red.' },
   // Pink
-  { slug: 'pale-blush', family: 'Pink', colors: ['Pale Blush'], name: 'Pale blush', more: 'Pale Warm Pinks', aka: 'pale warm pink',
-    known: [['MAC Oyster Girl', 'mac cosmetics', 'oyster girl'], ['Charlotte Tilbury Crystal Happikiss', 'charlotte tilbury', 'crystal happikiss'], ['Dior Diornatural', 'dior', 'diornatural']],
-    intro: 'A very light, soft pink with a warm lean.' },
   { slug: 'lilac-pink', family: 'Pink', colors: ['Lilac Pink'], name: 'Pale cool pink', more: 'Lilac Pinks', aka: 'lilac pink',
     known: [['Huda Beauty Baby Pink', 'huda beauty', 'baby pink'], ['Dior Pink Lilac', 'dior', 'pink lilac'], ['NARS Wishing Star', 'nars', 'wishing star']],
     intro: 'A very light pink with a cool, slightly purple lean, often called lilac pink.' },
@@ -91,7 +88,7 @@ const PAGES = [
 ];
 
 // Pages that were renamed after going live: old slug → new. The old address gets a page that sends visitors on.
-const MOVED = { 'deep-cool-red': 'black-cherry', 'dark-red': 'deep-red', 'baby-pink': 'light-pink', 'dark-pink': 'deep-pink', 'nude-pink': 'pale-blush' };
+const MOVED = { 'deep-cool-red': 'black-cherry', 'dark-red': 'deep-red', 'baby-pink': 'light-pink', 'dark-pink': 'deep-pink', 'nude-pink': 'lilac-pink', 'pale-blush': 'lilac-pink' };
 
 const pageUrl = p => `/shades/${p.slug}/`;
 // The page a wheel color is on, if any
