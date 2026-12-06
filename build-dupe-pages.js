@@ -250,11 +250,32 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg) {
     ],
   }).replace(/</g, '\\u003c');
 
-  const grid = (heading, intro, items) => !items.length ? '' : `
+  // The last card in each list: the rest in the Dupe Finder (the Color chart for a chartHex), with
+  // links that open it filtered. Finish and format only offer the original's own and close ones, and
+  // every link offered has results there with the card's base filters on.
+  const cardRows = pool => {
+    const brands = [...pool.reduce((n, p) => n.set(p.brand, (n.get(p.brand) || 0) + 1), new Map())]
+      .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b]) => b);
+    const ownFinishes = allowedFinishes(s, src) || FINISHES;
+    const ownFormats = LISTED_FORMATS.includes(src.format) ? [formatGroup(src.format)] : LISTED_FORMATS.filter(f => f !== 'Lip Crayon');
+    return [
+      ['Brand', brands.map(b => [brandName(b), ['fbrand', b]])],
+      ['Finish', ownFinishes.filter(f => pool.some(p => p.finish === f)).slice(0, 4).map(f => [f === 'Shimmer' ? 'Shimmer & Metallic' : f, ['finish', f]])],
+      ['Format', ownFormats.filter(f => pool.some(p => formatGroup(p.format) === f)).map(f => [FORMAT_PILLS[f] || FORMATS[f], ['format', f]])],
+    ].filter(([, pills]) => pills.length);
+  };
+  const moreCard = (base, pool, title) => `
+          <li><div class="card card-more">
+            <span class="more-eyebrow">${s.chartHex ? 'On the Color chart' : 'In the Dupe Finder'}</span>
+            <a class="more-title" href="${allUrl(s, src, base)}">${title}</a>${cardRows(pool).map(([label, pills]) => `
+            <div class="more-group"><span>${label}</span><div>${pills.map(([text, f]) => `<a href="${allUrl(s, src, [...base, f])}">${esc(text)}</a>`).join('')}<a class="more-plus" href="${allUrl(s, src, base)}">+ more</a></div></div>`).join('')}
+            <a class="more-all" href="${allUrl(s, src, base)}">See all →</a>
+          </div></li>`;
+  const grid = (heading, intro, items, more) => !items.length ? '' : `
     <section class="matches">
       <h2>${heading}</h2>${intro ? `
       <p class="sub">${intro}</p>` : ''}
-      <ol class="grid">${items.map(card(s, src)).join('')}
+      <ol class="grid">${items.map(card(s, src)).join('')}${more}
       </ol>
     </section>`;
 
@@ -345,7 +366,25 @@ h1{font-size:64px;line-height:1;letter-spacing:-.01em;text-wrap:balance}
 .matches+.matches{padding-top:64px}
 .matches h2{font-size:36px;line-height:1.05}
 .sub{font-size:14px;color:#5C3D30;margin-top:-12px}
-.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+/* The last card in a list: the rest in the finder, with filter links */
+.card.card-more{position:relative;background:#3A261E;border-color:#3A261E;color:#FAF6F1;padding:16px 14px;gap:12px;cursor:pointer}
+.card.card-more:hover{border-color:#3A261E;box-shadow:0 10px 28px rgba(42,26,20,.18)}
+/* See all covers the whole card, so a click anywhere on it opens every match; the title and pills sit above it */
+.more-all::after{content:'';position:absolute;inset:0;border-radius:inherit}
+.more-title,.more-group a{position:relative;z-index:1}
+.card-more:hover .more-all{color:#E8B4C0}
+.more-eyebrow{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#E8B4C0}
+.more-title{font-family:'Gloock',serif;font-size:19px;line-height:1.15;color:#FAF6F1}
+.more-title:hover,.more-all:hover{color:#E8B4C0}
+.more-group{display:flex;flex-direction:column;gap:6px}
+.more-group>span{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#C9B2A6}
+.more-group>div{display:flex;flex-wrap:wrap;gap:5px}
+.more-group a{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:14px;background:#4A3329;color:#FAF6F1;font-size:12px;transition:background .15s}
+.more-group a:hover{background:#6A4E42;color:#FAF6F1}
+.more-group a.more-plus{background:none;box-shadow:inset 0 0 0 1px #6A4E42;color:#E6D6CC}
+.more-group a.more-plus:hover{background:#4A3329;color:#FAF6F1}
+.more-all{margin-top:auto;align-self:flex-end;font-size:14px;font-weight:600;color:#FAF6F1}
 .card{display:flex;flex-direction:column;height:100%;background:#fff;border:1px solid #E0D0C4;border-radius:14px;overflow:hidden;transition:border-color .15s,box-shadow .15s}
 .card:hover{color:#2A1A14;border-color:#C87890;box-shadow:0 10px 28px rgba(42,26,20,.08)}
 .card-img{position:relative;height:140px;display:flex;align-items:center;justify-content:center}
@@ -464,8 +503,8 @@ ${DETAIL_CSS}
   </section>
 
   <div class="in">
-${grid(`Closest shades to ${nt(esc(s.short))}`, `The 5 closest shades${finishNote(s, src)}, any brand, any price.`, top)}
-${grid(`Closest shades to ${nt(esc(s.short))} under $15`, finishNote(s, src).replace(/^ in/, 'In') + (finishNote(s, src) ? '.' : ''), budget)}
+${grid(`Closest shades to ${nt(esc(s.short))}`, `The 5 closest shades${finishNote(s, src)}, any brand, any price.`, top, moreCard([], band, `More ${nt(esc(s.short))} dupes`))}
+${grid(`Closest shades to ${nt(esc(s.short))} under $15`, finishNote(s, src).replace(/^ in/, 'In') + (finishNote(s, src) ? '.' : ''), budget, moreCard([['price', '1']], band.filter(p => p.tier === '$'), 'More under $15'))}
 
     <div class="cta-wrap"><section class="cta">
       <div class="cta-text">

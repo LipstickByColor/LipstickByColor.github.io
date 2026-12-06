@@ -410,7 +410,7 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
         <li><div class="card card-more">
           <span class="more-eyebrow">On the color wheel</span>
           <a class="more-title" href="${wheelUrl(c, base)}">${title}</a>${filterRows.map(([label, pills]) => `
-          <div class="more-group"><span>${label}</span><div>${pills.map(([text, f]) => `<a href="${wheelUrl(c, [...base, f])}">${esc(text)}</a>`).join('')}</div></div>`).join('')}
+          <div class="more-group"><span>${label}</span><div>${pills.map(([text, f]) => `<a href="${wheelUrl(c, [...base, f])}">${esc(text)}</a>`).join('')}<a class="more-plus" href="${wheelUrl(c, base)}">+ more</a></div></div>`).join('')}
           <a class="more-all" href="${wheelUrl(c, base)}">See all →</a>
         </div></li>`;
   const grid = (heading, sub, items, more = '', after = '') => !items.length ? '' : `
@@ -480,8 +480,12 @@ ${DETAIL_CSS}
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
 /* The last card in a row: the rest on the color wheel, with finish and format links */
-.card.card-more{background:#3A261E;border-color:#3A261E;color:#FAF6F1;padding:16px 14px;gap:12px}
-.card.card-more:hover{border-color:#3A261E;box-shadow:none}
+.card.card-more{position:relative;background:#3A261E;border-color:#3A261E;color:#FAF6F1;padding:16px 14px;gap:12px;cursor:pointer}
+.card.card-more:hover{border-color:#3A261E;box-shadow:0 10px 28px rgba(42,26,20,.18)}
+/* See all covers the whole card, so a click anywhere on it opens the rest on the wheel; the title and pills sit above it */
+.more-all::after{content:'';position:absolute;inset:0;border-radius:inherit}
+.more-title,.more-group a{position:relative;z-index:1}
+.card-more:hover .more-all{color:#E8B4C0}
 .more-eyebrow{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#E8B4C0}
 .more-title{font-family:'Gloock',serif;font-size:19px;line-height:1.15;color:#FAF6F1}
 .more-title:hover,.more-all:hover{color:#E8B4C0}
@@ -490,7 +494,9 @@ ${DETAIL_CSS}
 .more-group>div{display:flex;flex-wrap:wrap;gap:5px}
 .more-group a{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:14px;background:#4A3329;color:#FAF6F1;font-size:12px;transition:background .15s}
 .more-group a:hover{background:#6A4E42;color:#FAF6F1}
-.more-all{margin-top:auto;font-size:14px;font-weight:600;color:#FAF6F1}
+.more-group a.more-plus{background:none;box-shadow:inset 0 0 0 1px #6A4E42;color:#E6D6CC}
+.more-group a.more-plus:hover{background:#4A3329;color:#FAF6F1}
+.more-all{margin-top:auto;align-self:flex-end;font-size:14px;font-weight:600;color:#FAF6F1}
 .row-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:#5C3D30;margin-bottom:-6px}
 .grid+.row-head{margin-top:14px}
 .row-head i{width:18px;height:18px;border-radius:50%}
@@ -981,9 +987,14 @@ function pickServer() {
       // The finish and format links on a row's see-more card: values the wheel has at least three of
       // (among those under $15, for that row)
       const filterRows = within => {
-        const finishes = FINISHES.filter(f => has(p => within(p) && p.finish === f)).slice(0, 4);
-        const formats = ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Gloss', 'Lip Stain & Tint'].filter(f => has(p => within(p) && formatGroup(p.format) === f));
+        // A few of each, the most common first, so the card stays short; "+ more" opens the rest
+        const top = (values, test, n) => values.map(v => [v, c.left(p => within(p) && test(p, v))])
+          .filter(([, k]) => k >= 3).sort((a, b) => b[1] - a[1]).slice(0, n).map(([v]) => v);
+        const finishes = top(FINISHES, (p, f) => p.finish === f, 3);
+        const formats = top(['Bullet Lipstick', 'Liquid Lipstick', 'Lip Gloss', 'Lip Stain & Tint'], (p, f) => formatGroup(p.format) === f, 2);
+        const brands = top([...new Set(c.band.filter(within).map(p => p.brand))], (p, b) => p.brand === b, 2);
         return [
+          ['Brand', brands.map(b => [brandName(b), ['fbrand', b]])],
           ['Finish', finishes.map(f => [f === 'Shimmer' ? 'Shimmer & Metallic' : f, ['finish', f]])],
           ['Format', formats.map(f => [f === 'Bullet Lipstick' ? 'Bullet & Crayon' : FORMATS[f], ['format', f]])],
         ].filter(([, pills]) => pills.length);
