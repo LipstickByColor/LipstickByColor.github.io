@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://lipstickcolorfinder.com/shades/assets/bright-cool-red-share.jpg">
 <meta name="twitter:title" content="Bright Cool Red Lipstick Shades: 200+ Raspberry Reds">
 <meta name="twitter:description" content="200+ bright cool red lipsticks (raspberry), including MAC All Fired Up, Revlon Electric Melon and Dior Rouge Rose. Ranked by color, with options under $15.">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":"https://lipstickcolorfinder.com/shades/bright-cool-red/","url":"https://lipstickcolorfinder.com/shades/bright-cool-red/","name":"Bright Cool Red Lipstick Shades: 200+ Raspberry Reds","description":"200+ bright cool red lipsticks (raspberry), including MAC All Fired Up, Revlon Electric Melon and Dior Rouge Rose. Ranked by color, with options under $15.","dateModified":"2026-12-05","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Lipstick Color Finder","url":"https://lipstickcolorfinder.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Lipstick Color Finder","item":"https://lipstickcolorfinder.com/"},{"@type":"ListItem","position":2,"name":"Shades","item":"https://lipstickcolorfinder.com/shades/"},{"@type":"ListItem","position":3,"name":"Bright cool red lipstick","item":"https://lipstickcolorfinder.com/shades/bright-cool-red/"}]},{"@type":"ItemList","name":"Bright cool red lipsticks, closest first","itemListOrder":"https://schema.org/ItemListOrderAscending","itemListElement":[{"@type":"ListItem","position":1,"name":"Makeup Revolution Cherrylicious Pout Lip Gloss Stick","url":"https://lipstickcolorfinder.com/dupe-finder/?brand=makeup%20revolution&dupe=cherrylicious"},{"@type":"ListItem","position":2,"name":"NARS Dragon Girl Powermatte Lip Pigment","url":"https://lipstickcolorfinder.com/dupe-finder/?brand=nars&dupe=dragon%20girl"},{"@type":"ListItem","position":3,"name":"Sisley Paris 26 True Red Phyto-Lip Twist","url":"https://lipstickcolorfinder.com/dupe-finder/?brand=sisley%20paris&dupe=26%20true%20red"},{"@type":"ListItem","position":4,"name":"Chanel 104 Bright Raspberry Le Rouge Duo Ultra Tenue Ultrawear Liquid Lip Colour","url":"https://lipstickcolorfinder.com/dupe-finder/?brand=chanel&dupe=104%20bright%20raspberry"},{"@type":"ListItem","position":5,"name":"Maybelline 45 Capricious Superstay Vinyl Ink Liquid Lipcolor","url":"https://lipstickcolorfinder.com/dupe-finder/?brand=maybelline&dupe=45%20capricious"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":"https://lipstickcolorfinder.com/shades/bright-cool-red/","url":"https://lipstickcolorfinder.com/shades/bright-cool-red/","name":"Bright Cool Red Lipstick Shades: 200+ Raspberry Reds","description":"200+ bright cool red lipsticks (raspberry), including MAC All Fired Up, Revlon Electric Melon and Dior Rouge Rose. Ranked by color, with options under $15.","dateModified":"2026-12-06","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Lipstick Color Finder","url":"https://lipstickcolorfinder.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Lipstick Color Finder","item":"https://lipstickcolorfinder.com/"},{"@type":"ListItem","position":2,"name":"Shades","item":"https://lipstickcolorfinder.com/shades/"},{"@type":"ListItem","position":3,"name":"Bright cool red lipstick","item":"https://lipstickcolorfinder.com/shades/bright-cool-red/"}]},{"@type":"ItemList","name":"Bright cool red lipsticks, closest first","itemListOrder":"https://schema.org/ItemListOrderAscending","itemListElement":[{"@type":"ListItem","position":1,"name":"Makeup Revolution Cherrylicious Pout Lip Gloss Stick","url":"https://lipstickcolorfinder.com/dupe-finder/?brand=makeup%20revolution&dupe=cherrylicious"},{"@type":"ListItem","position":2,"name":"NARS Dragon Girl Powermatte Lip Pigment","url":"https://lipstickcolorfinder.com/dupe-finder/?brand=nars&dupe=dragon%20girl"},{"@type":"ListItem","position":3,"name":"Sisley Paris 26 True Red Phyto-Lip Twist","url":"https://lipstickcolorfinder.com/dupe-finder/?brand=sisley%20paris&dupe=26%20true%20red"},{"@type":"ListItem","position":4,"name":"Chanel 104 Bright Raspberry Le Rouge Duo Ultra Tenue Ultrawear Liquid Lip Colour","url":"https://lipstickcolorfinder.com/dupe-finder/?brand=chanel&dupe=104%20bright%20raspberry"},{"@type":"ListItem","position":5,"name":"Maybelline 45 Capricious Superstay Vinyl Ink Liquid Lipcolor","url":"https://lipstickcolorfinder.com/dupe-finder/?brand=maybelline&dupe=45%20capricious"}]}]}</script>
 <script src="/consent.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,8 +138,12 @@ body:has(.detail[open]){overflow:hidden}
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
 /* The last card in a row: the rest on the color wheel, with finish and format links */
-.card.card-more{background:#3A261E;border-color:#3A261E;color:#FAF6F1;padding:16px 14px;gap:12px}
-.card.card-more:hover{border-color:#3A261E;box-shadow:none}
+.card.card-more{position:relative;background:#3A261E;border-color:#3A261E;color:#FAF6F1;padding:16px 14px;gap:12px;cursor:pointer}
+.card.card-more:hover{border-color:#3A261E;box-shadow:0 10px 28px rgba(42,26,20,.18)}
+/* See all covers the whole card, so a click anywhere on it opens the rest on the wheel; the title and pills sit above it */
+.more-all::after{content:'';position:absolute;inset:0;border-radius:inherit}
+.more-title,.more-group a{position:relative;z-index:1}
+.card-more:hover .more-all{color:#E8B4C0}
 .more-eyebrow{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#E8B4C0}
 .more-title{font-family:'Gloock',serif;font-size:19px;line-height:1.15;color:#FAF6F1}
 .more-title:hover,.more-all:hover{color:#E8B4C0}
@@ -148,7 +152,9 @@ body:has(.detail[open]){overflow:hidden}
 .more-group>div{display:flex;flex-wrap:wrap;gap:5px}
 .more-group a{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:14px;background:#4A3329;color:#FAF6F1;font-size:12px;transition:background .15s}
 .more-group a:hover{background:#6A4E42;color:#FAF6F1}
-.more-all{margin-top:auto;font-size:14px;font-weight:600;color:#FAF6F1}
+.more-group a.more-plus{background:none;box-shadow:inset 0 0 0 1px #6A4E42;color:#E6D6CC}
+.more-group a.more-plus:hover{background:#4A3329;color:#FAF6F1}
+.more-all{margin-top:auto;align-self:flex-end;font-size:14px;font-weight:600;color:#FAF6F1}
 .row-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:#5C3D30;margin-bottom:-6px}
 .grid+.row-head{margin-top:14px}
 .row-head i{width:18px;height:18px;border-radius:50%}
@@ -349,8 +355,9 @@ a.tile:hover,.tile-link:has(.stretch:hover){background:#4A3329;color:#FAF6F1}
         <li><div class="card card-more">
           <span class="more-eyebrow">On the color wheel</span>
           <a class="more-title" href="/color-wheel/?wheel=raspberry-red">More bright cool red lipsticks</a>
-          <div class="more-group"><span>Finish</span><div><a href="/color-wheel/?wheel=raspberry-red&amp;finish=Matte">Matte</a><a href="/color-wheel/?wheel=raspberry-red&amp;finish=Satin">Satin</a><a href="/color-wheel/?wheel=raspberry-red&amp;finish=Cream">Cream</a><a href="/color-wheel/?wheel=raspberry-red&amp;finish=Glossy">Glossy</a></div></div>
-          <div class="more-group"><span>Format</span><div><a href="/color-wheel/?wheel=raspberry-red&amp;format=Bullet%20Lipstick">Bullet &amp; Crayon</a><a href="/color-wheel/?wheel=raspberry-red&amp;format=Liquid%20Lipstick">Liquid</a><a href="/color-wheel/?wheel=raspberry-red&amp;format=Lip%20Gloss">Gloss</a><a href="/color-wheel/?wheel=raspberry-red&amp;format=Lip%20Stain%20%26%20Tint">Stain</a></div></div>
+          <div class="more-group"><span>Brand</span><div><a href="/color-wheel/?wheel=raspberry-red&amp;fbrand=chanel">Chanel</a><a href="/color-wheel/?wheel=raspberry-red&amp;fbrand=sephora%20collection">Sephora Collection</a><a class="more-plus" href="/color-wheel/?wheel=raspberry-red">+ more</a></div></div>
+          <div class="more-group"><span>Finish</span><div><a href="/color-wheel/?wheel=raspberry-red&amp;finish=Glossy">Glossy</a><a href="/color-wheel/?wheel=raspberry-red&amp;finish=Satin">Satin</a><a href="/color-wheel/?wheel=raspberry-red&amp;finish=Matte">Matte</a><a class="more-plus" href="/color-wheel/?wheel=raspberry-red">+ more</a></div></div>
+          <div class="more-group"><span>Format</span><div><a href="/color-wheel/?wheel=raspberry-red&amp;format=Bullet%20Lipstick">Bullet &amp; Crayon</a><a href="/color-wheel/?wheel=raspberry-red&amp;format=Liquid%20Lipstick">Liquid</a><a class="more-plus" href="/color-wheel/?wheel=raspberry-red">+ more</a></div></div>
           <a class="more-all" href="/color-wheel/?wheel=raspberry-red">See all →</a>
         </div></li>
       </ol>
@@ -408,8 +415,9 @@ a.tile:hover,.tile-link:has(.stretch:hover){background:#4A3329;color:#FAF6F1}
         <li><div class="card card-more">
           <span class="more-eyebrow">On the color wheel</span>
           <a class="more-title" href="/color-wheel/?wheel=raspberry-red&amp;price=1">More under $15</a>
-          <div class="more-group"><span>Finish</span><div><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;finish=Matte">Matte</a><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;finish=Cream">Cream</a><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;finish=Glossy">Glossy</a></div></div>
-          <div class="more-group"><span>Format</span><div><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;format=Bullet%20Lipstick">Bullet &amp; Crayon</a><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;format=Liquid%20Lipstick">Liquid</a><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;format=Lip%20Gloss">Gloss</a></div></div>
+          <div class="more-group"><span>Brand</span><div><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;fbrand=makeup%20revolution">Makeup Revolution</a><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;fbrand=maybelline">Maybelline</a><a class="more-plus" href="/color-wheel/?wheel=raspberry-red&amp;price=1">+ more</a></div></div>
+          <div class="more-group"><span>Finish</span><div><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;finish=Glossy">Glossy</a><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;finish=Matte">Matte</a><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;finish=Cream">Cream</a><a class="more-plus" href="/color-wheel/?wheel=raspberry-red&amp;price=1">+ more</a></div></div>
+          <div class="more-group"><span>Format</span><div><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;format=Liquid%20Lipstick">Liquid</a><a href="/color-wheel/?wheel=raspberry-red&amp;price=1&amp;format=Bullet%20Lipstick">Bullet &amp; Crayon</a><a class="more-plus" href="/color-wheel/?wheel=raspberry-red&amp;price=1">+ more</a></div></div>
           <a class="more-all" href="/color-wheel/?wheel=raspberry-red&amp;price=1">See all →</a>
         </div></li>
       </ol>
@@ -464,14 +472,14 @@ a.tile:hover,.tile-link:has(.stretch:hover){background:#4A3329;color:#FAF6F1}
         <a href="/shades/true-red/"><i aria-hidden="true" style="background:linear-gradient(90deg,#b5252c 0% 50%,#a02523 50% 100%)"></i>True red</a>
         <a href="/shades/warm-red/"><i aria-hidden="true" style="background:#b12d1e"></i>Warm red</a>
         <a href="/shades/cherry-red/"><i aria-hidden="true" style="background:#a4333e"></i>Medium cool red</a>
-        <a href="/shades/deep-red/"><i aria-hidden="true" style="background:#9c0822"></i>Deep red</a>
+        <a href="/shades/deep-red/"><i aria-hidden="true" style="background:#9c0822"></i>Deep saturated red</a>
         <a href="/shades/oxblood/"><i aria-hidden="true" style="background:#842525"></i>Deep muted red</a>
         <a href="/shades/black-cherry/"><i aria-hidden="true" style="background:#801628"></i>Deep cool red</a>
         <a href="/shades/brick-red/"><i aria-hidden="true" style="background:#7e1c11"></i>Deep warm red</a>
       </div>
       <div class="more-head" style="margin-top:12px"><span class="eyebrow">Other shades</span><hr></div>
       <div class="chips">
-        <a href="/shades/nude-pink/"><i aria-hidden="true" style="background:#efbfbb"></i>Nude pink</a>
+        <a href="/shades/pale-blush/"><i aria-hidden="true" style="background:#f7bcb7"></i>Pale blush</a>
         <a href="/shades/lilac-pink/"><i aria-hidden="true" style="background:#efb5cd"></i>Pale cool pink</a>
         <a href="/shades/light-pink/"><i aria-hidden="true" style="background:#e58297"></i>Light pink</a>
         <a href="/shades/peachy-pink/"><i aria-hidden="true" style="background:#e48385"></i>Peachy pink</a>
