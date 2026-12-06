@@ -89,7 +89,7 @@ const LIPSTICK_DATA = [
   {id:17, hex:"#ba5250", name:"Rosewood", tag:"Medium rose-brown"},
   {id:18, hex:"#b5252c", name:"Classic Red", tag:"True red"},
   {id:19, hex:"#7e1c11", name:"Brick", tag:"Deep orange-red"},
-  {id:20, hex:"#efbfbb", name:"Ballet", tag:"Pale nude"},
+  {id:20, hex:"#f7bcb7", name:"Pale Blush", tag:"Pale warm blush"},  // was Ballet #efbfbb, raised to a pale warm pink
   {id:21, hex:"#842525", name:"Oxblood", tag:"Deep true red"},
   {id:22, hex:"#c26f67", name:"Faded Rose", tag:"Medium nude"},
   {id:23, hex:"#ea8e83", name:"Burnt Coral", tag:"Light coral"},
@@ -123,7 +123,7 @@ const LIPSTICK_DATA = [
 // color must be in exactly one family.
 const WHEEL_FAMILIES = [
   ['Red', ['Poppy','Vermilion','Signal Red','Raspberry Red','Classic Red','Tomato','Cherry','Ruby','Scarlet','Black Cherry','Oxblood','Brick']],
-  ['Pink', ['Ballet','Lilac Pink','Ballet Pink','Bright Pink','Peachy Pink','Rosy Pink','Hot Pink','Classic Pink','Rose','Faded Rose','Dusty Cedar','Deep Rose','Magenta']],
+  ['Pink', ['Pale Blush','Lilac Pink','Ballet Pink','Bright Pink','Peachy Pink','Rosy Pink','Hot Pink','Classic Pink','Rose','Faded Rose','Dusty Cedar','Deep Rose','Magenta']],
   ['Coral and peach', ['Apricot','Burnt Coral','Coral','Carnelian']],
   ['Nude and brown', ['Rose Dawn','Canyon Clay','Terracotta','Nude Rose','Chestnut','Sable','Espresso','Old Rose','Rosewood']],
   ['Berry and wine', ['Deep Raspberry','Dark Rose','Burgundy','Syrah','Dark Wine','Holly Berry','Rose Wine']],
