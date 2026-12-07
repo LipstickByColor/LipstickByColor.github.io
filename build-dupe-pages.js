@@ -545,7 +545,7 @@ ${grid(`Closest shades to ${nt(esc(s.short))} under $15`, finishNote(s, src).rep
   </div>
 </main>
 <footer class="site-foot">
-  <div class="in"><a href="/">Lipstick Color Finder</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a></div>
+  <div class="in"><a href="/">Lipstick Color Finder</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Leave Feedback</a><a href="/privacy/#contact" onclick="this.href='mailto:hello'+'@'+'lipstickcolorfinder.com'">Contact</a></div>
 </footer>
 
 ${detailDialog({ ref: { name: s.short, hex: src.hex }, data: matchData(dedupe([...top, ...budget])), uiSource: 'dupe_page' })}

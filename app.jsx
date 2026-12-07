@@ -4866,6 +4866,10 @@ function App() {
               onClick={() => window.gtag?.('event', 'nav_link_click', { target: 'instagram', location: 'footer' })}>Instagram</a>
             <a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer"
               onClick={() => window.gtag?.('event', 'nav_link_click', { target: 'feedback', location: 'footer' })}>Leave Feedback</a>
+            {/* The address is put together on click so it never appears in the page for scrapers */}
+            <a href="/privacy/#contact"
+              onClick={e => { e.currentTarget.href = 'mailto:hello' + '@' + 'lipstickcolorfinder.com';
+                window.gtag?.('event', 'nav_link_click', { target: 'contact', location: 'footer' }); }}>Contact</a>
           </div>
         </footer>
       )}
