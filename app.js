@@ -8947,7 +8947,16 @@ function App() {
       target: 'feedback',
       location: 'footer'
     })
-  }, "Leave Feedback"))), showTweaks && /*#__PURE__*/React.createElement(TweaksPanel, {
+  }, "Leave Feedback"), /*#__PURE__*/React.createElement("a", {
+    href: "/privacy/#contact",
+    onClick: e => {
+      e.currentTarget.href = 'mailto:hello' + '@' + 'lipstickcolorfinder.com';
+      window.gtag?.('event', 'nav_link_click', {
+        target: 'contact',
+        location: 'footer'
+      });
+    }
+  }, "Contact"))), showTweaks && /*#__PURE__*/React.createElement(TweaksPanel, {
     tweaks: tweaks,
     setTweak: setTweak,
     onClose: () => {
