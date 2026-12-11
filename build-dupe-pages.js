@@ -16,6 +16,7 @@ const sharp = require('sharp');
 const { SHADES, slug, pageUrl } = require('./dupe-shades');
 const { SITE, esc, nt, titleCase, brandName, CREAM, TEXT_MID, contrast, pageColors, inkOn, readCatalogue, fetchImage, writeWebp, updateSitemap, FINISHES, FORMATS, formatGroup } = require('./page-utils');
 const { DETAIL_CSS, detailDialog, detailJson } = require('./detail-dialog');
+const { labToHex } = require('./shade-map');
 
 const IMG_DIR = path.join(__dirname, 'dupe-finder', 'assets');
 // Saved at about twice the size they are shown at, for sharp screens
@@ -69,9 +70,26 @@ const finderUrl = (p, filters = []) => `/dupe-finder/?brand=${encodeURIComponent
 const allUrl = (s, src, filters = []) => !s.chartHex ? finderUrl(src, filters)
   : `/lipstick-color-chart/?color=${s.chartHex.slice(1).toLowerCase()}` + filters.map(([k, v]) => `&amp;${k}=${encodeURIComponent(v)}`).join('');
 const fullName = p => `${brandName(p.brand)} ${titleCase(p.shade)} ${titleCase(p.product)}`.trim();
+// The color chart at a color, and in its close-up (view=nearby, as the shade pages' "Nearby shades")
+const chartUrl = hex => `/lipstick-color-chart/?color=${hex.slice(1).toLowerCase()}`;
+const wheelUrl = c => `/color-wheel/?wheel=${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+// The box under the lists, as on the shade pages: the shade in five depths (the wheel's tone strip,
+// generateToneSteps in app.jsx), and the lipsticks around it, across (along the hue) and up (lighter)
+const toneRamp = ([L0, a0, b0]) => {
+  const C0 = Math.hypot(a0, b0), h0 = Math.atan2(b0, a0);
+  return [-2, -1, 0, 1, 2].map(d => {
+    const L = Math.max(14, Math.min(90, L0 - d * 13)), C = C0 * (1 - 0.12 * Math.abs(d));
+    return labToHex([L, Math.cos(h0) * C, Math.sin(h0) * C]);
+  });
+};
+const nearbyDots = ([L0, a0, b0], ranked) => {
+  const h0 = Math.atan2(b0, a0);
+  return ranked.filter(p => p.d < 9).slice(0, 60)
+    .map(p => [(p.lab[1] - a0) * -Math.sin(h0) + (p.lab[2] - b0) * Math.cos(h0), p.lab[0] - L0, p.hex]);
+};
 
 const utils = vm.runInNewContext(
-  fs.readFileSync(path.join(__dirname, 'lipstick-utils.js'), 'utf8') + '\n;({ deltaE, hexToLab })', {});
+  fs.readFileSync(path.join(__dirname, 'lipstick-utils.js'), 'utf8') + '\n;({ LIPSTICK_DATA, deltaE, hexToLab })', {});
 
 // Page colors (pageColors, the tint and the accent on "dupes") are worked out in page-utils.js
 
@@ -205,7 +223,7 @@ function scaleDots(matches) {
   return { dots, rows: rows.length };
 }
 
-function page(s, src, srcImg, top, budget, listed, band, colors, shareImg) {
+function page(s, src, srcImg, top, budget, listed, band, colors, shareImg, near) {
   const url = `${SITE}${pageUrl(s)}`;
   const title = `${s.name} Dupes & Closest Color Matches`;
   const description = `The lipsticks closest in color to ${s.name}, out of over 24,000, and the closest affordable matches under $15.`;
@@ -213,16 +231,6 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg) {
   const updated = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const productLine = titleCase(src.product).replace(/\s+Lipstick$/, '');
 
-  // Filters to try in the finder: only values that some match in its range has
-  const count = key => { const n = new Map(); band.forEach(p => n.set(key(p), (n.get(key(p)) || 0) + 1)); return n; };
-  const brands = [...count(p => p.brand)].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b]) => b);
-  const finishes = FINISHES.filter(f => band.some(p => p.finish === f)).slice(0, 4);
-  const formats = LISTED_FORMATS.filter(f => f !== 'Lip Crayon' && band.some(p => formatGroup(p.format) === f));
-  const filterRows = [
-    ['Brand', brands.map(b => [brandName(b), ['fbrand', b]])],
-    ['Finish', finishes.map(f => [f === 'Shimmer' ? 'Shimmer & Metallic' : f, ['finish', f]])],
-    ['Format', formats.map(f => [FORMAT_PILLS[f] || FORMATS[f], ['format', f]])],
-  ].filter(([, pills]) => pills.length);
 
   const first = top[0];
   const cheaper = first && first.tier.length < src.tier.length;
@@ -271,6 +279,14 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg) {
             <div class="more-group"><span>${label}</span><div>${pills.map(([text, f]) => `<a href="${allUrl(s, src, [...base, f])}">${esc(text)}</a>`).join('')}<a class="more-plus" href="${allUrl(s, src, base)}">+ more</a></div></div>`).join('')}
             <a class="more-all" href="${allUrl(s, src, base)}">See all →</a>
           </div></li>`;
+  // The box under the lists: each square of the ramp opens the color chart at that depth; the dots are
+  // the lipsticks around the shade, spread to fill the box, the shade itself ringed
+  const STEP_NAMES = ['Lightest', 'Lighter', 'This color', 'Deeper', 'Deepest'];
+  const ramp = `<span class="ramp">${near.ramp.map((h, i) =>
+    `<a href="${chartUrl(i === 2 ? src.hex : h)}" style="background:${h}" title="${STEP_NAMES[i]}" aria-label="${esc(s.short)}, ${STEP_NAMES[i].toLowerCase()}, on the color chart"></a>`).join('')}</span>`;
+  const sx = 130 / Math.max(2, ...near.dots.map(([x]) => Math.abs(x))), sy = 50 / Math.max(1.5, ...near.dots.map(([, y]) => Math.abs(y)));
+  const nearDots = `<svg class="dots" viewBox="0 0 300 120" aria-hidden="true">${near.dots.map(([x, y, h]) =>
+    `<circle cx="${(150 + x * sx).toFixed(1)}" cy="${(60 - y * sy).toFixed(1)}" r="6.5" fill="${h}" stroke="#F4ECE6" stroke-width="1.5"/>`).join('')}<circle cx="150" cy="60" r="12" fill="none" stroke="#2A1A14" stroke-width="2.5"/></svg>`;
   const grid = (heading, intro, items, more) => !items.length ? '' : `
     <section class="matches">
       <h2>${heading}</h2>${intro ? `
@@ -398,18 +414,28 @@ h1{font-size:64px;line-height:1;letter-spacing:-.01em;text-wrap:balance}
 .card-de{margin-top:auto;padding-top:6px;font-size:13px;font-weight:600;color:#B54A6A}
 
 .cta-wrap{padding-top:56px}
-.cta{background:#2A1A14;color:#FAF6F1;border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;padding:44px 48px;align-items:center}
-.cta-text{display:flex;flex-direction:column;gap:14px}
-.cta .eyebrow{color:#E8B4C0;font-weight:400}
-.cta h2{font-size:36px;line-height:1.05;text-wrap:balance}
-.cta p{font-size:15px;line-height:1.6;color:#E6D6CC;text-wrap:pretty}
-.button{align-self:flex-start;margin-top:8px;background:#FAF6F1;color:#2A1A14;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:15px 26px;border-radius:40px;transition:background .15s}
-.button:hover{background:#E8B4C0;color:#2A1A14}
-.filters{background:#3A261E;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:16px}
-.filters>div{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
-.filters-label{width:64px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#C9B2A6}
-.filters a{font-size:13px;color:#FAF6F1;padding:6px 12px;border-radius:30px;border:1px solid #6A4E42;transition:border-color .15s}
-.filters a:hover{color:#FAF6F1;border-color:#E8B4C0}
+.near{background:#2A1A14;color:#FAF6F1;border-radius:20px;padding:40px 44px;display:flex;flex-direction:column;gap:24px}
+.near-head{display:flex;flex-direction:column;gap:10px}
+.near .eyebrow{color:#E8B4C0;font-weight:400}
+.near h2{font-size:36px;line-height:1.05;text-wrap:balance}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tile{background:#3A261E;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px;color:#FAF6F1;transition:background .15s}
+a.tile:hover,.tile-link:has(.stretch:hover){background:#4A3329;color:#FAF6F1}
+.tile-link{position:relative}.tile-link h3 a{color:inherit}.stretch::after{content:'';position:absolute;inset:0;border-radius:18px}
+.tile h3{font-family:'Gloock',serif;font-weight:400;font-size:24px;line-height:1.15}
+.tile p{font-size:14px;line-height:1.55;color:#E6D6CC;text-wrap:pretty}
+.tile .go{margin-top:auto;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.ramp{position:relative;z-index:1;display:flex;height:120px;border-radius:12px;overflow:hidden}
+.ramp a{flex:1;transition:flex .15s,box-shadow .15s}.ramp a:hover,.ramp a:focus-visible{flex:1.35;box-shadow:inset 0 0 0 3px #FAF6F1;outline:none}
+.dots{display:block;width:100%;height:120px;background:#F4ECE6;border-radius:12px}
+/* The hero's way into the tools: the Dupe Finder, then the other tools */
+.hero-cta{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.button{background:#2A1A14;color:#FAF6F1;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:15px 26px;border-radius:40px;transition:background .15s}
+.button:hover{background:#96455C;color:#FAF6F1}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:#5C3D30}
+.tools a{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:20px;border:1.5px solid #2A1A14;color:#2A1A14;font-size:13px;font-weight:500;transition:background .15s,color .15s}
+.tools a:hover{background:#2A1A14;color:#FAF6F1}
+.tools i{width:12px;height:12px;border-radius:50%}
 
 .explain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;padding-top:64px}
 .scale-col{display:flex;flex-direction:column;gap:18px}
@@ -446,7 +472,8 @@ ${DETAIL_CSS}
   .hero{grid-template-columns:minmax(0,1fr);gap:36px;padding-top:32px;padding-bottom:48px}
   h1{font-size:40px}
   .method{grid-template-columns:minmax(0,1fr);gap:22px}
-  .cta{grid-template-columns:minmax(0,1fr);gap:28px;padding:32px 28px}
+  .near{padding:28px 22px}
+  .tiles{grid-template-columns:minmax(0,1fr)}
   .explain{grid-template-columns:minmax(0,1fr);gap:40px}
 }
 @media (max-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
@@ -455,7 +482,7 @@ ${DETAIL_CSS}
   .site-head{gap:10px 20px}
   .site-nav{margin-left:0;gap:20px}
   .original{padding:18px}
-  .matches h2,.cta h2{font-size:29px}
+  .matches h2,.near h2{font-size:29px}
   .card-img{height:120px}.card-img img{height:96px}
   .card-body{padding:12px 12px 14px}
   .card-shade{font-size:15px}
@@ -477,6 +504,10 @@ ${DETAIL_CSS}
         <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/dupe-finder/">Dupe finder</a><span aria-hidden="true">/</span><span translate="no">${esc(brandName(src.brand))}</span><span aria-hidden="true">/</span><span aria-current="page" translate="no">${esc(s.short)}</span></nav>
         <h1>${nt(esc(s.name))} dupes</h1>
         <p class="lede">The lipsticks that look most like ${nt(esc(s.short))}, out of over 24,000 we've measured. Ranked by color alone, from drugstore to luxury.</p>
+        <div class="hero-cta">
+          <a class="button" href="${allUrl(s, src)}">${s.chartHex ? 'Open on the Color chart' : 'Open in the Dupe Finder'} →</a>
+          <p class="tools"><span>Or try</span><a href="${wheelUrl(near.wheel)}"><i aria-hidden="true" style="background:${near.wheel.hex}"></i>Color wheel</a><a href="${chartUrl(src.hex)}"><i aria-hidden="true" style="background:${src.hex}"></i>Color chart</a><a href="/photo-match/">Photo match</a></p>
+        </div>
         <p class="trust"><span>Not sponsored</span><i aria-hidden="true"></i><span>Measured from product photos</span><i aria-hidden="true"></i><span>Updated ${updated}</span></p>
       </div>
       <div class="original">
@@ -506,15 +537,21 @@ ${DETAIL_CSS}
 ${grid(`Closest shades to ${nt(esc(s.short))}`, `The 5 closest shades${finishNote(s, src)}, any brand, any price.`, top, moreCard([], band, `More ${nt(esc(s.short))} dupes`))}
 ${grid(`Closest shades to ${nt(esc(s.short))} under $15`, finishNote(s, src).replace(/^ in/, 'In') + (finishNote(s, src) ? '.' : ''), budget, moreCard([['price', '1']], band.filter(p => p.tier === '$'), 'More under $15'))}
 
-    <div class="cta-wrap"><section class="cta">
-      <div class="cta-text">
-        <span class="eyebrow">Not quite the one?</span>
-        <h2>See every ${nt(esc(s.short))} match, filtered your way</h2>
-        <p>This page shows the top 5 overall and under $15. The ${s.chartHex ? 'Color chart' : 'Dupe Finder'} has every match and lets you filter by finish, brand, format and price, save favorites, and compare shades side by side.</p>
-        <a class="button" href="${allUrl(s, src)}">Filter all ${nt(esc(s.short))} dupes →</a>
-      </div>
-      <div class="filters">${filterRows.map(([label, pills]) => `
-        <div><span class="filters-label">${label}</span>${pills.map(([text, f]) => `<a href="${allUrl(s, src, [f])}">${esc(text)}</a>`).join('')}</div>`).join('')}
+    <div class="cta-wrap"><section class="near">
+      <div class="near-head"><span class="eyebrow">Not quite the one?</span><h2>Try a shade next to it</h2></div>
+      <div class="tiles">
+        <div class="tile tile-link">
+          ${ramp}
+          <h3><a class="stretch" href="${chartUrl(src.hex)}">Lighter or deeper</a></h3>
+          <p>${nt(esc(s.short))} in five depths, from lightest to deepest.</p>
+          <span class="go">Color chart →</span>
+        </div>
+        <a class="tile" href="${chartUrl(src.hex)}&amp;view=nearby">
+          ${nearDots}
+          <h3>Nearby shades</h3>
+          <p>Every lipstick close to ${nt(esc(s.short))}, a touch cooler, warmer, lighter or deeper.</p>
+          <span class="go">Color chart →</span>
+        </a>
       </div>
     </section></div>
 
@@ -615,7 +652,10 @@ async function prepare() {
     const closest = Math.min(...products.filter(p => s.chartHex || productKey(p) !== productKey(src)).map(p => utils.deltaE(src.lab, p.lab)));
     const cut = s.chartHex ? Math.max(CHART_RADIUS, closest + CHART_SPARSE) : closest + FINDER_MARGIN;
     const band = ranked.filter(p => p.d <= cut - 0.1);
-    return { s, src, listed, budgetAll, band };
+    // The wheel color nearest the shade, for the hero's color wheel link
+    const wheel = utils.LIPSTICK_DATA.reduce((m, c) => utils.deltaE(src.lab, utils.hexToLab(c.hex)) < utils.deltaE(src.lab, utils.hexToLab(m.hex)) ? c : m);
+    const near = { ramp: toneRamp(src.lab), dots: nearbyDots(src.lab, ranked), wheel };
+    return { s, src, listed, budgetAll, band, near };
   });
 }
 
@@ -623,7 +663,7 @@ async function writePages(shades, picks) {
   fs.mkdirSync(IMG_DIR, { recursive: true });
   used.clear();
   const written = [];
-  for (const { s, src, listed, budgetAll, band } of shades) {
+  for (const { s, src, listed, budgetAll, band, near } of shades) {
     const pick = picks[pageKey(s)] || {};
     const top = choose(listed, pick.top, `${s.name}, closest`), budget = choose(budgetAll, pick.budget, `${s.name}, under $15`);
     // The cards' photos, and larger ones for the detail view (a photo chosen in the picker first)
@@ -632,7 +672,7 @@ async function writePages(shades, picks) {
     if (s.swatch) s.swatchSize = await sharp(path.join(__dirname, s.swatch)).metadata();
     const colors = pageColors(src.hex);
     const shareImg = await shareImage(s, src, top, colors);
-    const html = page(s, src, await image(src, SOURCE_IMG), top, budget, listed, band, colors, shareImg);
+    const html = page(s, src, await image(src, SOURCE_IMG), top, budget, listed, band, colors, shareImg, near);
     const dir = path.join(__dirname, pageUrl(s));
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), html);
