@@ -7,14 +7,14 @@
 //                         (-- --only mac/ruby-woo,dior/670-rose-blues for just those pages)
 // Product photos (or ones chosen in the picker, see PHOTO_DIR) are saved as small WebP thumbnails in /dupe-finder/assets/, so the pages
 // don't depend on retailer image links. Ones already saved are reused; unused ones are removed.
-// Each page also gets a share image (<page>-share.png) for Pinterest and link previews.
+// Each page also gets a share image (<page>-share.jpg) for Pinterest and link previews.
 // The shades are listed in dupe-shades.js. Don't edit the generated pages.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const sharp = require('sharp');
 const { SHADES, slug, pageUrl } = require('./dupe-shades');
-const { SITE, esc, nt, titleCase, brandName, CREAM, TEXT_MID, contrast, pageColors, inkOn, readCatalogue, fetchImage, writeWebp, updateSitemap, FINISHES, FORMATS, formatGroup } = require('./page-utils');
+const { SITE, esc, nt, titleCase, brandName, TEXT_MID, contrast, pageColors, inkOn, readCatalogue, fetchImage, writeWebp, updateSitemap, FINISHES, FORMATS, formatGroup } = require('./page-utils');
 const { DETAIL_CSS, detailDialog, detailJson } = require('./detail-dialog');
 const { labToHex } = require('./shade-map');
 
@@ -158,26 +158,55 @@ async function image(p, px) {
 }
 
 // ── Share image ───────────────────────────────────────────────────────────────
-const LIP_PATH = 'M1 34C8 20 20 3 34 3C42 3 46 9 50 12C54 9 58 3 66 3C80 3 92 20 99 34C82 33 66 30 50 32C34 30 18 33 1 34Z M2 37C18 38 34 37 50 38C66 37 82 38 98 37C90 56 72 68 50 68C28 68 10 56 2 37Z';
-const shareName = s => `${slug(pageUrl(s).replace('/dupe-finder/', ''))}-share.png`;
-async function shareImage(s, src, top, colors) {
+// The photo at the top of the page, saved large (its own size, up to 1200px) for the share image and
+// as the main image named for Google
+const LARGE_IMG = 1200;
+async function largePhoto(p) {
+  const name = `${slug(`${p.brand} ${p.product} ${p.shade}`)}${p.photo ? `-${hash(p.photo)}` : ''}-large.webp`;
+  const file = path.join(IMG_DIR, name);
+  if (!fs.existsSync(file)) {
+    try {
+      await sharp(await photoBytes(p.photo || p.imageUrl)).flatten({ background: '#fff' })
+        .resize(LARGE_IMG, LARGE_IMG, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 86 }).toFile(file);
+    } catch (err) {
+      console.warn(`no large image for ${p.brand} / ${p.shade}: ${err.message}`);
+      return null;
+    }
+  }
+  used.add(name);
+  const { width, height } = await sharp(file).metadata();
+  return { url: `/dupe-finder/assets/${name}`, width, height };
+}
+const shareName = s => `${slug(pageUrl(s).replace('/dupe-finder/', ''))}-share.jpg`;
+let shareBrowser;
+// The photo on the right, the name and what the page offers on the left
+async function shareImage(s, photo, colors) {
   const brandLine = s.name.slice(0, s.name.length - s.short.length).trim();
-  const x = (t, size, y, opts = '') => `<text x="80" y="${y}" font-size="${size}" ${opts}>${t}</text>`;
-  // Long names shrink to stay clear of the lips (a serif letter averages about half its size in width)
-  const fit = (t, size) => Math.min(size, Math.floor(560 / (t.length * 0.52)));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="${colors.tint}"/>
-  <g font-family="Georgia, 'Times New Roman', serif" fill="#2A1A14">
-    ${x('LIPSTICK COLOR FINDER', 22, 112, `font-family="Helvetica, Arial, sans-serif" letter-spacing="4" fill="${TEXT_MID}"`)}
-    ${x(esc(brandLine), fit(brandLine, 64), 250)}
-    ${x(esc(s.short), fit(s.short, 84), 345)}
-    ${x('dupes', 84, 440, `font-style="italic" fill="${colors.accent}"`)}
-    ${x('Closest color matches, from drugstore to luxury', 26, 540, `font-family="Helvetica, Arial, sans-serif" fill="${TEXT_MID}"`)}
-  </g>
-  <g transform="translate(700 120) scale(4.2)"><path d="${LIP_PATH}" fill="${src.hex}"/></g>
-  ${top.map((p, i) => `<circle cx="${738 + i * 82}" cy="480" r="32" fill="${p.hex}" stroke="${CREAM}" stroke-width="4"/>`).join('')}
-</svg>`;
-  await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(path.join(IMG_DIR, shareName(s)));
+  const bytes = fs.readFileSync(path.join(__dirname, photo));
+  const html = `<!DOCTYPE html><html><head><link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@500;600&display=block" rel="stylesheet"><style>
+*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;overflow:hidden;background:${colors.tint};font-family:'Hanken Grotesk',sans-serif;color:${TEXT_MID}}
+img{position:absolute;right:0;top:0;width:630px;height:630px;object-fit:cover;background:#fff}
+.t{position:absolute;left:50px;top:0;width:490px;height:630px;display:flex;flex-direction:column;justify-content:center}
+.b{font:400 62px/1.08 Gloock,serif;color:#2A1A14;white-space:nowrap}
+.n{margin-top:4px;font:400 76px/1.04 Gloock,serif;color:#2A1A14}.n em{display:block;font-style:normal;color:${colors.accent}}
+.d{margin-top:24px;font:500 28px/1.3 'Hanken Grotesk',sans-serif;color:#2A1A14;text-wrap:pretty}
+.s{margin-top:26px;font:600 44px/1.1 'Hanken Grotesk',sans-serif;letter-spacing:-.01em;color:${colors.accent};white-space:nowrap}
+</style></head><body><div class="t"><div class="b">${esc(brandLine)}</div><div class="n">${esc(s.short)}<em>dupes</em></div>
+<div class="d">We measured the color of 24,000+ lipsticks and found the closest matches</div><div class="s">Lipstick Color Finder</div></div>
+<img src="data:image/webp;base64,${bytes.toString('base64')}"></body></html>`;
+  shareBrowser ||= await require('playwright').chromium.launch();
+  const tab = await shareBrowser.newPage({ viewport: { width: 1200, height: 630 } });
+  await tab.setContent(html, { waitUntil: 'networkidle' });
+  await tab.evaluate(async () => {
+    await document.fonts.ready;
+    // Long names shrink until they fit
+    const shrink = (el, px, maxH) => { for (; px > 36 && (el.scrollWidth > el.clientWidth || el.offsetHeight > maxH); px -= 2) el.style.fontSize = `${px}px`; };
+    shrink(document.querySelector('.b'), 62, 80);
+    shrink(document.querySelector('.n'), 76, 250);
+    shrink(document.querySelector('.s'), 44, 60);
+  });
+  await tab.screenshot({ path: path.join(IMG_DIR, shareName(s)), type: 'jpeg', quality: 88 });
+  await tab.close();
   return `/dupe-finder/assets/${shareName(s)}`;
 }
 
@@ -223,7 +252,7 @@ function scaleDots(matches) {
   return { dots, rows: rows.length };
 }
 
-function page(s, src, srcImg, top, budget, listed, band, colors, shareImg, near) {
+function page(s, src, srcImg, top, budget, listed, band, colors, shareImg, mainImg, near) {
   const url = `${SITE}${pageUrl(s)}`;
   const title = `${s.name} Dupes & Closest Color Matches`;
   const description = `The lipsticks closest in color to ${s.name}, out of over 24,000, and the closest affordable matches under $15.`;
@@ -248,7 +277,8 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg, near)
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'WebPage', '@id': url, url, name: title, description, dateModified: today, inLanguage: 'en',
-        isPartOf: { '@type': 'WebSite', name: 'Lipstick Color Finder', url: `${SITE}/` } },
+        isPartOf: { '@type': 'WebSite', name: 'Lipstick Color Finder', url: `${SITE}/` },
+        primaryImageOfPage: mainImg && { '@type': 'ImageObject', url: `${SITE}${mainImg.url}`, width: mainImg.width, height: mainImg.height, caption: fullName(src) } },
       { '@type': 'BreadcrumbList',
         itemListElement: [['Lipstick Color Finder', `${SITE}/`], ['Dupe finder', `${SITE}/dupe-finder/`], [`${s.name} dupes`, url]]
           .map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) },
@@ -308,6 +338,7 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg, near)
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
+<meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${url}">
 <meta property="og:site_name" content="Lipstick Color Finder">
@@ -316,7 +347,7 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg, near)
 <meta property="og:image" content="${SITE}${shareImg}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${esc(s.name)} beside the colors of its closest dupes">
+<meta property="og:image:alt" content="${esc(fullName(src))}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
@@ -671,14 +702,18 @@ async function writePages(shades, picks) {
     // The swatch photo's own size, so the hero keeps its shape while it loads
     if (s.swatch) s.swatchSize = await sharp(path.join(__dirname, s.swatch)).metadata();
     const colors = pageColors(src.hex);
-    const shareImg = await shareImage(s, src, top, colors);
-    const html = page(s, src, await image(src, SOURCE_IMG), top, budget, listed, band, colors, shareImg, near);
+    const srcImg = await image(src, SOURCE_IMG), mainImg = await largePhoto(src);
+    const shareImg = await shareImage(s, mainImg ? mainImg.url : srcImg, colors);
+    const html = page(s, src, srcImg, top, budget, listed, band, colors, shareImg, mainImg, near);
     const dir = path.join(__dirname, pageUrl(s));
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), html);
     written.push(s);
     console.log(`wrote ${pageUrl(s).slice(1)}index.html (${src.finish || 'no finish'}, closest ΔE ${top[0] ? top[0].d.toFixed(1) : '–'}, ${budget.length} under $15)`);
   }
+
+  if (shareBrowser) await shareBrowser.close();
+  shareBrowser = null;
 
   // Drop thumbnails and share images no page shows any more. When only some pages were rewritten,
   // the others' photos are found in their HTML.
@@ -693,7 +728,7 @@ async function writePages(shades, picks) {
   const shares = new Set(SHADES.map(shareName));
   SHADES.forEach(s => s.swatch && used.add(path.basename(s.swatch)));
   for (const f of fs.readdirSync(IMG_DIR)) {
-    if ((f.endsWith('.webp') && !used.has(f)) || (f.endsWith('-share.png') && !shares.has(f))) fs.unlinkSync(path.join(IMG_DIR, f));
+    if ((f.endsWith('.webp') && !used.has(f)) || (/-share\.(png|jpg)$/.test(f) && !shares.has(f))) fs.unlinkSync(path.join(IMG_DIR, f));
   }
 
   // List the pages in the sitemap, with today as the date they last changed
