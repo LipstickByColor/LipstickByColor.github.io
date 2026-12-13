@@ -256,6 +256,7 @@ const HEAD = (title, description, url, shareImg, shareAlt, jsonLd) => `<meta cha
 <meta property="og:site_name" content="Lipstick Color Finder">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">${shareImg ? `
+<meta name="robots" content="max-image-preview:large">
 <meta property="og:image" content="${SITE}${shareImg}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -375,7 +376,8 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'CollectionPage', '@id': url, url, name: title, description, dateModified: today, inLanguage: 'en',
-        isPartOf: { '@type': 'WebSite', name: 'Lipstick Color Finder', url: `${SITE}/` } },
+        isPartOf: { '@type': 'WebSite', name: 'Lipstick Color Finder', url: `${SITE}/` },
+        primaryImageOfPage: { '@type': 'ImageObject', url: `${SITE}${shareImg}`, width: 1200, height: 630 } },
       { '@type': 'BreadcrumbList',
         itemListElement: [['Lipstick Color Finder', `${SITE}/`], ['Shades', `${SITE}/shades/`], [`${Name} lipstick`, url]]
           .map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) },
