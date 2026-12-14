@@ -1,5 +1,18 @@
 const { useState, useEffect } = React;
 
+// A browser translating the page (Google Translate, Edge) swaps the page's text for its own
+// elements without React knowing. Removing or inserting next to text that is gone throws, and
+// an uncaught error leaves the whole tool blank, so skip the step when the node has moved.
+// Text that changes must also be one string alone in its element (`${n} shades`, not {n} shades):
+// React then replaces the translated copy; text in several pieces keeps showing the old one.
+const _removeChild = Node.prototype.removeChild, _insertBefore = Node.prototype.insertBefore;
+Node.prototype.removeChild = function (child) {
+  return child && child.parentNode !== this ? child : _removeChild.call(this, child);
+};
+Node.prototype.insertBefore = function (node, before) {
+  return _insertBefore.call(this, node, before && before.parentNode !== this ? null : before);
+};
+
 // Filled heart. The trailing U+FE0E asks for the text glyph: without it phones
 // draw U+2665 as a red emoji that ignores the CSS color.
 const HEART = '\u2665\uFE0E';
@@ -206,7 +219,7 @@ function MatchCard({ p, wishlist, toggleWishlist, pinnedItems, togglePin, onOpen
         {/* How close the color is, on its own line so it doesn't read as part of finish and price */}
         <div style={{ display:'flex', flexDirection:'column', gap:2, marginTop:'auto', paddingTop:4, fontSize:TYPE.meta, lineHeight:1.35 }}>
           {!hideMatch && <span title={`Color distance ΔE ${p.distance.toFixed(1)}, lower is closer`} style={{ fontWeight:600, color:'var(--blush-deep)', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
-            <span style={srOnly}>Match: </span>{matchTier(p.distance)}
+            <span style={srOnly}>Match: </span><span>{matchTier(p.distance)}</span>
           </span>}
           <span style={{ color:'var(--espresso-mid)', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
             {[(p.finish || '').trim(), p.price_tier || '$$'].filter(Boolean).join(' · ')}
@@ -331,7 +344,7 @@ function MatchDetail({ p, source, onClose, wishlist, toggleWishlist, pinnedItems
               }}
             >
               <span aria-hidden="true">{isLiked ? HEART : '♡'}</span>
-              {isLiked ? 'Saved' : <span>Save<span className="match-detail-long"> to My Favorites</span></span>}
+              {isLiked ? <span key="saved">Saved</span> : <span key="save">Save<span className="match-detail-long"> to My Favorites</span></span>}
             </button>
             <button
               onClick={() => togglePin(p)}
@@ -346,7 +359,7 @@ function MatchDetail({ p, source, onClose, wishlist, toggleWishlist, pinnedItems
               }}
             >
               <span aria-hidden="true">{isPinned ? '✓' : '+'}</span>
-              {isPinned ? 'Comparing' : 'Compare'}
+              <span>{isPinned ? 'Comparing' : 'Compare'}</span>
             </button>
           </div>
         </div>
@@ -825,7 +838,7 @@ function FilterDropdown({ label, count, onClear, isOpen, onOpen, header, clearOn
               marginTop:12, paddingTop:10, borderTop:'1px solid var(--border)',
             }}>
               <span style={{ fontSize:11, color:'var(--text-muted)', fontFamily:'Hanken Grotesk', letterSpacing:'0.04em' }}>
-                {count} selected
+                {`${count} selected`}
               </span>
               <FilterClear onClick={onClear} />
             </div>
@@ -1109,7 +1122,7 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
             </p>
           )}
           <p style={{ fontSize:11, color:'var(--text-muted)', marginTop:2, fontFamily:'Hanken Grotesk', letterSpacing:'0.05em' }}>
-            <NoTr>{selectedColor.hex.toUpperCase()}</NoTr> · {filtered.length} match{filtered.length !== 1 ? 'es' : ''} ranked by color similarity
+            <NoTr>{selectedColor.hex.toUpperCase()}</NoTr> <span>{`· ${filtered.length} match${filtered.length !== 1 ? 'es' : ''} ranked by color similarity`}</span>
           </p>
           {/* Reds and pinks: tone and depth, by the red and pink guides' rules */}
           {redName && <p style={{ ...RED_LABEL_STYLE, marginTop:6 }}>{redName}</p>}
@@ -1121,7 +1134,7 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
             borderRadius:20, border:`1.5px solid ${photoSave.saved ? 'var(--blush-deep)' : 'var(--border)'}`,
           }}>
             <span aria-hidden="true" style={{ color:'var(--blush-deep)', fontSize:16, lineHeight:1 }}>{photoSave.saved ? HEART : '♡'}</span>
-            {photoSave.saved ? 'Saved' : 'Save color'}
+            <span>{photoSave.saved ? 'Saved' : 'Save color'}</span>
           </button>
         )}
       </div>}
@@ -1190,7 +1203,7 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
             if (!noLight && !noDeep) return null;
             return (
               <p style={{ marginTop:4, fontSize:11, fontFamily:'Hanken Grotesk', color:'var(--text-muted)', letterSpacing:'0.03em' }}>
-                No lipsticks that {noLight && noDeep ? 'light or that deep' : noLight ? 'light' : 'deep'}
+                {`No lipsticks that ${noLight && noDeep ? 'light or that deep' : noLight ? 'light' : 'deep'}`}
               </p>
             );
           })()}
@@ -1402,7 +1415,7 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
           {otherFilters > 0 && (
             <div className="filter-summary" style={{ display:'flex', alignItems:'center', gap:10, marginLeft:'auto' }}>
               <span style={{ fontSize:11, color:'var(--text-muted)', fontFamily:'Hanken Grotesk' }}>
-                {filtered.length} of {matches.length} shown
+                {`${filtered.length} of ${matches.length} shown`}
               </span>
               <button onClick={clearFilters} style={{
                 fontSize:11, padding:'3px 10px', borderRadius:20, border:'1px solid var(--border)',
@@ -2221,7 +2234,7 @@ function WishlistPanel({ wishlist, onClose, onRemove, onClear, onFindSimilar, gl
             My Favorites
           </h2>
           <span style={{ fontSize:11, color:'var(--text-muted)', letterSpacing:'0.06em' }}>
-            {wishlist.length} {wishlist.length === 1 ? 'shade' : 'shades'} saved
+            {`${wishlist.length} ${wishlist.length === 1 ? 'shade' : 'shades'} saved`}
           </span>
           <button onClick={onClose} aria-label="Close My Favorites" style={{
             marginLeft:'auto', width:32, height:32, borderRadius:'50%',
@@ -2264,7 +2277,7 @@ function WishlistPanel({ wishlist, onClose, onRemove, onClear, onFindSimilar, gl
                   color:'var(--blush-deep)', fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:500,
                   textDecoration:'underline', textUnderlineOffset:3,
                 }}>
-                  Find shades similar to {wishlist.length === 1 ? 'this one' : 'these'} →
+                  {`Find shades similar to ${wishlist.length === 1 ? 'this one' : 'these'} →`}
                 </button>
               </li>
             </ul>
@@ -2452,7 +2465,7 @@ function ComparisonTray({ pinnedItems, onRemove, onClear }) {
           <span style={{
             fontFamily:'Gloock', fontSize:TYPE.title, fontWeight:400, color:'var(--espresso)', whiteSpace:'nowrap',
           }}>
-            Comparing {pinnedItems.length} shade{pinnedItems.length !== 1 ? 's' : ''}
+            {`Comparing ${pinnedItems.length} shade${pinnedItems.length !== 1 ? 's' : ''}`}
           </span>
           <span style={{ fontSize:TYPE.micro, color:'var(--text-muted)', letterSpacing:'0.05em', whiteSpace:'nowrap' }}>
             · up to {MAX_COMPARE}
@@ -2793,7 +2806,7 @@ function PhotoPicker({ sampledHex, onColor }) {
           className="dainty-range"
           style={{ flex:1, accentColor:'var(--blush)', height:2 }}
         />
-        <span style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', minWidth:28, textAlign:'right' }}>{radius}px</span>
+        <span style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', minWidth:28, textAlign:'right' }}>{`${radius}px`}</span>
       </div>
       <div style={{ display:'flex', gap:8 }}>
         <button
@@ -3449,7 +3462,7 @@ function ShadeSheet({ color, info, pinned, onClose, children }) {
               fontFamily:'Gloock', fontWeight:400, fontSize:TYPE.name, lineHeight:1.1,
               whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis',
             }}>{color.name}</h2>
-            <span style={{ fontSize:TYPE.body, color:'var(--espresso-mid)' }}>{summary.text}{summary.n ? ' · closest first' : ''}</span>
+            <span style={{ fontSize:TYPE.body, color:'var(--espresso-mid)' }}>{`${summary.text}${summary.n ? ' · closest first' : ''}`}</span>
           </div>
           <button ref={closeBtn} type="button" aria-label="Close results" onClick={onClose} style={{
             flex:'none', width:44, height:44, borderRadius:'50%', border:'1px solid var(--border)',
@@ -3669,19 +3682,19 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
             <div style={{ textAlign:'center', padding:'8px 0' }}>
               <p style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.body, color:'var(--espresso)', margin:'0 0 10px' }}>This box searches brand and shade names, not color codes.</p>
               <a href={chartHexUrl} onClick={openChartHex} style={{ ...PILL_TAG, fontSize:TYPE.link, padding:'7px 14px 6px', borderRadius:20, display:'inline-block', textDecoration:'none' }}>
-                See lipsticks near #{typedHex} →
+                {`See lipsticks near #${typedHex} →`}
               </a>
             </div>
           )}
           {!typedHex && brandQuery.trim() && brandMatches.length === 0 && !shadeHits && normSearch(brandQuery).length >= 3 && (
             <div style={{ textAlign:'center', padding:'8px 0' }}>
               {missedShade ? (<>
-                <p style={emptyNote}>No <NoTr>{brandName(missedShade.brand)}</NoTr> shade matches "{missedShade.rest}". It may not be in the catalogue.</p>
+                <p style={emptyNote}>No <NoTr>{brandName(missedShade.brand)}</NoTr> <span>{`shade matches "${missedShade.rest}". It may not be in the catalogue.`}</span></p>
                 <button onClick={() => pickBrand(missedShade.brand)} style={{ ...photoFallbackBtn, display:'block', margin:'6px auto 0' }}>
                   See all <NoTr>{brandName(missedShade.brand)}</NoTr> shades
                 </button>
               </>) : (
-                <p style={emptyNote}>No brand or shade matches "{brandQuery.trim()}". It may not be in the catalogue.</p>
+                <p style={emptyNote}>{`No brand or shade matches "${brandQuery.trim()}". It may not be in the catalogue.`}</p>
               )}
               <div style={{ display:'flex', flexWrap:'wrap', justifyContent:'center', gap:8 }}>
                 <button onClick={() => { window.gtag?.('event', 'dupe_photo_fallback', { step: 'brand_no_results', query: brandQuery.trim().toLowerCase() }); onUsePhoto(); }} style={photoFallbackBtn}>
@@ -3759,7 +3772,7 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
               </div>
               {shadeMatches.length === 0 ? (
                 <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-                  <p style={emptyNote}>No <NoTr>{brandName(brand)}</NoTr> shades match "{shadeQuery.trim()}".</p>
+                  <p style={emptyNote}>No <NoTr>{brandName(brand)}</NoTr> <span>{`shades match "${shadeQuery.trim()}".`}</span></p>
                   {elsewhere ? (
                     <div style={{ ...suggestBox, maxHeight:308 }}>
                       <span style={{ ...stepLabel, padding:'6px 12px 2px' }}>Other brands</span>

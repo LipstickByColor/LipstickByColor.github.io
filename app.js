@@ -4,6 +4,20 @@ const {
   useEffect
 } = React;
 
+// A browser translating the page (Google Translate, Edge) swaps the page's text for its own
+// elements without React knowing. Removing or inserting next to text that is gone throws, and
+// an uncaught error leaves the whole tool blank, so skip the step when the node has moved.
+// Text that changes must also be one string alone in its element (`${n} shades`, not {n} shades):
+// React then replaces the translated copy; text in several pieces keeps showing the old one.
+const _removeChild = Node.prototype.removeChild,
+  _insertBefore = Node.prototype.insertBefore;
+Node.prototype.removeChild = function (child) {
+  return child && child.parentNode !== this ? child : _removeChild.call(this, child);
+};
+Node.prototype.insertBefore = function (node, before) {
+  return _insertBefore.call(this, node, before && before.parentNode !== this ? null : before);
+};
+
 // Filled heart. The trailing U+FE0E asks for the text glyph: without it phones
 // draw U+2665 as a red emoji that ignores the CSS color.
 const HEART = '\u2665\uFE0E';
@@ -389,7 +403,7 @@ function MatchCard({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: srOnly
-  }, "Match: "), matchTier(p.distance)), /*#__PURE__*/React.createElement("span", {
+  }, "Match: "), /*#__PURE__*/React.createElement("span", null, matchTier(p.distance))), /*#__PURE__*/React.createElement("span", {
     style: {
       color: 'var(--espresso-mid)',
       minWidth: 0,
@@ -691,7 +705,11 @@ function MatchDetail({
     }
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true"
-  }, isLiked ? HEART : '♡'), isLiked ? 'Saved' : /*#__PURE__*/React.createElement("span", null, "Save", /*#__PURE__*/React.createElement("span", {
+  }, isLiked ? HEART : '♡'), isLiked ? /*#__PURE__*/React.createElement("span", {
+    key: "saved"
+  }, "Saved") : /*#__PURE__*/React.createElement("span", {
+    key: "save"
+  }, "Save", /*#__PURE__*/React.createElement("span", {
     className: "match-detail-long"
   }, " to My Favorites"))), /*#__PURE__*/React.createElement("button", {
     onClick: () => togglePin(p),
@@ -709,7 +727,7 @@ function MatchDetail({
     }
   }, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true"
-  }, isPinned ? '✓' : '+'), isPinned ? 'Comparing' : 'Compare'))))), document.body);
+  }, isPinned ? '✓' : '+'), /*#__PURE__*/React.createElement("span", null, isPinned ? 'Comparing' : 'Compare')))))), document.body);
 }
 
 // Utility: luminance for text contrast
@@ -1375,7 +1393,7 @@ function FilterDropdown({
       fontFamily: 'Hanken Grotesk',
       letterSpacing: '0.04em'
     }
-  }, count, " selected"), /*#__PURE__*/React.createElement(FilterClear, {
+  }, `${count} selected`), /*#__PURE__*/React.createElement(FilterClear, {
     onClick: onClear
   }))));
 }
@@ -1805,7 +1823,7 @@ function ResultsTable({
       fontFamily: 'Hanken Grotesk',
       letterSpacing: '0.05em'
     }
-  }, /*#__PURE__*/React.createElement(NoTr, null, selectedColor.hex.toUpperCase()), " \xB7 ", filtered.length, " match", filtered.length !== 1 ? 'es' : '', " ranked by color similarity"), redName && /*#__PURE__*/React.createElement("p", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, selectedColor.hex.toUpperCase()), " ", /*#__PURE__*/React.createElement("span", null, `· ${filtered.length} match${filtered.length !== 1 ? 'es' : ''} ranked by color similarity`)), redName && /*#__PURE__*/React.createElement("p", {
     style: {
       ...RED_LABEL_STYLE,
       marginTop: 6
@@ -1836,7 +1854,7 @@ function ResultsTable({
       fontSize: 16,
       lineHeight: 1
     }
-  }, photoSave.saved ? HEART : '♡'), photoSave.saved ? 'Saved' : 'Save color')), toneRamp && toneRamp.ramp.length > 1 && /*#__PURE__*/React.createElement("div", {
+  }, photoSave.saved ? HEART : '♡'), /*#__PURE__*/React.createElement("span", null, photoSave.saved ? 'Saved' : 'Save color'))), toneRamp && toneRamp.ramp.length > 1 && /*#__PURE__*/React.createElement("div", {
     style: {
       marginBottom: 12,
       padding: '9px 12px 10px',
@@ -1952,7 +1970,7 @@ function ResultsTable({
         color: 'var(--text-muted)',
         letterSpacing: '0.03em'
       }
-    }, "No lipsticks that ", noLight && noDeep ? 'light or that deep' : noLight ? 'light' : 'deep');
+    }, `No lipsticks that ${noLight && noDeep ? 'light or that deep' : noLight ? 'light' : 'deep'}`);
   })()), (orderedTones.length >= 1 || allBrands.length > 1 || allTiers.length > 1 || allFormats.length > 1 || hasDiscontinued || otherFilters > 0) && /*#__PURE__*/React.createElement("div", {
     className: `results-filters${collapsibleFilters && !filtersShown ? ' filters-collapsed' : ''}`,
     style: {
@@ -2309,7 +2327,7 @@ function ResultsTable({
       color: 'var(--text-muted)',
       fontFamily: 'Hanken Grotesk'
     }
-  }, filtered.length, " of ", matches.length, " shown"), /*#__PURE__*/React.createElement("button", {
+  }, `${filtered.length} of ${matches.length} shown`), /*#__PURE__*/React.createElement("button", {
     onClick: clearFilters,
     style: {
       fontSize: 11,
@@ -3599,7 +3617,7 @@ function WishlistPanel({
       color: 'var(--text-muted)',
       letterSpacing: '0.06em'
     }
-  }, wishlist.length, " ", wishlist.length === 1 ? 'shade' : 'shades', " saved"), /*#__PURE__*/React.createElement("button", {
+  }, `${wishlist.length} ${wishlist.length === 1 ? 'shade' : 'shades'} saved`), /*#__PURE__*/React.createElement("button", {
     onClick: onClose,
     "aria-label": "Close My Favorites",
     style: {
@@ -3686,7 +3704,7 @@ function WishlistPanel({
       textDecoration: 'underline',
       textUnderlineOffset: 3
     }
-  }, "Find shades similar to ", wishlist.length === 1 ? 'this one' : 'these', " \u2192")))), wishlist.length > 0 && /*#__PURE__*/React.createElement("div", {
+  }, `Find shades similar to ${wishlist.length === 1 ? 'this one' : 'these'} →`)))), wishlist.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       borderTop: '1px solid var(--border)',
       padding: '20px 32px 24px',
@@ -3971,7 +3989,7 @@ function ComparisonTray({
       color: 'var(--espresso)',
       whiteSpace: 'nowrap'
     }
-  }, "Comparing ", pinnedItems.length, " shade", pinnedItems.length !== 1 ? 's' : ''), /*#__PURE__*/React.createElement("span", {
+  }, `Comparing ${pinnedItems.length} shade${pinnedItems.length !== 1 ? 's' : ''}`), /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: TYPE.micro,
       color: 'var(--text-muted)',
@@ -4627,7 +4645,7 @@ function PhotoPicker({
       minWidth: 28,
       textAlign: 'right'
     }
-  }, radius, "px")), /*#__PURE__*/React.createElement("div", {
+  }, `${radius}px`)), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       gap: 8
@@ -6079,7 +6097,7 @@ function ShadeSheet({
       fontSize: TYPE.body,
       color: 'var(--espresso-mid)'
     }
-  }, summary.text, summary.n ? ' · closest first' : '')), /*#__PURE__*/React.createElement("button", {
+  }, `${summary.text}${summary.n ? ' · closest first' : ''}`)), /*#__PURE__*/React.createElement("button", {
     ref: closeBtn,
     type: "button",
     "aria-label": "Close results",
@@ -6529,14 +6547,14 @@ function DupeFinder({
       display: 'inline-block',
       textDecoration: 'none'
     }
-  }, "See lipsticks near #", typedHex, " \u2192")), !typedHex && brandQuery.trim() && brandMatches.length === 0 && !shadeHits && normSearch(brandQuery).length >= 3 && /*#__PURE__*/React.createElement("div", {
+  }, `See lipsticks near #${typedHex} →`)), !typedHex && brandQuery.trim() && brandMatches.length === 0 && !shadeHits && normSearch(brandQuery).length >= 3 && /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: 'center',
       padding: '8px 0'
     }
   }, missedShade ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
     style: emptyNote
-  }, "No ", /*#__PURE__*/React.createElement(NoTr, null, brandName(missedShade.brand)), " shade matches \"", missedShade.rest, "\". It may not be in the catalogue."), /*#__PURE__*/React.createElement("button", {
+  }, "No ", /*#__PURE__*/React.createElement(NoTr, null, brandName(missedShade.brand)), " ", /*#__PURE__*/React.createElement("span", null, `shade matches "${missedShade.rest}". It may not be in the catalogue.`)), /*#__PURE__*/React.createElement("button", {
     onClick: () => pickBrand(missedShade.brand),
     style: {
       ...photoFallbackBtn,
@@ -6545,7 +6563,7 @@ function DupeFinder({
     }
   }, "See all ", /*#__PURE__*/React.createElement(NoTr, null, brandName(missedShade.brand)), " shades")) : /*#__PURE__*/React.createElement("p", {
     style: emptyNote
-  }, "No brand or shade matches \"", brandQuery.trim(), "\". It may not be in the catalogue."), /*#__PURE__*/React.createElement("div", {
+  }, `No brand or shade matches "${brandQuery.trim()}". It may not be in the catalogue.`), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       flexWrap: 'wrap',
@@ -6752,7 +6770,7 @@ function DupeFinder({
     }
   }, /*#__PURE__*/React.createElement("p", {
     style: emptyNote
-  }, "No ", /*#__PURE__*/React.createElement(NoTr, null, brandName(brand)), " shades match \"", shadeQuery.trim(), "\"."), elsewhere ? /*#__PURE__*/React.createElement("div", {
+  }, "No ", /*#__PURE__*/React.createElement(NoTr, null, brandName(brand)), " ", /*#__PURE__*/React.createElement("span", null, `shades match "${shadeQuery.trim()}".`)), elsewhere ? /*#__PURE__*/React.createElement("div", {
     style: {
       ...suggestBox,
       maxHeight: 308
