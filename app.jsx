@@ -3515,6 +3515,9 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
   // Shades to list under the brand box, and a brand found with no shade to match
   const shadeHits = quickShades?.list.length ? quickShades : null;
   const missedShade = quickShades?.route === 'brand_only' ? quickShades : null;
+  // Brands to list: those the search matches, and one typed with a shade it
+  // doesn't make ("999 chanel")
+  const brandRows = [...new Set([...brandMatches, ...(quickShades?.brands || [])])];
   // A color code pasted into the brand box ("#4e0707", "4e0707", "#f34"): offer
   // the color chart for it, since this box only searches names
   const typedHex = React.useMemo(() => {
@@ -3708,8 +3711,8 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
           )}
           {(brandMatches.length > 0 || shadeHits) && (
             <div style={{ ...suggestBox, maxHeight:308 }}>
-              {brandMatches.length > 0 && shadeHits && <span style={{ ...stepLabel, padding:'6px 12px 2px' }}>Brands</span>}
-              {brandMatches.map(b => (
+              {brandRows.length > 0 && shadeHits && <span style={{ ...stepLabel, padding:'6px 12px 2px' }}>Brands</span>}
+              {brandRows.map(b => (
                 <button key={b} onClick={() => pickBrand(b)} {...hov()} style={{
                   display:'flex', alignItems:'center', gap:8, width:'100%',
                   padding:'9px 12px', borderRadius:9, border:'none',
@@ -3722,7 +3725,7 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
                   </span>
                 </button>
               ))}
-              {brandMatches.length > 0 && shadeHits && <span style={{ ...stepLabel, padding:'10px 12px 2px' }}>Shades</span>}
+              {brandRows.length > 0 && shadeHits && <span style={{ ...stepLabel, padding:'10px 12px 2px' }}>Shades</span>}
               {shadeHits?.list.map((p, i) => (
                 <button key={i}
                   onTouchStart={e => { touchStartY.current = e.touches[0].clientY; }}

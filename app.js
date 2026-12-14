@@ -6183,6 +6183,9 @@ function DupeFinder({
   // Shades to list under the brand box, and a brand found with no shade to match
   const shadeHits = quickShades?.list.length ? quickShades : null;
   const missedShade = quickShades?.route === 'brand_only' ? quickShades : null;
+  // Brands to list: those the search matches, and one typed with a shade it
+  // doesn't make ("999 chanel")
+  const brandRows = [...new Set([...brandMatches, ...(quickShades?.brands || [])])];
   // A color code pasted into the brand box ("#4e0707", "4e0707", "#f34"): offer
   // the color chart for it, since this box only searches names
   const typedHex = React.useMemo(() => {
@@ -6593,12 +6596,12 @@ function DupeFinder({
       ...suggestBox,
       maxHeight: 308
     }
-  }, brandMatches.length > 0 && shadeHits && /*#__PURE__*/React.createElement("span", {
+  }, brandRows.length > 0 && shadeHits && /*#__PURE__*/React.createElement("span", {
     style: {
       ...stepLabel,
       padding: '6px 12px 2px'
     }
-  }, "Brands"), brandMatches.map(b => /*#__PURE__*/React.createElement("button", _extends({
+  }, "Brands"), brandRows.map(b => /*#__PURE__*/React.createElement("button", _extends({
     key: b,
     onClick: () => pickBrand(b)
   }, hov(), {
@@ -6630,7 +6633,7 @@ function DupeFinder({
       marginLeft: 'auto',
       flexShrink: 0
     }
-  }, brandCounts[b], " shade", brandCounts[b] !== 1 ? 's' : ''))), brandMatches.length > 0 && shadeHits && /*#__PURE__*/React.createElement("span", {
+  }, brandCounts[b], " shade", brandCounts[b] !== 1 ? 's' : ''))), brandRows.length > 0 && shadeHits && /*#__PURE__*/React.createElement("span", {
     style: {
       ...stepLabel,
       padding: '10px 12px 2px'

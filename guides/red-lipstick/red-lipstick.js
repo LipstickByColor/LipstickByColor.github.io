@@ -308,10 +308,13 @@
   // ("nars", "ysl"), that brand's reds
   function find(q, idx) {
     const brands = matchBrands(q, idx);
-    const shades = findShades(q, idx, brands)?.list || [];
-    const named = new Set(brands.slice(0, 3));
+    const found = findShades(q, idx, brands), shades = found?.list || [];
+    const typed = found?.brands || []; // typed with a shade they don't make ("999 chanel")
+    const named = new Set([...brands.slice(0, 3), ...typed]);
     const brandReds = named.size ? idx.shadeIndex.map(x => x.p).filter(p => named.has(p.brand) && redCheck(p.lab_l, p.lab_a, p.lab_b).ok)
       .sort((x, y) => x.shade.localeCompare(y.shade)) : [];
+    // Half the rows each, so both show
+    if (typed.length) return [...shades.slice(0, SHOWN / 2), ...brandReds.slice(0, SHOWN / 2), ...shades, ...brandReds];
     return [...shades, ...brandReds];
   }
 

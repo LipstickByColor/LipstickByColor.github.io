@@ -127,7 +127,17 @@ function shadeSearchIndex(products) {
     return { b, key: normSearch(b), aliases, heads, tails: [...wordTails(b), ...aliases] };
   });
   const shadeIndex = products.map(p => ({ p, key: normShade(p.shade), full: normShade(`${p.product || ''} ${p.shade}`), tails: wordTails(normShade(p.shade)) }));
-  return { brands, brandCounts, brandKeys, shadeIndex };
+  // Products by exact shade name, with and without its numbers ("99 pirate", "pirate")
+  const shadeNames = new Map();
+  for (const x of shadeIndex) {
+    const letters = x.key.split(' ').filter(w => !/^\d+$/.test(w)).join(' ');
+    for (const name of new Set([x.key, letters])) {
+      if (!name) continue;
+      if (!shadeNames.has(name)) shadeNames.set(name, []);
+      shadeNames.get(name).push(x);
+    }
+  }
+  return { brands, brandCounts, brandKeys, shadeIndex, shadeNames };
 }
 
 // Shades `q` is a typo or two away from, closest first
@@ -200,7 +210,7 @@ function matchBrands(query, { brandKeys, brandCounts }) {
   return near.sort((x, y) => x.d - y.d || brandCounts[y.b] - brandCounts[x.b]).slice(0, 5).map(x => x.b);
 }
 
-// Shades a search names: "mac ruby woo" (a brand, or its first word, then a
+// Shades a search for one lipstick names: "mac ruby woo" (a brand, or its first word, then a
 // shade) lists that brand's shades; a shade name on its own ("pillow talk")
 // lists that shade across brands. The brand can also come last ("rebel mac")
 // when the whole search isn't a shade. When neither matches as typed and no
@@ -210,7 +220,7 @@ function matchBrands(query, { brandKeys, brandCounts }) {
 // ("revlon naughty plum 045"). When none of that matches, a brand anywhere in
 // the search plus a shade's full name is enough (looseShades; `noExtra` skips it). A brand found with no shade to match gives
 // { route: 'brand_only' } and an empty list. Otherwise { route, list }, or null.
-function findShades(query, { brandKeys, brandCounts, shadeIndex }, brandMatches, noExtra = false) {
+function findOneShade(query, { brandKeys, brandCounts, shadeIndex }, brandMatches, noExtra = false) {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   // Brand found with no shade to match: as typed, and with typos allowed
   const missed = { exact: null, typos: null };
@@ -282,7 +292,7 @@ function findShades(query, { brandKeys, brandCounts, shadeIndex }, brandMatches,
   // "nu insouciant" here): try again without words that have digits in them
   const noNumbers = words.filter(w => !/\d/.test(w));
   if (noNumbers.length && noNumbers.length < words.length && noNumbers.some(w => w.replace(/[^a-z]/g, '').length >= 3)) {
-    const again = findShades(noNumbers.join(' '), { brandKeys, brandCounts, shadeIndex }, brandMatches, true);
+    const again = findOneShade(noNumbers.join(' '), { brandKeys, brandCounts, shadeIndex }, brandMatches, true);
     if (again?.list.length) return again;
   }
   if (brandMatches.length) return extraWords();
@@ -296,4 +306,83 @@ function findShades(query, { brandKeys, brandCounts, shadeIndex }, brandMatches,
   if (missed.exact) return missed.exact;
   const nearList = nearShades(normSearch(query), shadeIndex);
   return nearList.length ? { route: 'shade', list: nearList } : missed.typos;
+}
+
+// Words of a request rather than a lipstick ("lipstick like pillow talk"); each
+// is also a shade or starts a brand's name, so on its own it names neither
+const REQUEST_WORDS = new Set([...SHADE_FILLER, 'like', 'for', 'similar', 'best', 'cheap', 'cheaper', 'price', 'buy', 'find', 'please', 'the', 'what', 'where', 'want', 'need', 'same', 'look', 'looks']);
+
+// The brands and full shade names typed anywhere in a search, longest first at
+// each word: "mac ruby woo dior 999" gives mac, ruby woo, dior, 999
+function searchMentions(query, { brandKeys, brandCounts, shadeNames }) {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const found = [];
+  for (let at = 0; at < words.length;) {
+    let hit = null;
+    for (let k = Math.min(words.length - at, 6); k >= 1 && !hit; k--) {
+      const typed = words.slice(at, at + k).join(' ');
+      const head = normSearch(typed), name = normShade(typed);
+      if (k === 1 && REQUEST_WORDS.has(name)) continue;
+      const brands = brandKeys.filter(x => x.heads.includes(head)).sort((x, y) => brandCounts[y.b] - brandCounts[x.b]);
+      const items = shadeNames.get(name);
+      const number = /^\d+$/.test(name);
+      const usable = items && (name.includes(' ') || (name.length >= 3 && !SHADE_GENERIC.has(name) && !SHADE_COMMON.has(name)));
+      // A word that is both goes to the brand when it's the brand's whole name
+      const whole = brands.some(x => x.key === head || x.aliases.includes(head));
+      if (brands.length && (whole || !usable)) hit = { brands: brands.map(x => x.b), k };
+      else if (usable) hit = { name, number, items, k };
+    }
+    if (hit) found.push(hit);
+    at += hit ? hit.k : 1;
+  }
+  // A number just before a name is part of it ("174 nu insouciant")
+  return found.filter((m, i) => !(m.number && found[i + 1]?.name && !found[i + 1].number));
+}
+
+// Shades a search names, as { route, list, brands }, or null. Most searches
+// name one lipstick (findOneShade). When one names more than that finds, because
+// it holds two lipsticks ("ruby woo pillow talk") or a brand that doesn't make
+// the shade ("999 chanel"), all of them are listed: each shade from the brands
+// typed, or from every brand when none of those make it. `brands` are the
+// typed ones with no shade in the list, to offer for browsing.
+// Words that name nothing are ignored ("rebel for my wedding").
+function findShades(typedQuery, index, brandMatches) {
+  // No lipstick has "dupe" in its name, and the word upsets the order of results
+  const query = typedQuery.replace(/(^|\s)dupes?(?=\s|$)/gi, ' ').trim() || typedQuery;
+  const one = findOneShade(query, index, brandMatches);
+  // A lipstick with every word typed is the one meant: product names can hold
+  // words that are also shades or brands ("soft matte lipstick m94")
+  const all = normShade(query).split(' ');
+  if (one?.list.some(p => {
+    const have = new Set(normShade(`${p.brand} ${p.product || ''} ${p.shade}`).split(' '));
+    return all.every(w => have.has(w));
+  })) return one;
+  const mentions = searchMentions(query, index);
+  if (!mentions.some(m => m.name) || (mentions.length < 2 && one?.list.length)) return one;
+  const typedBrands = new Set(mentions.flatMap(m => m.brands || []));
+  // Only a brand is left once the numbers are dropped ("999 chanel"): what
+  // was found is any product with the brand in its name, so leave it out
+  const left = normSearch(query.split(/\s+/).filter(w => !/\d/.test(w)).join(' '));
+  const brandLeft = index.brandKeys.some(x => x.heads.includes(left));
+  const numbers = mentions.filter(m => m.number);
+  const fullOf = p => ` ${normShade(`${p.product || ''} ${p.shade}`)} `;
+  let first = one?.list || [];
+  if (brandLeft && numbers.length && !first.some(p => numbers.some(m => fullOf(p).includes(` ${m.name} `)))) first = [];
+  // A guess that leaves out the brand typed ("pillow talk mac"): use the names as typed
+  if (typedBrands.size && !first.some(p => typedBrands.has(p.brand))) first = [];
+  // What the search for one lipstick already covers
+  const texts = first.map(fullOf);
+  const missing = mentions.filter(m => m.name && !texts.some(t => m.name.split(' ').every(w => t.includes(` ${w} `))));
+  if (!missing.length) return one;
+  const byName = (a, b) => a.shade.localeCompare(b.shade) || a.brand.localeCompare(b.brand);
+  const groups = first.length ? [first] : [];
+  for (const m of missing) {
+    const own = m.items.filter(x => typedBrands.has(x.p.brand));
+    groups.push((own.length ? own : m.items).map(x => x.p).sort(byName));
+  }
+  // The first three of each, so every lipstick typed shows without scrolling
+  const list = [...new Set([...groups.flatMap(g => g.slice(0, 3)), ...groups.flatMap(g => g.slice(3))])].slice(0, 40);
+  const listed = new Set(list.map(p => p.brand));
+  const brands = mentions.filter(m => m.brands && !m.brands.some(b => listed.has(b))).map(m => m.brands[0]);
+  return { route: 'several', list, brands: [...new Set(brands)] };
 }
