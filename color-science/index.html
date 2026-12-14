@@ -24,7 +24,7 @@
 <meta name="twitter:title" content="Is It a Dupe? How Lipstick Color Is Measured">
 <meta name="twitter:description" content="What makes two lipsticks a true dupe? Learn how undertone, depth, and Delta E help measure lipstick color similarity and find out how closely two shades match.">
 <meta name="twitter:image" content="https://lipstickcolorfinder.com/assets/share-card-color-guide.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"How colors are measured: undertone, depth and Delta E","description":"What makes two lipsticks a true dupe? Learn how undertone, depth, and Delta E help measure lipstick color similarity and find out how closely two shades match.","author":{"@type":"Organization","name":"Lipstick by Color","url":"https://lipstickcolorfinder.com/"},"publisher":{"@type":"Organization","name":"Lipstick by Color"},"image":"https://lipstickcolorfinder.com/assets/share-card.png","dateModified":"2026-10-06","mainEntityOfPage":"https://lipstickcolorfinder.com/color-science/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"How colors are measured: undertone, depth and Delta E","description":"What makes two lipsticks a true dupe? Learn how undertone, depth, and Delta E help measure lipstick color similarity and find out how closely two shades match.","author":{"@type":"Organization","name":"Lipstick by Color","url":"https://lipstickcolorfinder.com/"},"publisher":{"@type":"Organization","name":"Lipstick by Color"},"image":"https://lipstickcolorfinder.com/assets/share-card.png","dateModified":"2026-12-14","mainEntityOfPage":"https://lipstickcolorfinder.com/color-science/"}</script>
 <script src="/consent.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -42,13 +42,19 @@ a{color:#2A1A14}a:hover{color:#5C3D30}
    dots divide by it so text stays 11px and dots stay tappable. */
 .scene-fig{position:relative;--s:1}
 #scene{border-radius:20px}
+/* Chroma is distance from the center pole, 3px per unit: rings at 30 and 50, and a line out to the selected dot */
+/* Turn each dot around its plotted point, not its own middle, so it sits on its stem */
+.pt,.floor-label{transform-origin:0 0}
+.ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px dashed rgba(42,26,20,.4);border-radius:50%}
+.floor-label{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:calc(11px / var(--s,1));letter-spacing:.1em;text-transform:uppercase;font-weight:500;color:#5C3D30}
+#chroma-line{position:absolute;left:0;top:-1px;height:2px;background:#B0566F;transform-origin:0 50%;pointer-events:none}
 .readout{position:absolute;z-index:1;top:14px;right:16px;left:16px;text-align:right;font-size:16px;line-height:1.4;font-weight:500;color:#5C3D30;pointer-events:none}
 .ro-name{margin-top:6px;padding-top:6px;border-top:1px solid #E0D0C4;display:inline-block;font-family:'Gloock',serif;font-size:20px;line-height:1.1;color:#2A1A14}
 .for-touch{display:none}
 @media (hover:none),(pointer:coarse){.for-mouse{display:none}.for-touch{display:inline}}
 @media (max-width:600px){
   /* Phones: the readout becomes a strip on top of the scene, so it never covers the dots */
-  .readout{position:static;min-height:70px;display:flex;flex-direction:column;justify-content:center;padding:10px 16px;text-align:left;font-size:14px;background:#fff;border:1px solid #E0D0C4;border-bottom:none;border-radius:20px 20px 0 0}
+  .readout{position:static;min-height:82px;display:flex;flex-direction:column;justify-content:center;padding:10px 16px;text-align:left;font-size:14px;background:#fff;border:1px solid #E0D0C4;border-bottom:none;border-radius:20px 20px 0 0}
   .readout .ro-family{display:none}
   /* Measures on the left, the name they add up to on the right */
   #has-pick{display:flex;align-items:center;justify-content:space-between;gap:14px}
@@ -108,6 +114,7 @@ a{color:#2A1A14}a:hover{color:#5C3D30}
   <p style="font-size:16px;color:#5C3D30;margin-bottom:18px;line-height:1.7;text-wrap:pretty">Once a color is just three numbers, comparing and describing it becomes simple arithmetic. Each idea in this guide is just a different question asked of those same coordinates:</p>
   <ul style="list-style:none;max-width:560px;display:flex;flex-direction:column;gap:10px">
     <li style="font-size:16px;line-height:1.55;color:#5C3D30;display:flex;gap:12px;align-items:baseline"><span style="flex:none;width:6px;height:6px;border-radius:50%;background:#C87890;transform:translateY(-2px)"></span><span><a href="#depth" style="color:#2A1A14;font-weight:700;text-decoration:none">Depth</a> — how light or dark it is</span></li>
+    <li style="font-size:16px;line-height:1.55;color:#5C3D30;display:flex;gap:12px;align-items:baseline"><span style="flex:none;width:6px;height:6px;border-radius:50%;background:#C87890;transform:translateY(-2px)"></span><span><a href="#chroma" style="color:#2A1A14;font-weight:700;text-decoration:none">Chroma</a> — how vivid or muted it is</span></li>
     <li style="font-size:16px;line-height:1.55;color:#5C3D30;display:flex;gap:12px;align-items:baseline"><span style="flex:none;width:6px;height:6px;border-radius:50%;background:#C87890;transform:translateY(-2px)"></span><span><a href="#undertone" style="color:#2A1A14;font-weight:700;text-decoration:none">Undertone</a> — which direction it leans</span></li>
     <li style="font-size:16px;line-height:1.55;color:#5C3D30;display:flex;gap:12px;align-items:baseline"><span style="flex:none;width:6px;height:6px;border-radius:50%;background:#C87890;transform:translateY(-2px)"></span><span><a href="#delta-e" style="color:#2A1A14;font-weight:700;text-decoration:none">ΔE</a> — how different two colors are</span></li>
   </ul>
@@ -120,20 +127,43 @@ a{color:#2A1A14}a:hover{color:#5C3D30}
     <div style="background:#fff;border:1px solid #E0D0C4;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(42,26,20,.10);display:flex;flex-direction:column;gap:12px">
       <div style="width:100%;aspect-ratio:2/1;border-radius:10px;box-shadow:inset 0 -2px 6px rgba(0,0,0,.15),0 1px 4px rgba(42,26,20,.10);background:#5A2530"></div>
       <h3 style="font-family:'Gloock',serif;font-weight:400;font-size:18px">Deep</h3>
-      <p style="font-size:13px;line-height:1.55;color:#8C6858">Bold and saturated. Vampy, plum, oxblood, deep berry.</p>
+      <p style="font-size:13px;line-height:1.55;color:#8C6858">Close to black. Vampy, plum, oxblood, deep berry.</p>
     </div>
     <div style="background:#fff;border:1px solid #E0D0C4;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(42,26,20,.10);display:flex;flex-direction:column;gap:12px">
       <div style="width:100%;aspect-ratio:2/1;border-radius:10px;box-shadow:inset 0 -2px 6px rgba(0,0,0,.15),0 1px 4px rgba(42,26,20,.10);background:#B86870"></div>
       <h3 style="font-family:'Gloock',serif;font-weight:400;font-size:18px">Medium</h3>
-      <p style="font-size:13px;line-height:1.55;color:#8C6858">Pigmented but not heavy. The everyday range, where most lip products live.</p>
+      <p style="font-size:13px;line-height:1.55;color:#8C6858">Neither dark nor pale. The middle of the scale.</p>
     </div>
     <div style="background:#fff;border:1px solid #E0D0C4;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(42,26,20,.10);display:flex;flex-direction:column;gap:12px">
       <div style="width:100%;aspect-ratio:2/1;border-radius:10px;box-shadow:inset 0 -2px 6px rgba(0,0,0,.15),0 1px 4px rgba(42,26,20,.10);background:#E8B8B0"></div>
       <h3 style="font-family:'Gloock',serif;font-weight:400;font-size:18px">Light</h3>
-      <p style="font-size:13px;line-height:1.55;color:#8C6858">Soft and quiet on the lip. Pales, sheers, washes of color.</p>
+      <p style="font-size:13px;line-height:1.55;color:#8C6858">Close to white. Pale pinks, peaches and light nudes.</p>
     </div>
   </div>
   <p style="font-size:16px;color:#5C3D30;line-height:1.7;margin-top:14px;padding-left:18px;border-left:2px solid #C87890">Depth comes straight from <em style="font-style:normal;color:#2A1A14;font-weight:500">L*</em>, the lightness scale that runs from 0 (black) to 100 (white). In cosmetics, a shade under 45 counts as deep, 45 to 60 as medium, and anything above 60 as light.</p>
+
+  <hr style="border:none;height:1px;background:#E0D0C4;margin:64px 0 48px">
+
+  <h2 id="chroma" style="font-family:'Gloock',serif;font-size:25px;font-weight:400;margin-bottom:8px">Chroma: How vivid or muted</h2>
+  <p style="font-size:16px;color:#5C3D30;line-height:1.7">Chroma describes how much color a shade has, from muted to vivid. These three swatches have the same depth and the same undertone. Only the chroma changes.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:20px;margin:28px 0 24px">
+    <div style="background:#fff;border:1px solid #E0D0C4;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(42,26,20,.10);display:flex;flex-direction:column;gap:12px">
+      <div style="width:100%;aspect-ratio:2/1;border-radius:10px;box-shadow:inset 0 -2px 6px rgba(0,0,0,.15),0 1px 4px rgba(42,26,20,.10);background:#916464"></div>
+      <h3 style="font-family:'Gloock',serif;font-weight:400;font-size:18px">Muted</h3>
+      <p style="font-size:13px;line-height:1.55;color:#8C6858">Close to gray. Mauves, dusty roses, soft browns.</p>
+    </div>
+    <div style="background:#fff;border:1px solid #E0D0C4;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(42,26,20,.10);display:flex;flex-direction:column;gap:12px">
+      <div style="width:100%;aspect-ratio:2/1;border-radius:10px;box-shadow:inset 0 -2px 6px rgba(0,0,0,.15),0 1px 4px rgba(42,26,20,.10);background:#AE5458"></div>
+      <h3 style="font-family:'Gloock',serif;font-weight:400;font-size:18px">Medium</h3>
+      <p style="font-size:13px;line-height:1.55;color:#8C6858">Clearly colored, but not intense. Roses and soft berries.</p>
+    </div>
+    <div style="background:#fff;border:1px solid #E0D0C4;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(42,26,20,.10);display:flex;flex-direction:column;gap:12px">
+      <div style="width:100%;aspect-ratio:2/1;border-radius:10px;box-shadow:inset 0 -2px 6px rgba(0,0,0,.15),0 1px 4px rgba(42,26,20,.10);background:#C73D4D"></div>
+      <h3 style="font-family:'Gloock',serif;font-weight:400;font-size:18px">Vivid</h3>
+      <p style="font-size:13px;line-height:1.55;color:#8C6858">Far from gray. Hot pinks, true reds, strong corals.</p>
+    </div>
+  </div>
+  <p style="font-size:16px;color:#5C3D30;line-height:1.7;margin-top:14px;padding-left:18px;border-left:2px solid #C87890">Chroma, written <em style="font-style:normal;color:#2A1A14;font-weight:500">C*</em>, is the distance from gray on the a*–b* plane: C* = √(a*² + b*²). On this page, under 30 counts as muted, 30 to 50 as medium, and 50 and up as vivid. These are rules of thumb; individual color families can use finer bands.</p>
 
   <hr style="border:none;height:1px;background:#E0D0C4;margin:64px 0 48px">
 
@@ -156,9 +186,9 @@ a{color:#2A1A14}a:hover{color:#5C3D30}
       <p style="font-size:13px;line-height:1.55;color:#8C6858">Leans toward orange or yellow. Bricks, corals, terracotta reds.</p>
     </div>
   </div>
-  <p style="font-size:16px;color:#5C3D30;line-height:1.7;margin-top:14px;padding-left:18px;border-left:2px solid #C87890">The <em style="font-style:normal;color:#2A1A14;font-weight:500">hue angle</em> on the a*–b* plane, the direction the color points, gives the undertone: below about 12° is cool, 12–28° neutral, above 28° warm. These are rules of thumb; individual color families can use finer bands.</p>
+  <p style="font-size:16px;color:#5C3D30;line-height:1.7;margin-top:14px;padding-left:18px;border-left:2px solid #C87890">Hue is a circle. The <em style="font-style:normal;color:#2A1A14;font-weight:500">hue angle</em> on the a*–b* plane, the direction the color points, gives the undertone: below about 12° is cool, 12–28° neutral, above 28° warm. These are rules of thumb; individual color families can use finer bands.</p>
 
-  <h2 id="depth-undertone" style="font-family:'Gloock',serif;font-size:25px;font-weight:400;margin:56px 0 8px">Depth meets undertone</h2>
+  <h2 id="depth-undertone" style="font-family:'Gloock',serif;font-size:25px;font-weight:400;margin:56px 0 8px">Depth, chroma and undertone together</h2>
   <p style="font-size:16px;line-height:1.7;color:#5C3D30;text-wrap:pretty">The same space sorts colors into families, too: reds, pinks, nudes and corals each sit in their own region.</p>
   <figure class="scene-fig" style="margin:20px 0 0">
     <div class="readout" aria-live="polite">
@@ -167,6 +197,7 @@ a{color:#2A1A14}a:hover{color:#5C3D30}
         <div class="ro-facts">
           <p class="ro-family">Family: <span data-t="family"></span></p>
           <p>L* <span data-t="L"></span> → <span style="color:#B0566F"><span data-t="depth"></span></span></p>
+          <p>C* <span data-t="C"></span> → <span style="color:#B0566F"><span data-t="chroma"></span></span></p>
           <p>Hue<span class="ro-wide"> angle</span> <span data-t="hue"></span>° → <span style="color:#B0566F"><span data-t="tone"></span></span></p>
         </div>
         <p class="ro-name"><span style="color:#B0566F"><span data-t="Depth"></span> <span data-t="tone"></span></span> <span data-t="family"></span></p>
@@ -178,63 +209,68 @@ a{color:#2A1A14}a:hover{color:#5C3D30}
         <div style="position:absolute;left:-186px;top:-186px;width:372px;height:372px;border-radius:50%;transform:translateY(130px) rotateX(90deg);background:radial-gradient(circle,#FFFFFF 0%,rgba(255,255,255,.55) 40%,rgba(255,255,255,0) 72%);border:1px solid #E0D0C4">
           <span style="position:absolute;left:50%;top:50%;width:50%;height:1.5px;background:#2A1A14;opacity:.4;transform-origin:0 50%;transform:rotate(-12deg)"></span>
           <span style="position:absolute;left:50%;top:50%;width:50%;height:1.5px;background:#2A1A14;opacity:.4;transform-origin:0 50%;transform:rotate(-28deg)"></span>
+          <span class="ring" style="width:180px;height:180px"></span>
+          <span class="ring" style="width:300px;height:300px"></span>
         </div>
         <span style="position:absolute;left:0;top:0;width:1.5px;height:260px;background:#2A1A14;opacity:.45;transform:translate3d(0,130px,0) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:calc(11px / var(--s,1));letter-spacing:.1em;text-transform:uppercase;font-weight:500;color:#5C3D30;transform:translate3d(0.0px,-83.2px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(calc(-100% - 12px),-50%)">Light</span>
-        <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:calc(11px / var(--s,1));letter-spacing:.1em;text-transform:uppercase;font-weight:500;color:#5C3D30;transform:translate3d(0.0px,-6.5px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(calc(-100% - 12px),-50%)">Medium</span>
-        <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:calc(11px / var(--s,1));letter-spacing:.1em;text-transform:uppercase;font-weight:500;color:#5C3D30;transform:translate3d(0.0px,67.6px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(calc(-100% - 12px),-50%)">Deep</span>
-        <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:calc(11px / var(--s,1));color:#8C6858;transform:translate3d(0.0px,13.0px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(2px,-50%)">— 45</span>
-        <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:calc(11px / var(--s,1));color:#8C6858;transform:translate3d(0.0px,-26.0px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(2px,-50%)">— 60</span>
+        <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:calc(11px / var(--s,1));letter-spacing:.1em;text-transform:uppercase;font-weight:500;color:#5C3D30;transform:translate3d(0.0px,-83.2px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(calc(-100% - 34px / var(--s,1)),-50%);transform-origin:0 0">Light</span>
+        <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:calc(11px / var(--s,1));letter-spacing:.1em;text-transform:uppercase;font-weight:500;color:#5C3D30;transform:translate3d(0.0px,-6.5px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(calc(-100% - 34px / var(--s,1)),-50%);transform-origin:0 0">Medium</span>
+        <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:calc(11px / var(--s,1));letter-spacing:.1em;text-transform:uppercase;font-weight:500;color:#5C3D30;transform:translate3d(0.0px,67.6px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(calc(-100% - 34px / var(--s,1)),-50%);transform-origin:0 0">Deep</span>
+        <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:calc(11px / var(--s,1));color:#8C6858;transform:translate3d(0.0px,13.0px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(calc(-100% - 1px),-50%);transform-origin:0 0">45 —</span>
+        <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:calc(11px / var(--s,1));color:#8C6858;transform:translate3d(0.0px,-26.0px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(calc(-100% - 1px),-50%);transform-origin:0 0">60 —</span>
         <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-family:'Gloock',serif;font-size:calc(17px / var(--s,1));color:#2A1A14;transform:translate3d(196.9px,130.0px,20.7px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">Cool</span>
         <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-family:'Gloock',serif;font-size:calc(17px / var(--s,1));color:#2A1A14;transform:translate3d(186.1px,130.0px,-67.7px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">Neutral</span>
         <span style="position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-family:'Gloock',serif;font-size:calc(17px / var(--s,1));color:#2A1A14;transform:translate3d(142.4px,130.0px,-137.5px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">Warm</span>
+        <span class="floor-label" style="transform:translate3d(33.5px,130px,37.2px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-110%)">Muted</span>
+        <span class="floor-label" style="transform:translate3d(113.8px,130px,126.3px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-110%)">Vivid</span>
+        <span id="chroma-line" hidden></span>
         <span style="position:absolute;left:0;top:0;pointer-events:none;width:1px;height:60.8px;background:lab(28% 29.5 -5.2);opacity:.55;transform:translate3d(88.6px,130px,15.6px) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <button type="button" class="pt" aria-label="deep cool plum: L* 28, hue angle −10°" aria-pressed="false" data-family="plum" data-depth="deep" data-l="28" data-tone="cool" data-hue="−10" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(88.6px,57.2px,15.6px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
+        <button type="button" class="pt" aria-label="deep cool plum: L* 28, chroma 30 (medium), hue angle −10°" aria-pressed="false" data-family="plum" data-depth="deep" data-l="28" data-chroma="medium" data-c="30" data-tone="cool" data-hue="−10" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(88.6px,57.2px,15.6px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
           <span style="width:var(--dot,24px);height:var(--dot,24px);border-radius:50%;background:lab(28% 29.5 -5.2);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25);transition:box-shadow .2s"></span>
         </button>
         <span style="position:absolute;left:0;top:0;pointer-events:none;width:1px;height:84.2px;background:lab(37% 46.0 0.0);opacity:.55;transform:translate3d(138.0px,130px,0.0px) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <button type="button" class="pt" aria-label="deep cool berry: L* 37, hue angle 0°" aria-pressed="false" data-family="berry" data-depth="deep" data-l="37" data-tone="cool" data-hue="0" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(138.0px,33.8px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
+        <button type="button" class="pt" aria-label="deep cool berry: L* 37, chroma 46 (medium), hue angle 0°" aria-pressed="false" data-family="berry" data-depth="deep" data-l="37" data-chroma="medium" data-c="46" data-tone="cool" data-hue="0" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(138.0px,33.8px,0.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
           <span style="width:var(--dot,24px);height:var(--dot,24px);border-radius:50%;background:lab(37% 46.0 0.0);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25);transition:box-shadow .2s"></span>
         </button>
         <span style="position:absolute;left:0;top:0;pointer-events:none;width:1px;height:76.4px;background:lab(34% 43.6 28.3);opacity:.55;transform:translate3d(130.8px,130px,-85.0px) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <button type="button" class="pt" aria-label="deep warm red: L* 34, hue angle 33°" aria-pressed="false" data-family="red" data-depth="deep" data-l="34" data-tone="warm" data-hue="33" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(130.8px,41.6px,-85.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
+        <button type="button" class="pt" aria-label="deep warm red: L* 34, chroma 52 (vivid), hue angle 33°" aria-pressed="false" data-family="red" data-depth="deep" data-l="34" data-chroma="vivid" data-c="52" data-tone="warm" data-hue="33" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(130.8px,41.6px,-85.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
           <span style="width:var(--dot,24px);height:var(--dot,24px);border-radius:50%;background:lab(34% 43.6 28.3);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25);transition:box-shadow .2s"></span>
         </button>
         <span style="position:absolute;left:0;top:0;pointer-events:none;width:1px;height:118px;background:lab(50% 57.4 -8.1);opacity:.55;transform:translate3d(172.3px,130px,24.2px) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <button type="button" class="pt" aria-label="medium cool pink: L* 50, hue angle −8°" aria-pressed="false" data-family="pink" data-depth="medium" data-l="50" data-tone="cool" data-hue="−8" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(172.3px,0.0px,24.2px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
+        <button type="button" class="pt" aria-label="medium cool pink: L* 50, chroma 58 (vivid), hue angle −8°" aria-pressed="false" data-family="pink" data-depth="medium" data-l="50" data-chroma="vivid" data-c="58" data-tone="cool" data-hue="−8" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(172.3px,0.0px,24.2px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
           <span style="width:var(--dot,24px);height:var(--dot,24px);border-radius:50%;background:lab(50% 57.4 -8.1);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25);transition:box-shadow .2s"></span>
         </button>
         <span style="position:absolute;left:0;top:0;pointer-events:none;width:1px;height:110.2px;background:lab(47% 55.6 22.5);opacity:.55;transform:translate3d(166.9px,130px,-67.4px) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <button type="button" class="pt" aria-label="medium neutral red: L* 47, hue angle 22°" aria-pressed="false" data-family="red" data-depth="medium" data-l="47" data-tone="neutral" data-hue="22" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(166.9px,7.8px,-67.4px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
+        <button type="button" class="pt" aria-label="medium neutral red: L* 47, chroma 60 (vivid), hue angle 22°" aria-pressed="false" data-family="red" data-depth="medium" data-l="47" data-chroma="vivid" data-c="60" data-tone="neutral" data-hue="22" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(166.9px,7.8px,-67.4px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
           <span style="width:var(--dot,24px);height:var(--dot,24px);border-radius:50%;background:lab(47% 55.6 22.5);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25);transition:box-shadow .2s"></span>
         </button>
         <span style="position:absolute;left:0;top:0;pointer-events:none;width:1px;height:138.8px;background:lab(58% 38.3 32.1);opacity:.55;transform:translate3d(114.9px,130px,-96.4px) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <button type="button" class="pt" aria-label="medium warm coral: L* 58, hue angle 40°" aria-pressed="false" data-family="coral" data-depth="medium" data-l="58" data-tone="warm" data-hue="40" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(114.9px,-20.8px,-96.4px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
+        <button type="button" class="pt" aria-label="medium warm coral: L* 58, chroma 50 (vivid), hue angle 40°" aria-pressed="false" data-family="coral" data-depth="medium" data-l="58" data-chroma="vivid" data-c="50" data-tone="warm" data-hue="40" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(114.9px,-20.8px,-96.4px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
           <span style="width:var(--dot,24px);height:var(--dot,24px);border-radius:50%;background:lab(58% 38.3 32.1);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25);transition:box-shadow .2s"></span>
         </button>
         <span style="position:absolute;left:0;top:0;pointer-events:none;width:1px;height:175.20000000000002px;background:lab(72% 25.9 1.8);opacity:.55;transform:translate3d(77.8px,130px,-5.4px) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <button type="button" class="pt" aria-label="light cool pink: L* 72, hue angle 4°" aria-pressed="false" data-family="pink" data-depth="light" data-l="72" data-tone="cool" data-hue="4" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(77.8px,-57.2px,-5.4px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
+        <button type="button" class="pt" aria-label="light cool pink: L* 72, chroma 26 (muted), hue angle 4°" aria-pressed="false" data-family="pink" data-depth="light" data-l="72" data-chroma="muted" data-c="26" data-tone="cool" data-hue="4" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(77.8px,-57.2px,-5.4px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
           <span style="width:var(--dot,24px);height:var(--dot,24px);border-radius:50%;background:lab(72% 25.9 1.8);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25);transition:box-shadow .2s"></span>
         </button>
         <span style="position:absolute;left:0;top:0;pointer-events:none;width:1px;height:157px;background:lab(65% 20.9 6.8);opacity:.55;transform:translate3d(62.8px,130px,-20.4px) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <button type="button" class="pt" aria-label="light neutral nude: L* 65, hue angle 18°" aria-pressed="false" data-family="nude" data-depth="light" data-l="65" data-tone="neutral" data-hue="18" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(62.8px,-39.0px,-20.4px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
+        <button type="button" class="pt" aria-label="light neutral nude: L* 65, chroma 22 (muted), hue angle 18°" aria-pressed="false" data-family="nude" data-depth="light" data-l="65" data-chroma="muted" data-c="22" data-tone="neutral" data-hue="18" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(62.8px,-39.0px,-20.4px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
           <span style="width:var(--dot,24px);height:var(--dot,24px);border-radius:50%;background:lab(65% 20.9 6.8);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25);transition:box-shadow .2s"></span>
         </button>
         <span style="position:absolute;left:0;top:0;pointer-events:none;width:1px;height:172.6px;background:lab(71% 13.5 17.3);opacity:.55;transform:translate3d(40.6px,130px,-52.0px) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <button type="button" class="pt" aria-label="light warm nude: L* 71, hue angle 52°" aria-pressed="false" data-family="nude" data-depth="light" data-l="71" data-tone="warm" data-hue="52" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(40.6px,-54.6px,-52.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
+        <button type="button" class="pt" aria-label="light warm nude: L* 71, chroma 22 (muted), hue angle 52°" aria-pressed="false" data-family="nude" data-depth="light" data-l="71" data-chroma="muted" data-c="22" data-tone="warm" data-hue="52" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(40.6px,-54.6px,-52.0px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
           <span style="width:var(--dot,24px);height:var(--dot,24px);border-radius:50%;background:lab(71% 13.5 17.3);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25);transition:box-shadow .2s"></span>
         </button>
         <span style="position:absolute;left:0;top:0;pointer-events:none;width:1px;height:201.20000000000002px;background:lab(82% 19.4 4.8);opacity:.55;transform:translate3d(58.2px,130px,-14.5px) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <button type="button" class="pt" aria-label="light neutral pink: L* 82, hue angle 14°" aria-pressed="false" data-family="pink" data-depth="light" data-l="82" data-tone="neutral" data-hue="14" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(58.2px,-83.2px,-14.5px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
+        <button type="button" class="pt" aria-label="light neutral pink: L* 82, chroma 20 (muted), hue angle 14°" aria-pressed="false" data-family="pink" data-depth="light" data-l="82" data-chroma="muted" data-c="20" data-tone="neutral" data-hue="14" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(58.2px,-83.2px,-14.5px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
           <span style="width:var(--dot,24px);height:var(--dot,24px);border-radius:50%;background:lab(82% 19.4 4.8);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25);transition:box-shadow .2s"></span>
         </button>
         <span style="position:absolute;left:0;top:0;pointer-events:none;width:1px;height:81.60000000000001px;background:lab(36% 16.1 17.8);opacity:.55;transform:translate3d(48.2px,130px,-53.5px) rotateY(calc(var(--yaw) * -1)) translate(-50%,-100%)"></span>
-        <button type="button" class="pt" aria-label="deep warm nude: L* 36, hue angle 48°" aria-pressed="false" data-family="nude" data-depth="deep" data-l="36" data-tone="warm" data-hue="48" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(48.2px,36.4px,-53.5px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
+        <button type="button" class="pt" aria-label="deep warm nude: L* 36, chroma 24 (muted), hue angle 48°" aria-pressed="false" data-family="nude" data-depth="deep" data-l="36" data-chroma="muted" data-c="24" data-tone="warm" data-hue="48" style="position:absolute;left:0;top:0;width:var(--hit,34px);height:var(--hit,34px);padding:0;border:none;background:none;cursor:pointer;display:grid;place-items:center;transform:translate3d(48.2px,36.4px,-53.5px) rotateY(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1)) translate(-50%,-50%)">
           <span style="width:var(--dot,24px);height:var(--dot,24px);border-radius:50%;background:lab(36% 16.1 17.8);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25);transition:box-shadow .2s"></span>
         </button>
       </div>
     </div>
-    <figcaption style="margin-top:12px;font-size:13px;line-height:1.6;color:#8C6858;text-wrap:pretty">Depth is height, undertone is direction. Eleven lip colors, each named by family, depth and undertone. <span class="for-mouse">Drag to turn it.</span><span class="for-touch">Drag sideways to turn it.</span></figcaption>
+    <figcaption style="margin-top:12px;font-size:13px;line-height:1.6;color:#8C6858;text-wrap:pretty">Depth is height, chroma is distance from the center, undertone is direction. Eleven lip colors, each named by family, depth and undertone. <span class="for-mouse">Drag to turn it.</span><span class="for-touch">Drag sideways to turn it.</span></figcaption>
   </figure>
 
   <section style="margin-top:32px;background:#fff;border:1px solid #E0D0C4;border-radius:20px;padding:clamp(22px,4vw,28px) clamp(20px,4vw,32px);box-shadow:0 2px 16px rgba(42,26,20,.10);display:flex;align-items:center;justify-content:space-between;gap:20px 28px;flex-wrap:wrap">
@@ -257,7 +293,7 @@ a{color:#2A1A14}a:hover{color:#5C3D30}
       <p>Like measuring the distance between two pins on a map, in three dimensions: square the differences in <strong style="color:#2A1A14;font-weight:500">L*</strong>, <strong style="color:#2A1A14;font-weight:500">a*</strong>, and <strong style="color:#2A1A14;font-weight:500">b*</strong>, add them up, and take the square root.</p>
     </div>
   </div>
-  <p style="margin:0 0 56px;padding:0 4px;font-size:13px;line-height:1.6;color:#8C6858;text-wrap:pretty">This tool uses a refined version, <strong style="color:#5C3D30;font-weight:500">CIEDE2000</strong>, which re-weights lightness, saturation and hue to match how the eye actually judges them.</p>
+  <p style="margin:24px 0 56px;font-size:16px;line-height:1.7;color:#5C3D30;text-wrap:pretty">This tool uses <strong style="color:#2A1A14;font-weight:500">CIEDE2000</strong>, the modern industry standard, which re-weights lightness, chroma and hue to better match what we see. That's because while the original formula treats every color the same, human eyes see a small shift more easily in a muted nude than in a vivid red.</p>
 
   <h2 style="font-family:'Gloock',serif;font-size:25px;font-weight:400;margin-bottom:8px">The ΔE scale, in plain English</h2>
   <p style="font-size:16px;color:#5C3D30;margin-bottom:36px;line-height:1.7">How noticeable is the color difference at each level?</p>
@@ -330,6 +366,11 @@ a{color:#2A1A14}a:hover{color:#5C3D30}
     <p style="font-size:16px;line-height:1.7;color:#5C3D30;text-wrap:pretty">Each lipstick in the database has been color-profiled in <strong style="color:#2A1A14;font-weight:500">CIELAB color space</strong> using computer vision. When you select a color on the wheel, the ΔE distance from that color to every product in the database is computed and the closest matches are surfaced, ranked from most to least similar.</p>
   </section>
 
+  <section style="margin-top:56px;background:#fff;border:1px solid #E0D0C4;border-radius:20px;padding:clamp(24px,4vw,32px) clamp(20px,4vw,36px);box-shadow:0 2px 16px rgba(42,26,20,.10)">
+    <h2 style="font-family:'Gloock',serif;font-size:21px;font-weight:400;margin-bottom:16px">What ΔE doesn't measure</h2>
+    <p style="font-size:16px;line-height:1.7;color:#5C3D30;text-wrap:pretty">ΔE compares color only. Two lipsticks with the same measured color can look different when worn: sheer formulas let your own lip color show through, and shine changes how light or deep a shade looks. Compare coverage and finish as well as color.</p>
+  </section>
+
   <section style="margin-top:72px;background:#F6E2E8;border-radius:28px;padding:clamp(28px,5vw,48px);display:flex;align-items:center;justify-content:space-between;gap:24px 28px;flex-wrap:wrap">
     <div style="flex:1 1 320px;min-width:0">
       <h2 style="font-family:'Gloock',serif;font-weight:400;font-size:clamp(25px,3.3vw,36px);line-height:1.08">From product photo <em style="font-style:normal">to measured color</em></h2>
@@ -360,6 +401,7 @@ a{color:#2A1A14}a:hover{color:#5C3D30}
   var dots = Array.prototype.slice.call(scene.querySelectorAll('.pt'));
   var noPick = document.getElementById('no-pick'), hasPick = document.getElementById('has-pick');
   var RING_ON = '0 0 0 3px #fff,0 0 0 5px #2A1A14', RING_OFF = '0 0 0 2px #fff,0 2px 6px rgba(42,26,20,.25)';
+  var line = document.getElementById('chroma-line');
   var active = null, drag = null, moved = false, justDragged = false, visible = true;
   var rot = { y: -70, x: -24 }, cur = { y: -70, x: -24 }; // where it rests, and where it is drawn right now
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -371,9 +413,12 @@ a{color:#2A1A14}a:hover{color:#5C3D30}
       d.setAttribute('aria-pressed', d === btn ? 'true' : 'false');
       d.firstElementChild.style.boxShadow = d === btn ? RING_ON : RING_OFF;
     });
-    noPick.hidden = !!btn; hasPick.hidden = !btn;
+    noPick.hidden = !!btn; hasPick.hidden = line.hidden = !btn;
     if (!btn) return;
-    var p = btn.dataset, vals = { family: p.family, depth: p.depth, Depth: p.depth[0].toUpperCase() + p.depth.slice(1), L: p.l, tone: p.tone, hue: p.hue };
+    var at = btn.style.transform.match(/translate3d\(([-\d.]+)px, ?([-\d.]+)px, ?([-\d.]+)px/).slice(1).map(Number);
+    line.style.width = Math.hypot(at[0], at[2]) + 'px';
+    line.style.transform = 'translateY(' + at[1] + 'px) rotateY(' + Math.atan2(-at[2], at[0]) + 'rad)';
+    var p = btn.dataset, vals = { family: p.family, depth: p.depth, Depth: p.depth[0].toUpperCase() + p.depth.slice(1), L: p.l, C: p.c, chroma: p.chroma, tone: p.tone, hue: p.hue };
     hasPick.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = vals[el.dataset.t]; });
   }
   dots.forEach(function (d) {

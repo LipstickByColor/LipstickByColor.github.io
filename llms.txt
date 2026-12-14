@@ -62,6 +62,6 @@ Each page lists the lipsticks nearest one color, across brands and prices, with 
 
 ## How matching works
 
-- [How lipstick color is measured](https://lipstickcolorfinder.com/color-science/): colors are measured in CIELAB and compared with Delta E (CIEDE2000), which scores how different two colors look to the eye. Undertone and depth are explained there too.
+- [How lipstick color is measured](https://lipstickcolorfinder.com/color-science/): colors are measured in CIELAB and compared with Delta E (CIEDE2000), which scores how different two colors look to the eye. Depth, chroma and undertone are explained there too.
 - [How it was built](https://lipstickcolorfinder.com/about/): product photos, computer vision and color science.
 - [Privacy](https://lipstickcolorfinder.com/privacy/): what is collected and what stays on the device.
