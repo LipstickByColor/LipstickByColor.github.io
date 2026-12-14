@@ -86,7 +86,7 @@ const titleCase = s => (s || '')
   .replace(NAME_WORD_RE, (m, pre, w) => pre + NAME_WORDS[w.toLowerCase()])
   .replace(/m·a·c/gi, 'M·A·C'); // "m·a·cximal" → "M·A·Cximal": the dots aren't word gaps
 // Small joining words stay lowercase: "Makeup by Mario", "Dose of Colors"
-const brandName = b => BRAND_NAMES[(b || '').toLowerCase()] || titleCase(b).replace(/(?<=\s)(Of|By|De|And|The|For)(?=\s)/g, w => w.toLowerCase());
+const brandName = b => BRAND_NAMES[(b || '').toLowerCase()] || titleCase(b).replace(/(\s)(Of|By|De|And|The|For)(?=\s)/g, (m, space, w) => space + w.toLowerCase());
 
 // ── Shade search, shared by the dupe finder (app.jsx) and the red guide ──────
 // Shade names keep their word gaps, so a search can't join two words ("colorbar"
