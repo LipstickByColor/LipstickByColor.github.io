@@ -36,7 +36,7 @@ Each page lists the 5 closest color matches overall and the 5 closest under $15.
 Each page lists the lipsticks nearest one color, across brands and prices, with the closest 5 overall and the closest 5 under $15.
 
 - [All lipstick shades](https://lipstickcolorfinder.com/shades/)
-- [Bright orange-red lipstick](https://lipstickcolorfinder.com/shades/bright-orange-red/): a vivid, warm red-orange family, ranging from more orange-leaning shades to brighter, redder tones.
+- [Bright warm red lipstick](https://lipstickcolorfinder.com/shades/bright-orange-red/): a vivid red family with orange undertones, ranging from more orange-leaning shades to brighter, redder tones.
 - [Bright red lipstick](https://lipstickcolorfinder.com/shades/bright-red/): a light, vivid red with no orange or blue lean.
 - [Bright cool red lipstick](https://lipstickcolorfinder.com/shades/bright-cool-red/): a bright, vivid red with a blue lean.
 - [True red lipstick](https://lipstickcolorfinder.com/shades/true-red/): a balanced red family, neither orange nor blue, ranging from brighter classic reds to deeper, richer tones.
@@ -48,7 +48,7 @@ Each page lists the lipsticks nearest one color, across brands and prices, with 
 - [Deep warm red lipstick](https://lipstickcolorfinder.com/shades/brick-red/): a deep warm red with an orange-brown lean, often called brick red.
 - [Pale cool pink lipstick](https://lipstickcolorfinder.com/shades/lilac-pink/): a very light pink with a cool, slightly purple lean, often called lilac pink.
 - [Light pink lipstick](https://lipstickcolorfinder.com/shades/light-pink/): a light, clear pink with more color than the palest pinks, neither warm nor cool.
-- [Peachy pink lipstick](https://lipstickcolorfinder.com/shades/peachy-pink/): a light pink with a warm, peach lean.
+- [Light warm pink lipstick](https://lipstickcolorfinder.com/shades/peachy-pink/): a light pink with warm, peach undertones, often called peachy pink.
 - [Medium warm pink lipstick](https://lipstickcolorfinder.com/shades/rose-pink/): a medium pink with a warm lean, often called rose pink.
 - [Soft warm pink lipstick](https://lipstickcolorfinder.com/shades/warm-pink/): a medium pink with a warm lean, a little muted.
 - [Classic pink lipstick](https://lipstickcolorfinder.com/shades/classic-pink/): a medium pink, neither warm nor cool.

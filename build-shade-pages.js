@@ -73,12 +73,13 @@ function pageMeta(pg) {
   const N = roughly(pg.count);
   const title = `${titleWords(pg.name)} Lipstick Shades: ${N} ${pg.more || 'Across Brands'}`;
   const color = pg.desc || pg.name.toLowerCase();
-  const start = [`${N} ${color} lipsticks${pg.aka ? ` (${pg.aka})` : ''}, `, `${N} ${color} lipsticks, `];
+  const start = [`${N} ${color} lip products${pg.aka ? ` (${pg.aka})` : ''}, `, `${N} ${color} lip products, `];
   const middle = `including ${listWords(pg.known.map(([label]) => label))}. `;
   // Pages naming fewer lipsticks take a longer ending
   const ends = ['Ranked by color, with options under $15.', 'Ranked by measured color, with options under $15.', 'Ranked by color, with options under $15 and more on the color wheel.'];
   const options = start.flatMap(a => ends.map(e => a + middle + e));
-  const description = options.find(d => d.length >= 140 && d.length <= 158) || options.find(d => d.length <= 158) || options[options.length - 1];
+  // A page's own description (metaDesc, {N} for the rounded count) is used as written
+  const description = pg.metaDesc ? pg.metaDesc.replace('{N}', N) : options.find(d => d.length >= 140 && d.length <= 158) || options.find(d => d.length <= 158) || options.reduce((a, b) => b.length < a.length ? b : a);
   if (title.length > 60 || description.length < 140 || description.length > 158) console.warn(`${pg.slug}: title ${title.length} characters, description ${description.length}`);
   return { title, description };
 }
@@ -240,9 +241,9 @@ async function shareImage(pg, colors, pool) {
 .g i{min-width:0;min-height:0;padding:5px;display:flex}.g img{width:100%;height:100%;object-fit:contain}
 .t{position:absolute;left:50px;top:0;width:490px;height:630px;display:flex;flex-direction:column;justify-content:center}
 .n{font:400 80px/1.04 Gloock,serif;color:#2A1A14;text-wrap:balance}.n em{font-style:normal;color:${colors.accent}}
-.d{margin-top:26px;font:500 32px/1.3 'Hanken Grotesk',sans-serif;color:#2A1A14}
+.d{margin-top:26px;font:500 30px/1.3 'Hanken Grotesk',sans-serif;color:#2A1A14;white-space:nowrap}
 .s{margin-top:28px;font:600 44px/1.1 'Hanken Grotesk',sans-serif;letter-spacing:-.01em;color:${colors.accent};white-space:nowrap}
-</style></head><body><div class="t"><div class="n">${esc(capFirst(pg.name)).replace(/\S+-\S+/g, '<span style="white-space:nowrap">$&</span>')} <em>lipstick</em></div><div class="d">${roughly(pg.count)} lipsticks, ranked by color</div><div class="s">Lipstick Color Finder</div></div>
+</style></head><body><div class="t"><div class="n">${esc(capFirst(pg.name)).replace(/\S+-\S+/g, '<span style="white-space:nowrap">$&</span>')} <em>lipstick</em></div><div class="d">${roughly(pg.count)} lip products, ranked by color</div><div class="s">Lipstick Color Finder</div></div>
 <div class="g">${cells}</div></body></html>`;
   shareBrowser ||= await require('playwright').chromium.launch();
   const tab = await shareBrowser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 });
@@ -342,7 +343,7 @@ const siteFoot = `<footer class="site-foot">
 const cardSwatch = pg => pg.wheel.length > 1
   ? `linear-gradient(90deg,${pg.wheel.map((c, i) => `${c.hex} ${i / pg.wheel.length * 100}% ${(i + 1) / pg.wheel.length * 100}%`).join(',')})`
   : pg.wheel[0].hex;
-const shadeCard = (pg, withCount) => `<li><a href="${pageUrl(pg)}"><i aria-hidden="true" style="background:${cardSwatch(pg)}"></i><b>${esc(capFirst(pg.name))}</b>${withCount ? `<span>${fmt(pg.count)} lipsticks</span>` : ''}</a></li>`;
+const shadeCard = (pg, withCount) => `<li><a href="${pageUrl(pg)}"><i aria-hidden="true" style="background:${cardSwatch(pg)}"></i><b>${esc(capFirst(pg.name))}</b>${withCount ? `<span>${fmt(pg.count)} lip products</span>` : ''}</a></li>`;
 // The pages by family, in shade-pages.js order, with first's family leading
 function byFamily(pages, first) {
   const families = [...new Set(pages.map(p => p.family))];
@@ -612,7 +613,7 @@ ${siteHead(false)}
       <div class="hero-text">
         <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/shades/">Shades</a><span aria-hidden="true">/</span><span aria-current="page">${esc(Name)}</span></nav>
         <div class="title"><span class="lips" aria-hidden="true">${pg.wheel.map(c => `<span class="lip" style="background:${c.hex}"></span>`).join('')}</span><h1>${esc(Name)} lipstick</h1></div>
-        <p class="lede">${esc(pg.intro)} We found ${roughly(pg.count)} lipsticks in this color from ${fmt(pg.brandCount)} brands, out of over 24,000 we've measured.</p>
+        <p class="lede">${esc(pg.intro)} We found ${roughly(pg.count)} lip products in this color from ${fmt(pg.brandCount)} brands, out of over 24,000 we've measured.</p>
         <p class="hero-links">${dual
           ? pg.wheel.map(c => seeMore(wheelUrl(c), `${esc(c.name)} on the color wheel`)).join('')
           : seeMore(wheelUrl(primary), 'Open on the color wheel')}</p>
