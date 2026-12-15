@@ -1453,6 +1453,7 @@ function ResultsTable({
   toneIdx,
   setToneIdx,
   initialFilterParams,
+  presetFilters,
   onFiltersChange,
   hideHeader,
   collapsibleFilters,
@@ -1496,9 +1497,13 @@ function ResultsTable({
   const keptBefore = React.useRef(false);
   // Set while the link's filters are on their way into state, so the URL isn't cleared of them in between
   const applyingLink = React.useRef(false);
+  // A popular shade picked in the dupe finder brings its own filters (presetFilters), taken once
   React.useEffect(() => {
-    const fromLink = selectedColor ? linkFilters.current : null;
-    if (selectedColor) linkFilters.current = null;
+    const fromLink = !selectedColor ? null : linkFilters.current?.length ? linkFilters.current : presetFilters?.current;
+    if (selectedColor) {
+      linkFilters.current = null;
+      if (presetFilters) presetFilters.current = null;
+    }
     applyingLink.current = !!fromLink?.length;
     const keep = keepFilters && keptBefore.current && !fromLink;
     keptBefore.current = keepFilters;
@@ -6125,31 +6130,54 @@ function ShadeSheet({
 // normShade, wordsHit) is in search-utils.js, shared with the red guide.
 
 // Quick-start options shown under the dupe search for anyone who
-// doesn't have a specific lipstick in mind yet.
-const POPULAR_DUPE_PICKS = [{
-  brand: 'mac cosmetics',
-  shade: 'ruby woo'
-}, {
+// doesn't have a specific lipstick in mind yet. Picking one opens the results
+// filtered to lipsticks that can stand in for it: bullets, liquids and stains,
+// in its finish or a similar one ("Unlisted" too, since not every product has one).
+// product picks one line when a shade is sold in several.
+const POPULAR_DUPE_PICKS = [
+// Most picked first (picks from this list plus searches, December 2026)
+{
   brand: 'charlotte tilbury',
-  shade: 'pillow talk'
+  shade: 'pillow talk',
+  formats: ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Stain & Tint'],
+  finishes: ['Matte', 'Semi-Matte', 'Unlisted']
+}, {
+  brand: 'mac cosmetics',
+  shade: 'ruby woo',
+  formats: ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Stain & Tint'],
+  finishes: ['Matte', 'Semi-Matte', 'Unlisted']
+},
+// Black Honey is a sheer wash of color: tinted balms and oils, any finish
+{
+  brand: 'clinique',
+  shade: 'black honey',
+  formats: ['Lip Balm & Care', 'Lip Oil']
+}, {
+  brand: 'dior',
+  shade: '422 rose des vents',
+  formats: ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Stain & Tint'],
+  finishes: ['Cream', 'Satin', 'Unlisted']
+}, {
+  brand: 'chanel',
+  shade: '49 ever red',
+  formats: ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Stain & Tint'],
+  finishes: ['Satin', 'Cream', 'Semi-Matte', 'Unlisted']
 }, {
   brand: 'pat mcgrath labs',
-  shade: 'elson 4'
+  shade: 'elson 4',
+  formats: ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Stain & Tint'],
+  finishes: ['Matte', 'Semi-Matte', 'Unlisted']
 }, {
   brand: 'chanel',
-  shade: '99 pirate'
+  shade: '99 pirate',
+  formats: ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Stain & Tint'],
+  finishes: ['Satin', 'Cream', 'Semi-Matte', 'Unlisted']
 }, {
-  brand: 'chanel',
-  shade: '49 ever red'
-}, {
-  brand: 'dior',
-  shade: '100 forever nude look'
-}, {
-  brand: 'dior',
-  shade: '422 rose des vents'
-}, {
-  brand: 'dior',
-  shade: '670 rose blues'
+  brand: 'mac cosmetics',
+  shade: 'paramount',
+  product: 'm·a·cximal sleek satin lipstick',
+  formats: ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Stain & Tint'],
+  finishes: ['Satin', 'Cream', 'Unlisted']
 }];
 function DupeFinder({
   product,
@@ -6303,11 +6331,14 @@ function DupeFinder({
     setShadeQuery('');
     onSelect(p);
   }
-  const popularProducts = React.useMemo(() => POPULAR_DUPE_PICKS.map(({
-    brand: b,
-    shade: s
-  }) => REAL_PRODUCTS.find(p => p.brand.toLowerCase() === b && p.shade.toLowerCase() === s)).filter(Boolean), []);
-  function pickPopular(p) {
+  const popularProducts = React.useMemo(() => POPULAR_DUPE_PICKS.map(pick => ({
+    pick,
+    p: REAL_PRODUCTS.find(p => p.brand.toLowerCase() === pick.brand && p.shade.toLowerCase() === pick.shade && (!pick.product || (p.product || '').toLowerCase() === pick.product))
+  })).filter(x => x.p), []);
+  function pickPopular({
+    pick,
+    p
+  }) {
     window.gtag?.('event', 'dupe_popular_select', {
       brand: p.brand,
       shade: p.shade,
@@ -6316,7 +6347,7 @@ function DupeFinder({
     setBrand(p.brand);
     setBrandQuery('');
     setShadeQuery('');
-    onSelect(p);
+    onSelect(p, [...pick.formats.map(f => ['format', f]), ...(pick.finishes || []).map(f => ['finish', f])]);
   }
 
   // Fire no-results events after the user pauses typing (600ms debounce).
@@ -7188,10 +7219,16 @@ function DupeFinder({
       columnGap: 22,
       marginTop: 2
     }
-  }, popularProducts.map((p, i) => /*#__PURE__*/React.createElement("button", {
+  }, popularProducts.map(({
+    p,
+    pick
+  }, i) => /*#__PURE__*/React.createElement("button", {
     key: i,
     className: "popular-pick",
-    onClick: () => pickPopular(p),
+    onClick: () => pickPopular({
+      p,
+      pick
+    }),
     style: {
       display: 'flex',
       alignItems: 'center',
@@ -7901,6 +7938,8 @@ function App() {
   });
   const [shadeInfo, setShadeInfo] = useState(null);
   const [dupeProduct, setDupeProduct] = useState(null);
+  // Filters to open a dupe pick's results with (the popular shades have their own)
+  const dupePickFilters = React.useRef(null);
   // Bumped to remount DupeFinder, clearing its brand/shade search back to step 1
   const [dupeResetKey, setDupeResetKey] = useState(0);
   const [pinnedItems, setPinnedItems] = useState([]);
@@ -8435,6 +8474,7 @@ function App() {
     toneIdx: toneIdx,
     setToneIdx: handleToneIdxChange,
     initialFilterParams: filterParams,
+    presetFilters: dupePickFilters,
     onFiltersChange: setFilterParams,
     hideHeader: mode === 'hex',
     collapsibleFilters: mode === 'hex',
@@ -8801,7 +8841,10 @@ function App() {
   }, resultsEl))) : mode === 'dupe' && !dataReady ? /*#__PURE__*/React.createElement(CatalogueLoading, null) : mode === 'dupe' ? /*#__PURE__*/React.createElement(DupeFinder, {
     key: dupeResetKey,
     product: dupeProduct,
-    onSelect: setDupeProduct,
+    onSelect: (p, filters) => {
+      dupePickFilters.current = p && filters || null;
+      setDupeProduct(p);
+    },
     onUsePhoto: () => {
       setMode('photo');
       setDupeProduct(null);
