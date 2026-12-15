@@ -5,13 +5,13 @@
 // catalogue's spellings match plain typing: "$" reads as "s" ("fu$$y", "sa$$y"),
 // "œ" as "oe" ("cœur"), "я" as "r" ("redяum"), full-width signs as normal
 // ones ("hug＆kiss"), and dots between letters join them ("m·a·cximal",
-// "re•mark•able", "k.i.s.s.i.n.g"; a dot only between single letters, since
-// most are decimals like "teddy 2.0").
+// "re•mark•able", "k.i.s.s.i.n.g", "m.a.cximal"; a dot only after a single
+// letter, since most are decimals like "teddy 2.0").
 const foldSearch = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .replace(/[\uff01-\uff5e]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
   .replace(/\$/g, 's').replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/я/g, 'r')
   .replace(/(?<=[a-z])[·•](?=[a-z])/g, '')
-  .replace(/\b[a-z](?:\.[a-z]\b)+/g, m => m.replace(/\./g, ''));
+  .replace(/\b[a-z](?:\.[a-z]\b)*\.(?=[a-z])/g, m => m.replace(/\./g, ''));
 
 // Lowercase with accents, spaces and punctuation removed, for forgiving search.
 const normSearch = s => foldSearch(s).replace(/[^a-z0-9]/g, '');
