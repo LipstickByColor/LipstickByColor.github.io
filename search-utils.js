@@ -1,9 +1,20 @@
 // Copyright (c) 2025-2026 Constanza Schibber. All rights reserved. See LICENSE.
 // ── Forgiving brand and shade search, shared by the dupe finder (app.jsx) and the red guide ──
 
+// Lowercase without accents, with stylized letters spelled out, so the
+// catalogue's spellings match plain typing: "$" reads as "s" ("fu$$y", "sa$$y"),
+// "œ" as "oe" ("cœur"), "я" as "r" ("redяum"), full-width signs as normal
+// ones ("hug＆kiss"), and dots between letters join them ("m·a·cximal",
+// "re•mark•able", "k.i.s.s.i.n.g"; a dot only between single letters, since
+// most are decimals like "teddy 2.0").
+const foldSearch = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .replace(/[\uff01-\uff5e]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+  .replace(/\$/g, 's').replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/я/g, 'r')
+  .replace(/(?<=[a-z])[·•](?=[a-z])/g, '')
+  .replace(/\b[a-z](?:\.[a-z]\b)+/g, m => m.replace(/\./g, ''));
+
 // Lowercase with accents, spaces and punctuation removed, for forgiving search.
-// "$" reads as "s" (Fenty's "fu$$y", NYX's "sa$$y"), so "fussy" finds them.
-const normSearch = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\$/g, 's').replace(/[^a-z0-9]/g, '');
+const normSearch = s => foldSearch(s).replace(/[^a-z0-9]/g, '');
 
 // Fewest typing slips (wrong, missing, extra or swapped letter) to turn `q`
 // into the start of `key`, so "jefr" is 1 away from "jeffreestar"; with
@@ -92,7 +103,7 @@ const brandName = b => BRAND_NAMES[(b || '').toLowerCase()] || titleCase(b).repl
 // ── Shade search, shared by the dupe finder (app.jsx) and the red guide ──────
 // Shade names keep their word gaps, so a search can't join two words ("colorbar"
 // shouldn't match "lip color | bare it all").
-const normShade = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\$/g, 's').replace(/[^a-z0-9]+/g, ' ').trim();
+const normShade = s => foldSearch(s).replace(/[^a-z0-9]+/g, ' ').trim();
 // How close `q` comes to a name, given the name from each word on ("tilbury"
 // for "charlotte tilbury"); a match from a later word ranks after the start.
 const typoScore = (q, tails, max) => Math.min(...tails.map((t, i) => typoDistance(q, t, false, max) + (i ? 0.5 : 0)));
