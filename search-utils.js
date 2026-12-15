@@ -2,7 +2,8 @@
 // ── Forgiving brand and shade search, shared by the dupe finder (app.jsx) and the red guide ──
 
 // Lowercase with accents, spaces and punctuation removed, for forgiving search.
-const normSearch = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// "$" reads as "s" (Fenty's "fu$$y", NYX's "sa$$y"), so "fussy" finds them.
+const normSearch = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\$/g, 's').replace(/[^a-z0-9]/g, '');
 
 // Fewest typing slips (wrong, missing, extra or swapped letter) to turn `q`
 // into the start of `key`, so "jefr" is 1 away from "jeffreestar"; with
@@ -91,7 +92,7 @@ const brandName = b => BRAND_NAMES[(b || '').toLowerCase()] || titleCase(b).repl
 // ── Shade search, shared by the dupe finder (app.jsx) and the red guide ──────
 // Shade names keep their word gaps, so a search can't join two words ("colorbar"
 // shouldn't match "lip color | bare it all").
-const normShade = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const normShade = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\$/g, 's').replace(/[^a-z0-9]+/g, ' ').trim();
 // How close `q` comes to a name, given the name from each word on ("tilbury"
 // for "charlotte tilbury"); a match from a later word ranks after the start.
 const typoScore = (q, tails, max) => Math.min(...tails.map((t, i) => typoDistance(q, t, false, max) + (i ? 0.5 : 0)));
