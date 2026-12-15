@@ -4,7 +4,9 @@
 // Edit the copy here, then `npm run build`. Don't edit the generated pages.
 const fs = require('fs');
 const path = require('path');
-const { SHADES: DUPE_SHADES, pageUrl: dupePageUrl } = require('./dupe-shades');
+const { SHADES, pageUrl: dupePageUrl } = require('./dupe-shades');
+// The dupe pages, as linked from the write-ups: alphabetical, as in the pages' own "other cult shades" row
+const DUPE_SHADES = [...SHADES].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
 const { shadePageFor, pageUrl: shadePageUrl } = require('./shade-pages');
 
 const SITE = 'https://lipstickcolorfinder.com';
