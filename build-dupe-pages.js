@@ -3,8 +3,10 @@
 // file in data-build/ (readCatalogue); -- --live reads the Supabase table instead, for a run right
 // after the catalogue changed. Fetches photos, so it is run on its own:
 //   npm run dupes:pick    pick each page's matches out of its 10 closest, save, and rebuild
-//   npm run build:dupes   rebuild the pages with the saved picks (dupe-picks.json)
-//                         (-- --only mac/ruby-woo,dior/670-rose-blues for just those pages)
+//   npm run build:dupes   write the pages that are new or whose selection changed: the saved picks
+//                         (dupe-picks.json), or the closest 5 where none are saved
+//                         (-- --only mac/ruby-woo,dior/670-rose-blues for just those pages,
+//                          -- --all for every page, after a change to the page template or the shade list)
 // Product photos (or ones chosen in the picker, see PHOTO_DIR) are saved as small WebP thumbnails in /dupe-finder/assets/, so the pages
 // don't depend on retailer image links. Ones already saved are reused; unused ones are removed.
 // Each page also gets a share image (<page>-share.jpg) for Pinterest and link previews.
@@ -54,9 +56,13 @@ const SIMILAR_FINISHES = {
 // " in a similar finish (matte or semi-matte)", from the finishes the lists allow
 // A shade's own finishes (dupe-shades.js) replace the map's
 const allowedFinishes = (s, src) => s.finishes || SIMILAR_FINISHES[src.finish];
+// 'Unlisted' in a shade's finishes lets in products with no finish (most balms and oils)
+const finishOk = (finishes, p) => !finishes || finishes.includes(p.finish || 'Unlisted');
+// A shade's own formats (dupe-shades.js) replace LISTED_FORMATS
+const listedFormats = s => s.formats || LISTED_FORMATS;
 const finishNote = (s, src) => {
-  const f = allowedFinishes(s, src);
-  if (!f) return '';
+  const f = allowedFinishes(s, src)?.filter(x => x !== 'Unlisted');
+  if (!f || s.noFinishNote) return '';
   const names = f.map(x => x.toLowerCase());
   return ` in a similar finish (${names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0]})`;
 };
@@ -72,7 +78,6 @@ const allUrl = (s, src, filters = []) => !s.chartHex ? finderUrl(src, filters)
 const fullName = p => `${brandName(p.brand)} ${titleCase(p.shade)} ${titleCase(p.product)}`.trim();
 // The color chart at a color, and in its close-up (view=nearby, as the shade pages' "Nearby shades")
 const chartUrl = hex => `/lipstick-color-chart/?color=${hex.slice(1).toLowerCase()}`;
-const wheelUrl = c => `/color-wheel/?wheel=${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 // The box under the lists, as on the shade pages: the shade in five depths (the wheel's tone strip,
 // generateToneSteps in app.jsx), and the lipsticks around it, across (along the hue) and up (lighter)
 const toneRamp = ([L0, a0, b0]) => {
@@ -89,7 +94,7 @@ const nearbyDots = ([L0, a0, b0], ranked) => {
 };
 
 const utils = vm.runInNewContext(
-  fs.readFileSync(path.join(__dirname, 'lipstick-utils.js'), 'utf8') + '\n;({ LIPSTICK_DATA, deltaE, hexToLab })', {});
+  fs.readFileSync(path.join(__dirname, 'lipstick-utils.js'), 'utf8') + '\n;({ deltaE, hexToLab })', {});
 
 // Page colors (pageColors, the tint and the accent on "dupes") are worked out in page-utils.js
 
@@ -295,7 +300,8 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg, mainI
     const brands = [...pool.reduce((n, p) => n.set(p.brand, (n.get(p.brand) || 0) + 1), new Map())]
       .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b]) => b);
     const ownFinishes = allowedFinishes(s, src) || FINISHES;
-    const ownFormats = LISTED_FORMATS.includes(src.format) ? [formatGroup(src.format)] : LISTED_FORMATS.filter(f => f !== 'Lip Crayon');
+    const ownFormats = s.formats ? [...new Set(s.formats.map(formatGroup))]
+      : LISTED_FORMATS.includes(src.format) ? [formatGroup(src.format)] : LISTED_FORMATS.filter(f => f !== 'Lip Crayon');
     return [
       ['Brand', brands.map(b => [brandName(b), ['fbrand', b]])],
       ['Finish', ownFinishes.filter(f => pool.some(p => p.finish === f)).slice(0, 4).map(f => [f === 'Shimmer' ? 'Shimmer & Metallic' : f, ['finish', f]])],
@@ -537,7 +543,7 @@ ${DETAIL_CSS}
         <p class="lede">The lipsticks that look most like ${nt(esc(s.short))}, out of over 24,000 we've measured. Ranked by color alone, from drugstore to luxury.</p>
         <div class="hero-cta">
           <a class="button" href="${allUrl(s, src)}">${s.chartHex ? 'Open on the Color chart' : 'Open in the Dupe Finder'} →</a>
-          <p class="tools"><span>Or try</span><a href="${wheelUrl(near.wheel)}"><i aria-hidden="true" style="background:${near.wheel.hex}"></i>Color wheel</a><a href="${chartUrl(src.hex)}"><i aria-hidden="true" style="background:${src.hex}"></i>Color chart</a><a href="/photo-match/">Photo match</a></p>
+          <p class="tools"><span>Or try</span><a href="${chartUrl(src.hex)}"><i aria-hidden="true" style="background:${src.hex}"></i>Color chart</a><a href="/photo-match/">Photo match</a></p>
         </div>
         <p class="trust"><span>Not sponsored</span><i aria-hidden="true"></i><span>Measured from product photos</span><i aria-hidden="true"></i><span>Updated ${updated}</span></p>
       </div>
@@ -606,7 +612,7 @@ ${grid(`Closest shades to ${nt(esc(s.short))} under $15`, finishNote(s, src).rep
 
     <nav class="more" aria-label="Dupes for other cult shades">
       <div class="more-head"><span class="eyebrow">Dupes for other cult shades</span><hr><a class="u" href="/dupe-finder/">Search any lipstick →</a><a class="u" href="/photo-match/">Match from a photo →</a></div>
-      <div class="shades">${SHADES.filter(o => o !== s).map(o => `
+      <div class="shades">${SHADES.filter(o => o !== s).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })).map(o => `
         <a href="${pageUrl(o)}"><i aria-hidden="true" style="background:${o.hex}"></i>${nt(esc(o.name))}</a>`).join('')}
       </div>
     </nav>
@@ -672,7 +678,7 @@ async function prepare() {
       .filter(p => { const k = productKey(p); if (seen.has(k)) return false; seen.add(k); return true; });
     // What the page's two lists can show
     const finishes = allowedFinishes(s, src);
-    const listed = ranked.filter(p => LISTED_FORMATS.includes(p.format) && (!finishes || finishes.includes(p.finish))
+    const listed = ranked.filter(p => listedFormats(s).includes(p.format) && finishOk(finishes, p)
       && !(s.skip || []).includes(productKey(p)));
     const budgetAll = listed.filter(p => p.tier === '$');
     // Where the "filter all" links lead, and how far from the shade that page's results reach.
@@ -683,9 +689,7 @@ async function prepare() {
     const closest = Math.min(...products.filter(p => s.chartHex || productKey(p) !== productKey(src)).map(p => utils.deltaE(src.lab, p.lab)));
     const cut = s.chartHex ? Math.max(CHART_RADIUS, closest + CHART_SPARSE) : closest + FINDER_MARGIN;
     const band = ranked.filter(p => p.d <= cut - 0.1);
-    // The wheel color nearest the shade, for the hero's color wheel link
-    const wheel = utils.LIPSTICK_DATA.reduce((m, c) => utils.deltaE(src.lab, utils.hexToLab(c.hex)) < utils.deltaE(src.lab, utils.hexToLab(m.hex)) ? c : m);
-    const near = { ramp: toneRamp(src.lab), dots: nearbyDots(src.lab, ranked), wheel };
+    const near = { ramp: toneRamp(src.lab), dots: nearbyDots(src.lab, ranked) };
     return { s, src, listed, budgetAll, band, near };
   });
 }
@@ -996,13 +1000,29 @@ async function pickServer(shades) {
   }).listen(PICK_PORT, () => console.log(`Pick the matches at http://localhost:${PICK_PORT} (Ctrl+C to stop)`));
 }
 
+// The matches a page lists, top list then under $15, as its cards name them (data-match)
+const selection = ({ s, listed, budgetAll }, picks) => {
+  const pick = picks[pageKey(s)] || {};
+  return [...choose(listed, pick.top, `${s.name}, closest`), ...choose(budgetAll, pick.budget, `${s.name}, under $15`)].map(matchKey);
+};
+const pageSelection = s => {
+  const file = path.join(__dirname, pageUrl(s), 'index.html');
+  return fs.existsSync(file) ? [...fs.readFileSync(file, 'utf8').matchAll(/ data-match="([^"]+)"/g)].map(m => m[1]) : null;
+};
+
 (async () => {
   const shades = await prepare();
   if (process.argv.includes('--pick')) await pickServer(shades);
   else {
-    // --only mac/ruby-woo,dior/670-rose-blues rebuilds just those pages
+    const picks = readPicks();
+    // --only mac/ruby-woo,dior/670-rose-blues rebuilds just those pages, --all every page
     const i = process.argv.indexOf('--only'), only = i > 0 && process.argv[i + 1].split(',');
     if (only) { const missing = only.filter(k => !shades.some(({ s }) => pageKey(s) === k)); if (missing.length) throw new Error(`no page ${missing.join(', ')}`); }
-    await writePages(only ? shades.filter(({ s }) => only.includes(pageKey(s))) : shades, readPicks());
+    const todo = only ? shades.filter(({ s }) => only.includes(pageKey(s)))
+      : process.argv.includes('--all') ? shades
+      // Otherwise only pages that are new or would list different matches
+      : shades.filter(sh => JSON.stringify(pageSelection(sh.s)) !== JSON.stringify(selection(sh, picks)));
+    if (!todo.length) console.log('no page has a new selection (-- --all rewrites every page)');
+    else await writePages(todo, picks);
   }
 })().catch(err => { console.error(err); process.exit(1); });

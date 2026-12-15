@@ -52,6 +52,10 @@ warns and fills the gap with the closest unpicked match; rerun the picker to che
 2. Run the picker (above) so the user picks its matches.
 3. `npm run build` too: the dupe finder's write-up links every page from `SHADES`.
 
+`npm run build:dupes` only writes pages that are new or whose listed matches changed, so the other pages'
+"Dupes for other cult shades" row won't link a new page until they're rewritten for another reason
+(`-- --all` rewrites every page, e.g. after a change to the page template).
+
 ## Per-shade overrides (in `dupe-shades.js`)
 
 - `chartHex: '#rrggbb'` — the catalogue's color for the shade is wrong. The page ranks matches from this

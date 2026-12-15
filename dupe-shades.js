@@ -6,7 +6,10 @@
 // ranks matches from it the way the color chart does, and its "filter all" links open the chart.
 // swatch is a photo of the shade swatched, shown beside the product in the page's hero;
 // swatchLip:true draws the lip in the shade's color over its bottom-right corner.
-// finishes lists the finishes the page's matches may have, in place of the usual similar ones.
+// finishes lists the finishes the page's matches may have, in place of the usual similar ones
+// ('Unlisted' lets in products with no finish). formats lists the formats they may have, in place
+// of bullets, crayons, liquids and stains.
+// noFinishNote:true leaves out the lists' "in a similar finish (…)" line.
 // skip lists matches never to offer for that page, as 'brand|shade' the way the catalogue has them.
 // Which matches a page lists is picked with npm run dupes:pick (kept in dupe-picks.json). Keep the list short and hand-picked: each page
 // should be a shade people really search for.
@@ -41,6 +44,10 @@ const SHADES = [
     swatch:'/dupe-finder/assets/mac-syrup-swatch.webp' },
   { brand:'mac cosmetics', shade:'alone time', product:'lustreglass sheer-shine lipstick', name:'MAC Alone Time', short:'Alone Time', brandSlug:'mac', finishes:['Sheer'],
     swatch:'/dupe-finder/assets/mac-alone-time-swatch.webp' },
+  // Sheer on the lip (the catalogue says Cream): its matches are tinted balms and oils
+  { brand:'clinique', shade:'black honey', product:'almost lipstick in black and pink honey', name:'Clinique Black Honey', short:'Black Honey',
+    formats:['Lip Balm & Care', 'Lip Oil'],
+    finishes:['Cream', 'Satin', 'Sheer', 'Glossy', 'Unlisted'], noFinishNote:true },
 ];
 
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
