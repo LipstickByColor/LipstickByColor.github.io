@@ -3144,7 +3144,7 @@ const MODE_PAGES = {
   },
   photo: {
     path: '/photo-match/',
-    title: 'Find a Lipstick from a Photo: Match Any Lip Color'
+    title: 'Find a Lipstick Shade from a Picture: Lip Color Match'
   },
   dupe: {
     path: '/dupe-finder/',

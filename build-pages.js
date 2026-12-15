@@ -94,15 +94,15 @@ const PAGES = [
     image: 'share-card-photo-match.png',
     imageAlt: 'Photo match: red lips in a camera frame, with a picker on the color',
     name: 'Lipstick Photo Match',
-    title: 'Find a Lipstick from a Photo: Match Any Lip Color',
-    description: 'See a lip color you love on Instagram? Upload the photo, tap the lips, and find matching shades among 24,000+ lipsticks. Your photo never leaves your phone.',
-    h1: 'Find a lipstick color from a photo',
-    intro: 'That lip color you screenshotted? Upload it, tap the lips, and see which lipsticks come closest. Your photo stays on your device.',
+    title: 'Find a Lipstick Shade from a Picture: Lip Color Match',
+    description: 'Upload a picture or take one with your camera, tap the lips, and identify the closest of 24,000+ lip products from 520+ brands. Filter by price and finish.',
+    h1: 'Find a lipstick shade from a picture',
+    intro: 'Upload a picture or screenshot, tap the lips, and see which lipsticks come closest. Your photo stays on your device.',
     copy: `
     <h2>How lipstick photo match works</h2>
-    <p>Upload any photo or screenshot: a celebrity's red-carpet look, a selfie, a swatch, a product shot. Tap the spot whose color you want. The finder reads that color and ranks lipsticks by how close their measured color is, closest first. Then narrow the list by price, brand, format, finish, or undertone.</p>
-    <h3>Can it identify the lipstick in a photo?</h3>
-    <p>It finds the lipsticks closest in color, not the exact product someone wore. Upload a screenshot from a video, post or ad, tap the lips, and the results give the brand and shade of each match, across 24,000+ lipsticks. Use it to find a lipstick you can't name, or one in a similar color.</p>
+    <p>Upload any photo or screenshot: a celebrity's red-carpet look, a selfie, a swatch, a product shot. On a phone, you can also take a picture with the camera. Tap the spot whose color you want. The finder reads that color and ranks lipsticks by how close their measured color is, closest first. Then narrow the list by price, brand, format, finish, or undertone.</p>
+    <h3>What shade is the lipstick in this photo?</h3>
+    <p>It finds the lipsticks closest in color, not the exact product someone wore. Upload a screenshot from a video, post or ad, tap the lips, and the results give the brand and shade of each match, across 24,000+ lipsticks from 520+ brands, including MAC, NARS, Dior, Chanel, Charlotte Tilbury, Maybelline, NYX and e.l.f. Use it to find a lipstick you can't name, or one in a similar color.</p>
     <h3>Matching a celebrity's, influencer's or your own lip color</h3>
     <p>The photo can be of anyone: a celebrity, an influencer, or you wearing a lipstick that ran out, was discontinued or costs more than you want to spend. Pick a clear, well-lit shot where the lips fill a good part of the frame.</p>
     <p>A color on lips can look different from the same lipstick in its product photo, which is where each shade's color is measured. Sheer and glossy formulas let the natural lip color show through, so they can look softer or deeper once worn. Filtering by the finish and format you see in the photo, such as sheer, gloss or matte, can matter as much as the color itself.</p>
@@ -113,7 +113,7 @@ const PAGES = [
     <h3>How do I get a better match?</h3>
     <p>Lighting, filters, and screens all shift color in a photo. Tap a part of the lip in even light, away from glossy highlights and shadows, and try a few spots to see how much the result moves.</p>
     <h3>Does it include lip liner, gloss, and liquid lipstick?</h3>
-    <p>Yes. Results cover bullet and liquid lipsticks, crayons, glosses, balms, stains and tints, liners and pencils, and lip oils. After picking a color, narrow by format, or by finish such as matte, satin, or sheer.</p>
+    <p>Yes. Results cover bullet and liquid lipsticks, crayons, glosses, balms, stains and tints, liners and pencils, and lip oils. After picking a color, filter by price, brand, format, undertone, or finish: cream, glossy, matte, satin, semi-matte, sheer or shimmer.</p>
     <h3>Already know which lipstick it is?</h3>
     <p>The <a href="/dupe-finder/">dupe finder</a> starts from the lipstick's own measured color, which is more reliable than a photo. To browse by color family, use the <a href="/color-wheel/">color wheel</a>. To pick any color, use the <a href="/lipstick-color-chart/">lipstick color chart</a>.</p>`,
   },
