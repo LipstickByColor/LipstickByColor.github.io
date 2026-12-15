@@ -19,6 +19,8 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 // page (shade-pages.js) links to it; the others open the color on the wheel.
 const wheel = require('vm').runInNewContext(
   fs.readFileSync(path.join(__dirname, 'lipstick-utils.js'), 'utf8') + '\n;({ LIPSTICK_DATA, WHEEL_FAMILIES, hexToLab })', {});
+// The line under a card's name: its shade page's name (or the wheel's tag), left off when it only repeats the name
+const cardTag = c => { const t = (shadePageFor(c.name) ? shadePageFor(c.name).name : c.tag).toLowerCase(); return t === c.name.toLowerCase() ? '' : t; };
 const wheelCounts = JSON.parse(fs.readFileSync(path.join(__dirname, 'wheel-counts.json'), 'utf8'));
 function wheelCards() {
   const left = new Map(wheel.LIPSTICK_DATA.map(c => [c.name, c]));
@@ -31,7 +33,7 @@ function wheelCards() {
     return `
     <p class="wheel-family">${family} lipstick shades</p>
     <div class="wheel-cards">${colors.map(c => `
-      <a href="${shadePageFor(c.name) ? shadePageUrl(shadePageFor(c.name)) : `/color-wheel/?wheel=${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}"><span class="wheel-card-swatch" style="background:${c.hex}"></span><span class="wheel-card-name">${c.name}</span><span class="wheel-card-count">${wheelCounts[c.name].toLocaleString('en-US')} ${wheelCounts[c.name] === 1 ? 'lipstick' : 'lipsticks'}</span><span class="wheel-card-hex">${c.hex.toUpperCase()}</span></a>`).join('')}
+      <a href="${shadePageFor(c.name) ? shadePageUrl(shadePageFor(c.name)) : `/color-wheel/?wheel=${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}"><span class="wheel-card-swatch" style="background:${c.hex}"></span><span class="wheel-card-name">${c.name}</span>${cardTag(c) ? `<span class="wheel-card-tag">${cardTag(c)}</span>` : ''}<span class="wheel-card-count">${wheelCounts[c.name].toLocaleString('en-US')} ${wheelCounts[c.name] === 1 ? 'lip product' : 'lip products'}</span><span class="wheel-card-hex">${c.hex.toUpperCase()}</span></a>`).join('')}
     </div>`;
   }).join('');
   if (left.size) throw new Error(`build-pages: wheel colors missing from WHEEL_FAMILIES: ${[...left.keys()].join(', ')}`);
@@ -186,7 +188,8 @@ const PAGE_CSS = `<style>
   .page-copy .wheel-cards a:hover { border-color: var(--blush); }
   .wheel-card-swatch { height: 44px; }
   .wheel-card-name { padding: 7px 9px 0; font-size: 13px; font-weight: 500; line-height: 1.25; color: var(--blush-deep); }
-  .wheel-card-count { padding: 2px 9px 0; font-size: 11px; color: var(--text-body); }
+  .wheel-card-tag { padding: 2px 9px 0; font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--espresso); }
+  .wheel-card-count { padding: 2px 9px 0; font-size: 11px; color: var(--text-body); white-space: nowrap; }
   .wheel-card-hex { padding: 2px 9px 8px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--text-body); }
   .page-copy .wheel-after { margin-top: 24px; }
   @media (max-width: 540px) { .page-copy { padding: 32px 16px 40px; } .page-copy h2 { font-size: 26px; } }
