@@ -9011,7 +9011,7 @@ function App() {
       target: 'feedback',
       location: 'footer'
     })
-  }, "Leave Feedback"), /*#__PURE__*/React.createElement("a", {
+  }, "Feedback & requests"), /*#__PURE__*/React.createElement("a", {
     href: "/privacy/#contact",
     onClick: e => {
       e.currentTarget.href = 'mailto:hello' + '@' + 'lipstickcolorfinder.com';
