@@ -14,7 +14,7 @@ const { PAGES, MOVED, pageUrl } = require('./shade-pages');
 const { shadeMap, labToHex } = require('./shade-map');
 const { slug, SHADES: DUPE_SHADES, pageUrl: dupePageUrl } = require('./dupe-shades');
 const { DETAIL_CSS, detailDialog, detailJson } = require('./detail-dialog');
-const { SITE, esc, nt, titleCase, brandName, FINISHES, FORMATS, formatGroup, CREAM, TEXT_MID, pageColors, inkOn,
+const { SITE, esc, nt, titleCase, brandName, FINISHES, FORMATS, CREAM, TEXT_MID, pageColors, inkOn,
   readCatalogue, fetchImage, writeWebp, updateSitemap } = require('./page-utils');
 
 const ROOT = __dirname;
@@ -25,6 +25,20 @@ const DUPE_IMG_DIR = path.join(ROOT, 'dupe-finder', 'assets');
 // saved in shade-picks.json as 'brand|shade' keys under '<page slug>|<wheel color>'. A row with no picks lists its closest.
 const PICKS_FILE = path.join(ROOT, 'shade-picks.json'), CANDIDATES = 15, PICK_PORT = 8082;
 const picking = process.argv.includes('--pick');
+// --only <slug,slug>: write just these pages (the picker's save uses it for the pages whose picks changed)
+const onlyArg = process.argv.indexOf('--only');
+const ONLY = onlyArg > 0 ? new Set((process.argv[onlyArg + 1] || '').split(',').filter(Boolean)) : null;
+// A page is only rewritten when more than its dates changed, so a rebuild leaves unchanged pages (and their
+// sitemap dates) alone. Returns whether it wrote.
+const undated = s => s.replace(/\d{4}-\d{2}-\d{2}/g, '').replace(/Updated [A-Z][a-z]+ \d{4}/g, '');
+function writeIfChanged(file, text) {
+  if (fs.existsSync(file) && undated(fs.readFileSync(file, 'utf8')) === undated(text)) return false;
+  fs.writeFileSync(file, text);
+  return true;
+}
+// What each share image was drawn from (a hash of its HTML), so an unchanged one isn't redrawn: a redraw
+// comes out a few pixels different and would show up as a change
+const SHARE_INPUTS = path.join(ROOT, 'shades', 'assets', 'share-inputs.json');
 const readPicks = () => { try { return JSON.parse(fs.readFileSync(PICKS_FILE, 'utf8')); } catch { return {}; } };
 // The closest row is keyed '<slug>|<color>', the under-$15 row '<slug>|<color>|under $15'
 const pickKey = (pg, c, list = 'top') => `${pg.slug}|${c.name}${list === 'budget' ? '|under $15' : ''}`;
@@ -36,7 +50,7 @@ const TOP = 5, BUDGET = 5;
 // What the lists show: lipsticks, liquids, stains and glosses (no liners, oils or balms)
 const LISTED_FORMATS = ['Bullet Lipstick', 'Lip Crayon', 'Liquid Lipstick', 'Lip Stain & Tint', 'Lip Gloss'];
 // The color wheel's results for a color: everything this close to it (WHEEL_RADIUS in app.jsx), at least
-// five, and every black lipstick for Onyx (blackMatches). The filter links only offer values found there.
+// twenty on sale (WHEEL_MIN), and every black lipstick for Onyx (blackMatches). The filter links only offer values found there.
 const WHEEL_RADIUS = 3.5;
 // The guides whose end gets the shade cards, and the family they show first
 const GUIDES = [['guides/red-lipstick/index.html', 'Red'], ['guides/pink-lipstick/index.html', 'Pink']];
@@ -73,7 +87,8 @@ function pageMeta(pg) {
   const N = roughly(pg.count);
   const title = `${titleWords(pg.name)} Lipstick Shades: ${N} ${pg.more || 'Across Brands'}`;
   const color = pg.desc || pg.name.toLowerCase();
-  const start = [`${N} ${color} lip products${pg.aka ? ` (${pg.aka})` : ''}, `, `${N} ${color} lip products, `];
+  // keepAka: the bracketed other name stays even if it makes the description run a little long
+  const start = [`${N} ${color} lip products${pg.aka ? ` (${pg.aka})` : ''}, `, ...(pg.keepAka ? [] : [`${N} ${color} lip products, `])];
   const middle = `including ${listWords(pg.known.map(([label]) => label))}. `;
   // Pages naming fewer lipsticks take a longer ending
   const ends = ['Ranked by color, with options under $15.', 'Ranked by measured color, with options under $15.', 'Ranked by color, with options under $15 and more on the color wheel.'];
@@ -144,6 +159,8 @@ const SHARE_SKIP = [
   'milk makeup|flip - true red', 'milk makeup|quirk - spiced rose', 'max factor|post pink', // a filled square
   'kimchi chic beauty|mpll-13 to the gawds - bold grape purple', // purple, on the magenta page
   'kaleidos|scorpion fruit', // the same photo as de07 scorpion fruit
+  'too faced|bubblegum', 'too faced|raspberry', 'dhc|pink', 'jeffree star cosmetics|c*nt', 'polite society|bumbleberry', // tubes and bottles
+  'stila|yuri', // a scribble with text
 ];
 const srgbToLab = (r, g, b) => {
   const lin = v => (v /= 255) > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92;
@@ -245,6 +262,18 @@ async function shareImage(pg, colors, pool) {
 .s{margin-top:28px;font:600 44px/1.1 'Hanken Grotesk',sans-serif;letter-spacing:-.01em;color:${colors.accent};white-space:nowrap}
 </style></head><body><div class="t"><div class="n">${esc(capFirst(pg.name)).replace(/\S+-\S+/g, '<span style="white-space:nowrap">$&</span>')} <em>lipstick</em></div><div class="d">${roughly(pg.count)} lip products, ranked by color</div><div class="s">Lipstick Color Finder</div></div>
 <div class="g">${cells}</div></body></html>`;
+  const card = `${pg.slug}-share.jpg`, square = `${pg.slug}-swatches.jpg`;
+  const inputs = fs.existsSync(SHARE_INPUTS) ? JSON.parse(fs.readFileSync(SHARE_INPUTS, 'utf8')) : {};
+  const hash = require('crypto').createHash('sha1').update(html).digest('hex');
+  const have = fs.existsSync(path.join(IMG_DIR, card)) && fs.existsSync(path.join(IMG_DIR, square));
+  const drawn = { card: `/shades/assets/${card}`, square: `/shades/assets/${square}` };
+  if (inputs[pg.slug] === hash && have) return drawn;
+  // SHARE_SEED=1 records the current images as drawn from these inputs, without redrawing them
+  if (process.env.SHARE_SEED && have) {
+    inputs[pg.slug] = hash;
+    fs.writeFileSync(SHARE_INPUTS, JSON.stringify(Object.fromEntries(Object.entries(inputs).sort()), null, 2) + '\n');
+    return drawn;
+  }
   shareBrowser ||= await require('playwright').chromium.launch();
   const tab = await shareBrowser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 });
   await tab.setContent(html, { waitUntil: 'networkidle' });
@@ -253,10 +282,11 @@ async function shareImage(pg, colors, pool) {
     const n = document.querySelector('.n');
     for (let px = 80; px > 40 && (n.scrollWidth > n.clientWidth || n.offsetHeight > 340); px -= 2) n.style.fontSize = `${px}px`;
   });
-  const card = `${pg.slug}-share.jpg`, square = `${pg.slug}-swatches.jpg`;
   await sharp(await tab.screenshot()).resize(1200, 630).jpeg({ quality: 88 }).toFile(path.join(IMG_DIR, card));
   await sharp(await tab.screenshot({ clip: { x: 570, y: 0, width: 630, height: 630 } })).resize(1200, 1200).jpeg({ quality: 86 }).toFile(path.join(IMG_DIR, square));
   await tab.close();
+  inputs[pg.slug] = hash;
+  fs.writeFileSync(SHARE_INPUTS, JSON.stringify(Object.fromEntries(Object.entries(inputs).sort()), null, 2) + '\n');
   return { card: `/shades/assets/${card}`, square: `/shades/assets/${square}` };
 }
 
@@ -405,9 +435,9 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
     ],
   };
 
-  const card = p => `
+  const card = (p, i, ranked = true) => `
         <li><a class="card" href="${finderUrl(p)}" data-match="${matchKey(p)}">
-          <span class="card-img">${p.img ? `<img src="${p.img}" alt="${esc(fullName(p))}" width="112" height="112" loading="lazy" decoding="async">` : ''}</span>
+          <span class="card-img">${p.img ? `<img src="${p.img}" alt="${esc(fullName(p))}" width="112" height="112" loading="lazy" decoding="async">` : ''}${ranked ? `<span class="rank">${String(i + 1).padStart(2, '0')}</span>` : ''}</span>
           <span class="card-color" style="background:${p.hex}"></span>
           <span class="card-body">
             <span class="card-brand" translate="no">${esc(brandName(p.brand))}</span>
@@ -427,18 +457,18 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
       `<circle cx="${(150 + x * sx).toFixed(1)}" cy="${(60 - y * sy).toFixed(1)}" r="6.5" fill="${h}" stroke="#F4ECE6" stroke-width="1.5"/>`).join('')}<circle cx="150" cy="60" r="12" fill="none" stroke="#2A1A14" stroke-width="2.5"/></svg>`;
   };
   // The last card in a row: the rest on the color wheel, with links that open it filtered by finish or format
-  const moreCard = (c, base, filterRows, title) => `
+  const moreCard = (c, base, title) => `
         <li><div class="card card-more">
           <span class="more-eyebrow">On the color wheel</span>
-          <a class="more-title" href="${wheelUrl(c, base)}">${title}</a>${filterRows.map(([label, pills]) => `
-          <div class="more-group"><span>${label}</span><div>${pills.map(([text, f]) => `<a href="${wheelUrl(c, [...base, f])}">${esc(text)}</a>`).join('')}<a class="more-plus" href="${wheelUrl(c, base)}">+ more</a></div></div>`).join('')}
+          <a class="more-title" href="${wheelUrl(c, base)}">${title}</a>
+          <p class="more-text">Filter by brand, format (e.g. liquid, pencil), finish (e.g. satin, matte), and more</p>
           <a class="more-all" href="${wheelUrl(c, base)}">See all →</a>
         </div></li>`;
   const grid = (heading, sub, items, more = '', after = '') => !items.length ? '' : `
     <section class="matches">
       <h2>${heading}</h2>
       ${sub ? `<p class="sub">${sub}</p>` : ''}
-      <ol class="grid">${items.map(card).join('')}${more}
+      <ol class="grid">${items.map((p, i) => card(p, i, false)).join('')}${more}
       </ol>${after ? `
       <p class="chart-line">${after}</p>` : ''}
     </section>`;
@@ -457,8 +487,8 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
       ${sub ? `<p class="sub">${sub}</p>` : ''}${pg.wheel.map(c => `${dual ? `
       <p class="row-head"><i aria-hidden="true" style="background:${c.hex}"></i><b>${esc(c.name)}</b>${key === 'top' ? `<span>${esc(c.lean)}</span>` : ''}</p>` : ''}
       <ol class="grid${dual ? ' grid-row' : ''}"${dual ? ` aria-label="${esc(c.name)}"` : ''}>${c[key].map(card).join('')}${key === 'top'
-        ? moreCard(c, [], c.filterRows, dual ? `More like ${esc(c.name)}` : `More ${esc(lc)} lipsticks`)
-        : moreCard(c, c.cheap ? [['price', '1']] : [], c.cheapRows, dual ? `More like ${esc(c.name)} under $15` : 'More under $15')}
+        ? moreCard(c, [], dual ? `More like ${esc(c.name)}` : `More ${esc(lc)} lipsticks`)
+        : moreCard(c, c.cheap ? [['price', '1']] : [], dual ? `More like ${esc(c.name)} under $15` : 'More under $15')}
       </ol>`).join('')}${after ? `
       <p class="chart-line">${after}</p>` : ''}
     </section>`;
@@ -500,23 +530,17 @@ ${DETAIL_CSS}
 
 .matches{display:flex;flex-direction:column;gap:20px;padding-top:56px}
 .matches+.matches{padding-top:64px}
-/* The last card in a row: the rest on the color wheel, with finish and format links */
+/* The last card in a row: the rest on the color wheel */
 .card.card-more{position:relative;background:#3A261E;border-color:#3A261E;color:#FAF6F1;padding:16px 14px;gap:12px;cursor:pointer}
 .card.card-more:hover{border-color:#3A261E;box-shadow:0 10px 28px rgba(42,26,20,.18)}
-/* See all covers the whole card, so a click anywhere on it opens the rest on the wheel; the title and pills sit above it */
+/* See all covers the whole card, so a click anywhere on it opens the rest on the wheel; the title sits above it */
 .more-all::after{content:'';position:absolute;inset:0;border-radius:inherit}
-.more-title,.more-group a{position:relative;z-index:1}
+.more-title{position:relative;z-index:1}
 .card-more:hover .more-all{color:#E8B4C0}
 .more-eyebrow{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#E8B4C0}
 .more-title{font-family:'Gloock',serif;font-size:19px;line-height:1.15;color:#FAF6F1}
 .more-title:hover,.more-all:hover{color:#E8B4C0}
-.more-group{display:flex;flex-direction:column;gap:6px}
-.more-group>span{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#C9B2A6}
-.more-group>div{display:flex;flex-wrap:wrap;gap:5px}
-.more-group a{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:14px;background:#4A3329;color:#FAF6F1;font-size:12px;transition:background .15s}
-.more-group a:hover{background:#6A4E42;color:#FAF6F1}
-.more-group a.more-plus{background:none;box-shadow:inset 0 0 0 1px #6A4E42;color:#E6D6CC}
-.more-group a.more-plus:hover{background:#4A3329;color:#FAF6F1}
+.more-text{font-size:13px;line-height:1.5;color:#E6D6CC}
 .more-all{margin-top:auto;align-self:flex-end;font-size:14px;font-weight:600;color:#FAF6F1}
 .row-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:#5C3D30;margin-bottom:-6px}
 .grid+.row-head{margin-top:14px}
@@ -528,16 +552,18 @@ ${DETAIL_CSS}
 .pill:hover{background:var(--accent);color:#FAF6F1}
 .matches h2{font-size:36px;line-height:1.05}
 .sub{font-size:14px;line-height:1.5;color:#5C3D30;margin-top:-12px}
-.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
 .card{display:flex;flex-direction:column;height:100%;background:#fff;border:1px solid #E0D0C4;border-radius:14px;overflow:hidden;transition:border-color .15s,box-shadow .15s}
 .card:hover{color:#2A1A14;border-color:#C87890;box-shadow:0 10px 28px rgba(42,26,20,.08)}
-.card-img{height:124px;display:flex;align-items:center;justify-content:center}
-.card-img img{height:100px;width:auto;display:block}
-.card-color{display:block;height:28px}
-.card-body{display:flex;flex-direction:column;gap:5px;padding:12px 14px 14px;flex:1}
-.card-brand{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.card-shade{font-size:15px;line-height:1.3;color:#5C3D30}
-.card-meta{font-size:12px;line-height:1.5;color:#5C3D30;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+/* Cards match the dupe pages' (build-dupe-pages.js) */
+.card-img{position:relative;height:140px;display:flex;align-items:center;justify-content:center}
+.card-img img{height:112px;width:auto;display:block}
+.rank{position:absolute;left:12px;top:10px;font-size:13px;font-weight:600;color:#8C6858}
+.card-color{display:block;height:44px}
+.card-body{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px;flex:1}
+.card-brand{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#2A1A14}
+.card-shade{font-size:16px;line-height:1.3;color:#5C3D30}
+.card-meta{font-size:13px;line-height:1.5;color:#5C3D30}
 
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px;padding-top:64px}
 .facts section{display:flex;flex-direction:column;gap:14px}
@@ -581,7 +607,7 @@ a.tile:hover,.tile-link:has(.stretch:hover){background:#4A3329;color:#FAF6F1}
 .chips a:hover{color:#2A1A14;border-color:#C87890}
 .chips i{width:26px;height:26px;border-radius:50%}
 
-@media (max-width:1100px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:1100px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){
   .hero{grid-template-columns:minmax(0,1fr);gap:36px;padding-top:32px;padding-bottom:48px}
   .facts{grid-template-columns:minmax(0,1fr);gap:40px}
@@ -599,8 +625,9 @@ a.tile:hover,.tile-link:has(.stretch:hover){background:#4A3329;color:#FAF6F1}
   .swatches{padding:14px}
   .lip{width:64px}.lips .lip+.lip{margin-left:-30px}
   .matches h2,.near h2{font-size:29px}
-  .card-img{height:108px}.card-img img{height:88px}
-  .card-body{padding:10px 12px 12px}
+  .card-img{height:120px}.card-img img{height:96px}
+  .card-body{padding:12px 12px 14px}
+  .card-shade{font-size:15px}
   .more-head{flex-wrap:wrap}.more-head hr{display:none}
 }
 </style>
@@ -933,9 +960,14 @@ function pickServer() {
           const def = cands.slice(0, need).map(productKey);
           if (keys.length === need && !keys.every(k => def.includes(k))) picks[key] = keys;
         }
+        // Only the pages whose rows changed are rebuilt
+        const before = readPicks(), slugs = [...new Set([...Object.keys(before), ...Object.keys(picks)]
+          .filter(k => JSON.stringify(before[k]) !== JSON.stringify(picks[k])).map(k => k.split('|')[0]))]
+          .filter(slug => PAGES.some(pg => pg.slug === slug));
         fs.writeFileSync(PICKS_FILE, JSON.stringify(picks, null, 2) + '\n');
-        console.log(`saved ${Object.keys(picks).length} picked row(s); rebuilding the shade pages…`);
-        await new Promise((ok, fail) => execFile(process.execPath, [__filename], { cwd: ROOT, maxBuffer: 1e7 },
+        if (!slugs.length) { console.log('saved; no page changed'); return json(200, { rows: Object.keys(picks).length }); }
+        console.log(`saved ${Object.keys(picks).length} picked row(s); rebuilding ${slugs.join(', ')}…`);
+        await new Promise((ok, fail) => execFile(process.execPath, [__filename, '--only', slugs.join(',')], { cwd: ROOT, maxBuffer: 1e7 },
           (err, out, errOut) => { if (errOut) process.stderr.write(errOut); err ? fail(err) : ok(); }));
         console.log('rebuilt. Run npm run build too, then commit.');
         json(200, { rows: Object.keys(picks).length });
@@ -995,33 +1027,17 @@ function pickServer() {
     for (const c of pg.wheel) {
       c.lean = pg.split ? pg.split[1][c.name] : '';
       const ranked = isBlackLab(c.lab) ? null : live.map(p => ({ p, d: utils.deltaE(c.lab, p.lab) })).sort((a, b) => a.d - b.d);
-      // The wheel's results for the color (withinCut in app.jsx: those within its radius, at least 5, at most 500;
+      // The wheel's results for the color (wheelMatches in app.jsx: those within its radius, at least 20 on sale, at most 500;
       // every black for Onyx), less a hair at the edge for the filter links, so a value offered is surely there
-      const within = cut => { const inBand = ranked.filter(x => x.d <= cut); return (inBand.length >= 5 ? inBand : ranked.slice(0, 5)).slice(0, 500).map(x => x.p); };
-      c.shown = ranked ? within(WHEEL_RADIUS) : live.filter(p => isBlackLab(p.lab));
-      c.band = ranked ? within(WHEEL_RADIUS - 0.1) : c.shown;
+      const within = cut => { const inBand = ranked.filter(x => x.d <= cut); return (inBand.length >= 20 ? inBand : ranked.slice(0, 20)).slice(0, 500).map(x => x.p); };
+      const radius = c.radius || WHEEL_RADIUS; // a wheel color's own radius (radius in LIPSTICK_DATA), as the wheel uses it
+      c.shown = ranked ? within(radius) : live.filter(p => isBlackLab(p.lab));
+      c.band = ranked ? within(radius - 0.1) : c.shown;
       // How many a filter leaves; one is only offered when it leaves at least three
       c.left = test => c.band.filter(test).length;
       const has = test => c.left(test) >= 3;
       // The under-$15 links only filter by price when the wheel has some under $15 for this color
       c.cheap = has(p => p.tier === '$');
-      // The finish and format links on a row's see-more card: values the wheel has at least three of
-      // (among those under $15, for that row)
-      const filterRows = within => {
-        // A few of each, the most common first, so the card stays short; "+ more" opens the rest
-        const top = (values, test, n) => values.map(v => [v, c.left(p => within(p) && test(p, v))])
-          .filter(([, k]) => k >= 3).sort((a, b) => b[1] - a[1]).slice(0, n).map(([v]) => v);
-        const finishes = top(FINISHES, (p, f) => p.finish === f, 3);
-        const formats = top(['Bullet Lipstick', 'Liquid Lipstick', 'Lip Gloss', 'Lip Stain & Tint'], (p, f) => formatGroup(p.format) === f, 2);
-        const brands = top([...new Set(c.band.filter(within).map(p => p.brand))], (p, b) => p.brand === b, 2);
-        return [
-          ['Brand', brands.map(b => [brandName(b), ['fbrand', b]])],
-          ['Finish', finishes.map(f => [f === 'Shimmer' ? 'Shimmer & Metallic' : f, ['finish', f]])],
-          ['Format', formats.map(f => [f === 'Bullet Lipstick' ? 'Bullet & Crayon' : FORMATS[f], ['format', f]])],
-        ].filter(([, pills]) => pills.length);
-      };
-      c.filterRows = filterRows(() => true);
-      c.cheapRows = c.cheap ? filterRows(p => p.tier === '$') : [];
       // The tone strip the wheel shows for the color (generateToneSteps in app.jsx): two lighter, the color, two deeper
       const [L0, a0, b0] = c.lab, C0 = Math.hypot(a0, b0), h0 = Math.atan2(b0, a0);
       c.ramp = [-2, -1, 0, 1, 2].map(d => {
@@ -1039,6 +1055,7 @@ function pickServer() {
 
   fs.mkdirSync(IMG_DIR, { recursive: true });
   const picks = readPicks();
+  const changed = []; // pages written this run, for the sitemap's dates
   for (const pg of PAGES) {
     const known = [];
     for (const hits of pg.knownProducts) {
@@ -1075,6 +1092,7 @@ function pickServer() {
       c.budget = await row('budget', cheap, BUDGET);
     }
     if (picking) continue;
+    if (ONLY && !ONLY.has(pg.slug)) continue;
     // the larger photo for each card's detail view
     await eachLimited([...known, ...pg.wheel.flatMap(c => [...c.top, ...c.budget])], 8, async p => { p.big = await image(p, BIG); });
     const byDistance = list => list.sort((a, b) => a.d - b.d);
@@ -1083,20 +1101,20 @@ function pickServer() {
     const shareImg = await shareImage(pg, colors, [...pg.listed].sort((a, b) => a.d - b.d));
     const dir = path.join(ROOT, pageUrl(pg));
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'index.html'), shadePage(pg, known, top, budget, colors, shareImg));
+    if (!writeIfChanged(path.join(dir, 'index.html'), shadePage(pg, known, top, budget, colors, shareImg))) continue;
+    changed.push(pageUrl(pg));
     console.log(`wrote ${pageUrl(pg).slice(1)}index.html (${fmt(pg.count)} lipsticks, ${top.length} listed, ${budget.length} under $15, ${[...top, ...budget].filter(p => !p.img).length} without a photo)`);
   }
   if (shareBrowser) await shareBrowser.close();
   if (picking) return pickServer();
-  fs.writeFileSync(path.join(ROOT, 'shades', 'index.html'), hubPage(PAGES));
-  console.log('wrote shades/index.html');
+  if (writeIfChanged(path.join(ROOT, 'shades', 'index.html'), hubPage(PAGES))) { changed.push('/shades/'); console.log('wrote shades/index.html'); }
   writeGuideCards(PAGES);
   console.log(`wrote the shade cards in ${GUIDES.map(([f]) => f).join(' and ')}`);
 
-  // Drop photos and share images no page shows any more
+  // Drop photos and share images no page shows any more (not with --only: the pages skipped didn't mark theirs)
   const shares = new Set(PAGES.flatMap(pg => [`${pg.slug}-share.jpg`, `${pg.slug}-swatches.jpg`]));
   for (const f of fs.readdirSync(IMG_DIR)) {
-    if ((f.endsWith('.webp') && !used.has(f)) || (/-(share|swatches)\.(png|jpg)$/.test(f) && !shares.has(f))) fs.unlinkSync(path.join(IMG_DIR, f));
+    if ((f.endsWith('.webp') && !used.has(f) && !ONLY) || (/-(share|swatches)\.(png|jpg)$/.test(f) && !shares.has(f))) fs.unlinkSync(path.join(IMG_DIR, f));
   }
   // Pages no longer in shade-pages.js: their folders and sitemap entries go
   const slugs = new Set(PAGES.map(pg => pg.slug));
@@ -1127,5 +1145,6 @@ function pickServer() {
   }
   const sitemapPath = path.join(ROOT, 'sitemap.xml');
   fs.writeFileSync(sitemapPath, fs.readFileSync(sitemapPath, 'utf8').replace(/  <url>\n    <loc>[^<]*\/shades\/([^<\/]+)\/<\/loc>[\s\S]*?<\/url>\n/g, (m, s) => slugs.has(s) ? m : ''));
-  updateSitemap(['/shades/', ...PAGES.map(pageUrl)]);
+  if (changed.length) updateSitemap(changed);
+  console.log(changed.length ? `${changed.length} page(s) changed` : 'no pages changed');
 })().catch(err => { console.error(err); process.exit(1); });

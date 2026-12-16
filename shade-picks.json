@@ -112,18 +112,18 @@
     "l oreal|521 bordeaux please"
   ],
   "black-cherry|Black Cherry": [
-    "givenchy|n37 rouge grainé",
     "revlon|uncut ruby",
+    "gucci|509 rosso ancora",
     "kimchi chic beauty|mpll-11 girl next door - deep berry wine",
-    "beauty bakerie|cranberry pump",
-    "shiseido|424 quantum plum"
+    "lancome|888 french idol",
+    "siia cosmetics|m160 merlot red"
   ],
   "black-cherry|Black Cherry|under $15": [
-    "revlon|raisin rage",
     "covergirl|690 soloist",
     "l oreal|490 berry jolie",
     "nyx professional makeup|in charge",
-    "maki yika|br011 pure envy"
+    "maki yika|br011 pure envy",
+    "oulac|one last kiss (14) metallic vampire red"
   ],
   "brick-red|Brick|under $15": [
     "j.cat beauty|dlb108 cap n quench",
@@ -131,20 +131,6 @@
     "maybelline|maple",
     "l oreal|café parisien",
     "ulta|star attraction"
-  ],
-  "pale-blush|Pale Blush": [
-    "sisley paris|10 sheer nude",
-    "l oreal|30 pristine pink",
-    "kjaer weis|cherish",
-    "maybelline|opal",
-    "dior|184 gem dior"
-  ],
-  "pale-blush|Pale Blush|under $15": [
-    "pacifica|jasmine kiss",
-    "rimmel|sundae best",
-    "ulta|rose goals",
-    "w7|tan rose",
-    "revlon|snow pink"
   ],
   "lilac-pink|Lilac Pink": [
     "girlactik|dahlia",
@@ -160,19 +146,33 @@
     "nature republic|13 aurora glitter",
     "oulac|md08 pink party"
   ],
+  "bubblegum-pink|Bubblegum": [
+    "lawless|strawberry popsicle",
+    "jeffree star cosmetics|c*nt",
+    "ofra cosmetics|cheek & lip cream - dreamy",
+    "charlotte tilbury|pretty glow",
+    "stila|yuri"
+  ],
+  "bubblegum-pink|Bubblegum|under $15": [
+    "palladio|orchid lis02",
+    "kaely|10 light rose pink",
+    "kimchi chic beauty|sck-01 gummie drop",
+    "l.a. colors|clg650 sweet",
+    "juvia's place|guava berry"
+  ],
   "light-pink|Bright Pink": [
     "ushas|02",
     "fwee|m03 selfie pink",
     "mary kay|pink ballerina",
-    "benefit cosmetics|06 pillow play",
-    "maybelline|dreamer"
+    "kevyn aucoin|erika",
+    "benefit cosmetics|06 pillow play"
   ],
   "light-pink|Bright Pink|under $15": [
     "bud k beauty|303",
     "makeup revolution|sweet pink",
     "burt's bees|iced iris",
-    "revlon|rose quartz",
-    "maybelline|petal"
+    "covergirl|230 amazing petal",
+    "revlon|rose quartz"
   ],
   "peachy-pink|Peachy Pink": [
     "sephora collection|07 fearless",
