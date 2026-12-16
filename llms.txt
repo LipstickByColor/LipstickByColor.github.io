@@ -11,6 +11,14 @@ Use it to find a dupe of a specific lipstick, a cheaper alternative, a replaceme
 - [Color wheel](https://lipstickcolorfinder.com/color-wheel/): pick one of 46 lipstick colors on a wheel, then browse lighter, deeper, warmer or cooler shades and filter by price, finish and type.
 - [Color chart](https://lipstickcolorfinder.com/lipstick-color-chart/): pick any color on an interactive chart or enter a hex code to find matching lipsticks.
 
+## Finding a lip liner
+
+The catalogue includes lip liners and lip pencils. In any of the tools, set the Format filter to "Liner & Pencil" to see only those.
+
+- Liner to go with a lipstick: search for the lipstick in the dupe finder and filter to liners. The Lighter and Deeper squares above the results move to deeper versions of the same color, for a liner a step deeper than the lipstick.
+- Liner in a chosen color: pick a shade on the color wheel or the color chart, or enter a hex code on the chart, and filter to liners.
+- Liner in a contrasting color: pick a different color on the color chart (for example a deeper brown to line a light pink) and filter to liners.
+
 ## Lipstick dupe pages
 
 Each page lists the 5 closest color matches overall and the 5 closest under $15.
