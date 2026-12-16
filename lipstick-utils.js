@@ -65,6 +65,7 @@ function deltaE(lab1, lab2) {
 }
 
 // ── Wheel palette: GMM cluster centers, pink guide kinds, Chestnut + the two darkest (Onyx, Espresso) at the bottom ──
+// radius: how far around it the wheel's results reach, if not WHEEL_RADIUS (app.jsx), for a color whose lipsticks are spread out.
 // tag: the line under the name in the middle of the wheel. Pinks use the pink guide's words
 // (depth pale / light / medium / deep, undertone cool / true / warm, vivid); reds the red guide's.
 const LIPSTICK_DATA = [
@@ -72,13 +73,13 @@ const LIPSTICK_DATA = [
   {id:1,  hex:"#a22956", name:"Deep Raspberry", tag:"Deep berry"},
   {id:2,  hex:"#efb5cd", name:"Lilac Pink", tag:"Pale cool pink"},     // pink guide kind (replaced Raspberry Sorbet)
   {id:3,  hex:"#cb6c7e", name:"Classic Pink", tag:"Medium true pink"},   // pink guide kind (replaced Bubblegum)
-  {id:4,  hex:"#883042", name:"Dark Rose", tag:"Deep warm berry"},
-  {id:5,  hex:"#92515a", name:"Rose Wine", tag:"Warm wine"},
+  {id:4,  hex:"#883042", name:"Dark Rose", tag:"Deep vivid pink"},
+  {id:5,  hex:"#92515a", name:"Rose Wine", tag:"Medium-deep muted mauve"},
   {id:6,  hex:"#e48385", name:"Peachy Pink", tag:"Light warm pink"},    // pink guide kind (replaced Azalea)
   {id:51, hex:"#c14d5d", name:"Deep Rose", tag:"Deep warm pink"},    // pink guide kind (replaced Cerise)
   {id:7,  hex:"#ca7780", name:"Rosy Pink", tag:"Medium warm pink"},
-  {id:8,  hex:"#b24f5c", name:"Holly Berry", tag:"Deep warm pink"},
-  {id:9,  hex:"#af5f64", name:"Dusty Cedar", tag:"Pink-nude"},
+  {id:55, hex:"#e979af", name:"Bubblegum", tag:"Light cool pink", radius:4.5},  // wider radius: its lipsticks are a little spread out; bright cool pink, a gap between Bright Pink and Lilac Pink (replaced Holly Berry, too close to Deep Rose)
+  {id:9,  hex:"#af5f64", name:"Dusty Cedar", tag:"Deep warm mauve"},
   {id:10, hex:"#d3676d", name:"Rose", tag:"Medium warm pink"},           // pink guide kind (replaced Tea Rose)
   {id:11, hex:"#a4333e", name:"Cherry", tag:"Blue-red"},
   {id:12, hex:"#6b272b", name:"Syrah", tag:"Deep warm berry"},
@@ -110,8 +111,8 @@ const LIPSTICK_DATA = [
   {id:39, hex:"#b73e78", name:"Magenta", tag:"Deep cool pink"},        // pink guide kind
   {id:40, hex:"#f1abb7", name:"Ballet Pink", tag:"Pale true pink"},  // pink guide kind (replaced Mauve)
   {id:49, hex:"#e58297", name:"Bright Pink", tag:"Bright light pink"},    // pink guide kind (replaced Flamingo)
-  {id:42, hex:"#6c3348", name:"Burgundy", tag:"Deep mauve"},
-  {id:43, hex:"#e6567e", name:"Hot Pink", tag:"Vivid pink"},       // pink guide kind (replaced Hot Magenta)
+  {id:42, hex:"#6c3348", name:"Burgundy", tag:"Deep cool mauve"},
+  {id:43, hex:"#e6567e", name:"Hot Pink", tag:"Vivid true pink"},       // pink guide kind (replaced Hot Magenta)
   {id:44, hex:"#801628", name:"Black Cherry", tag:"Deep blue-red"},
   // ── Novelty entry points (hand-curated for outlier zones) ─────────────────
   {id:41, hex:"#170e12", name:"Onyx", tag:"Black",     novelty:true}, // GMM cluster — moved here; near-neutral hue sorts poorly
@@ -123,10 +124,10 @@ const LIPSTICK_DATA = [
 // color must be in exactly one family.
 const WHEEL_FAMILIES = [
   ['Red', ['Poppy','Vermilion','Signal Red','Raspberry Red','Classic Red','Tomato','Cherry','Ruby','Scarlet','Black Cherry','Oxblood','Brick']],
-  ['Pink', ['Pale Blush','Lilac Pink','Ballet Pink','Bright Pink','Peachy Pink','Rosy Pink','Hot Pink','Classic Pink','Rose','Faded Rose','Dusty Cedar','Deep Rose','Magenta']],
+  ['Pink', ['Pale Blush','Lilac Pink','Bubblegum','Ballet Pink','Bright Pink','Peachy Pink','Rosy Pink','Hot Pink','Classic Pink','Rose','Faded Rose','Dusty Cedar','Deep Rose','Magenta']],
   ['Coral and peach', ['Apricot','Burnt Coral','Coral','Carnelian']],
   ['Nude and brown', ['Rose Dawn','Canyon Clay','Terracotta','Nude Rose','Chestnut','Sable','Espresso','Old Rose','Rosewood']],
-  ['Berry and wine', ['Deep Raspberry','Dark Rose','Burgundy','Syrah','Dark Wine','Holly Berry','Rose Wine']],
+  ['Berry and wine', ['Deep Raspberry','Dark Rose','Burgundy','Syrah','Dark Wine','Rose Wine']],
   ['Black', ['Onyx']],
 ];
 

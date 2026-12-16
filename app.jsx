@@ -434,6 +434,21 @@ function matchBand(candidates, maxDeltaE, chartLab) {
 }
 // The color wheel browses a color, so it shows a fixed distance around it, not a margin past the closest lipstick
 const WHEEL_RADIUS = 3.5;
+// A wheel color with few lipsticks that close (purples are rare and spread out) shows the closest
+// until at least this many on sale are in, so the results never come down to a handful
+const WHEEL_MIN = 20;
+function wheelMatches(candidates, radius = WHEEL_RADIUS) {
+  const inBand = candidates.filter(p => p.distance <= radius);
+  if (inBand.filter(p => !p.discontinued).length >= WHEEL_MIN) return inBand;
+  const out = [];
+  let onSale = 0;
+  for (const p of candidates) {
+    if (onSale >= WHEEL_MIN && p.distance > radius) break;
+    out.push(p);
+    if (!p.discontinued) onSale++;
+  }
+  return out;
+}
 // The dupe finder's margin past the closest lipstick
 const DUPE_DELTA_E = 4;
 // Every black lipstick, closest first: what a black pick on the chart or the wheel (Onyx) shows
@@ -1986,7 +2001,7 @@ function parseSharedLink(search) {
   const wheel = q.get('wheel');
   if (wheel) {
     // Wheel colors that were replaced keep working in old links
-    const RENAMED = { 'raspberry-sorbet':'lilac-pink', 'azalea':'peachy-pink', 'hot-magenta':'hot-pink', 'bubblegum':'classic-pink', 'tea-rose':'rose', 'flamingo':'bright-pink', 'cerise':'deep-rose', 'ballet':'pale-blush' };
+    const RENAMED = { 'raspberry-sorbet':'lilac-pink', 'azalea':'peachy-pink', 'hot-magenta':'hot-pink', 'tea-rose':'rose', 'flamingo':'bright-pink', 'cerise':'deep-rose', 'ballet':'pale-blush', 'holly-berry':'deep-rose' };
     const slug = RENAMED[wheel.toLowerCase()] || wheel.toLowerCase();
     const c = LIPSTICK_DATA.find(c => c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug);
     // step=-2..2 opens on that step of the tone strip (the shade pages' lighter/deeper squares)
@@ -3981,7 +3996,7 @@ const MODE_ICONS = {
 // Landing card pictures: each mode drawn as its own small object (Claude Design "Search landing" 3a)
 // Three depth rings of twelve wheel colors, light outside to deep inside
 const LANDING_WHEEL_RINGS = [
-  { inner:70, outer:100, colors:['#D8363B','#DE2A21','#EA8E83','#D9A083','#C48C7F','#C26F67','#AF5F64','#B24F5C','#F1ABB7','#E58297','#EFBFBB','#CA7780'] },
+  { inner:70, outer:100, colors:['#D8363B','#DE2A21','#EA8E83','#D9A083','#C48C7F','#C26F67','#AF5F64','#E979AF','#F1ABB7','#E58297','#EFBFBB','#CA7780'] },
   { inner:47, outer:68, colors:['#B5252C','#B12D1E','#D85D5B','#C47159','#B07774','#AA6155','#92515A','#883042','#A22956','#B73E78','#CB6C7E','#C14D5D'] },
   { inner:22.5, outer:44, colors:['#9C0822','#7E1C11','#BA5250','#945C55','#76433D','#50332C','#6B272B','#6C3348','#801628','#DC3092','#D23658','#A4333E'] },
 ];
@@ -4564,7 +4579,7 @@ function App() {
     if (mode === 'wheel' && isBlackLab(target)) return blackMatches(target);
     const candidates = getClosestColors(hex, 500)
       .filter(p => !selectedColor.sourceKey || `${p.brand}|${p.shade}` !== selectedColor.sourceKey);
-    if (mode === 'wheel') return withinCut(candidates, WHEEL_RADIUS);
+    if (mode === 'wheel') return wheelMatches(candidates, selectedColor.radius);
     if (mode === 'dupe') return matchBand(candidates, DUPE_DELTA_E, null);
     return matchBand(candidates, tweaks.maxDeltaE, null);
   }, [selectedColor, toneRamp, toneIdx, tweaks.maxDeltaE, dataReady, mode]);

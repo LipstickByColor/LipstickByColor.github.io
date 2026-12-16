@@ -20,7 +20,7 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 const wheel = require('vm').runInNewContext(
   fs.readFileSync(path.join(__dirname, 'lipstick-utils.js'), 'utf8') + '\n;({ LIPSTICK_DATA, WHEEL_FAMILIES, hexToLab })', {});
 // The line under a card's name: its shade page's name (or the wheel's tag), left off when it only repeats the name
-const cardTag = c => { const t = (shadePageFor(c.name) ? shadePageFor(c.name).name : c.tag).toLowerCase(); return t === c.name.toLowerCase() ? '' : t; };
+const cardTag = c => { const page = shadePageFor(c.name); const t = (page && page.name.toLowerCase() !== c.name.toLowerCase() ? page.name : c.tag).toLowerCase(); return t === c.name.toLowerCase() ? '' : t; };  // the shade page's name, or the wheel tag when the page is named like the color
 const wheelCounts = JSON.parse(fs.readFileSync(path.join(__dirname, 'wheel-counts.json'), 'utf8'));
 function wheelCards() {
   const left = new Map(wheel.LIPSTICK_DATA.map(c => [c.name, c]));
