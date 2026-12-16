@@ -72,30 +72,30 @@ const LIPSTICK_DATA = [
   // ── GMM clusters (data-driven from 8684 real products, hue-ordered) ─────────
   {id:1,  hex:"#a22956", name:"Deep Raspberry", tag:"Deep berry"},
   {id:2,  hex:"#efb5cd", name:"Lilac Pink", tag:"Pale cool pink"},     // pink guide kind (replaced Raspberry Sorbet)
-  {id:3,  hex:"#cb6c7e", name:"Classic Pink", tag:"Medium true pink"},   // pink guide kind (replaced Bubblegum)
+  {id:3,  hex:"#cb6c7e", name:"Classic Pink", tag:"True pink"},   // pink guide kind (replaced Bubblegum)
   {id:4,  hex:"#883042", name:"Dark Rose", tag:"Deep vivid pink"},
   {id:5,  hex:"#92515a", name:"Rose Wine", tag:"Medium-deep muted mauve"},
   {id:6,  hex:"#e48385", name:"Peachy Pink", tag:"Light warm pink"},    // pink guide kind (replaced Azalea)
   {id:51, hex:"#c14d5d", name:"Deep Rose", tag:"Deep warm pink"},    // pink guide kind (replaced Cerise)
-  {id:7,  hex:"#ca7780", name:"Rosy Pink", tag:"Medium warm pink"},
+  {id:7,  hex:"#ca7780", name:"Rosy Pink", tag:"Warm pink"},
   {id:55, hex:"#e979af", name:"Bubblegum", tag:"Light cool pink", radius:4.5},  // wider radius: its lipsticks are a little spread out; bright cool pink, a gap between Bright Pink and Lilac Pink (replaced Holly Berry, too close to Deep Rose)
   {id:9,  hex:"#af5f64", name:"Dusty Cedar", tag:"Deep warm mauve"},
-  {id:10, hex:"#d3676d", name:"Rose", tag:"Medium warm pink"},           // pink guide kind (replaced Tea Rose)
+  {id:10, hex:"#d3676d", name:"Rose", tag:"Warm pink"},           // pink guide kind (replaced Tea Rose)
   {id:11, hex:"#a4333e", name:"Cherry", tag:"Blue-red"},
   {id:12, hex:"#6b272b", name:"Syrah", tag:"Deep warm berry"},
   {id:13, hex:"#4b2323", name:"Dark Wine", tag:"Deep cool brown"},
-  {id:14, hex:"#b07774", name:"Old Rose", tag:"Medium cool brown"},
+  {id:14, hex:"#b07774", name:"Old Rose", tag:"Cool brown"},
   {id:15, hex:"#d8363b", name:"Signal Red", tag:"Bright true red"},
-  {id:16, hex:"#d85d5b", name:"Coral", tag:"Medium coral"},
-  {id:17, hex:"#ba5250", name:"Rosewood", tag:"Medium rose-brown"},
+  {id:16, hex:"#d85d5b", name:"Coral", tag:"Coral"},
+  {id:17, hex:"#ba5250", name:"Rosewood", tag:"Rose-brown"},
   {id:18, hex:"#b5252c", name:"Classic Red", tag:"True red"},
   {id:19, hex:"#7e1c11", name:"Brick", tag:"Deep orange-red"},
   {id:20, hex:"#f7bcb7", name:"Pale Blush", tag:"Pale warm blush"},  // was Ballet #efbfbb, raised to a pale warm pink
   {id:21, hex:"#842525", name:"Oxblood", tag:"Deep true red"},
   {id:22, hex:"#c26f67", name:"Faded Rose", tag:"Medium nude"},
   {id:23, hex:"#ea8e83", name:"Burnt Coral", tag:"Light coral"},
-  {id:34, hex:"#c47159", name:"Carnelian", tag:"Medium cool coral"},
-  {id:25, hex:"#945c55", name:"Nude Rose", tag:"Medium rose-brown"},
+  {id:34, hex:"#c47159", name:"Carnelian", tag:"Cool coral"},
+  {id:25, hex:"#945c55", name:"Nude Rose", tag:"Rose-brown"},
   {id:26, hex:"#76433d", name:"Sable", tag:"Deep cool brown"},
   {id:47, hex:"#994d36", name:"Chestnut", tag:"Deep warm brown"},  // fills the biggest uncovered group (replaced Charcoal)
   {id:27, hex:"#9c0822", name:"Scarlet", tag:"Deep true red"},
@@ -103,7 +103,7 @@ const LIPSTICK_DATA = [
   {id:28, hex:"#a02523", name:"Ruby", tag:"True red"},
   {id:29, hex:"#cb8579", name:"Canyon Clay", tag:"Light cool coral"},
   {id:53, hex:"#d9a083", name:"Apricot", tag:"Light brown"},
-  {id:30, hex:"#aa6155", name:"Terracotta", tag:"Medium warm brown"},
+  {id:30, hex:"#aa6155", name:"Terracotta", tag:"Warm brown"},
   {id:31, hex:"#de2a21", name:"Poppy", tag:"Bright orange-red"},
   {id:50, hex:"#e02040", name:"Raspberry Red", tag:"Bright blue-red"},
   {id:32, hex:"#b12d1e", name:"Tomato", tag:"Orange-red"},

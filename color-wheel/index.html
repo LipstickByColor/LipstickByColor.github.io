@@ -235,6 +235,17 @@
     .photo-name::placeholder { color: var(--text-muted); }
   .hex-chip-glow { animation: hexChipGlow 1.3s ease-in-out 0.6s 3 both; }
   @media (prefers-reduced-motion: reduce) { .hex-chip-glow { animation: none; } }
+  /* Color chart search: the headline's "code" fits on one line only on wide screens */
+  @media (max-width: 900px) { .chart-hex-code { display: none; } }
+  .chart-search:focus-within { border-color: var(--espresso) !important; }
+  .chart-search input::placeholder { color: var(--text-muted); }
+  /* The camera button's photo picker: a centered panel, a sheet from the bottom on phones */
+  .chart-photo-dialog { position: fixed; inset: 0; z-index: 200; background: rgba(42,26,20,0.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .chart-photo-panel { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--cream); border-radius: 22px; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+  @media (max-width: 900px) {
+    .chart-photo-dialog { align-items: flex-end; padding: 0; }
+    .chart-photo-panel { max-width: none; border-radius: 22px 22px 0 0; max-height: 94vh; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  }
   .popular-pick:hover .popular-pick-shade { text-decoration: underline; text-underline-offset: 3px; }
 
   @media (max-width: 900px) {
@@ -445,7 +456,7 @@
       <a href="/shades/bubblegum-pink/"><span class="wheel-card-swatch" style="background:#e979af"></span><span class="wheel-card-name">Bubblegum</span><span class="wheel-card-tag">cool pink</span><span class="wheel-card-count">225 lip products</span><span class="wheel-card-hex">#E979AF</span></a>
       <a href="/shades/warm-pink/"><span class="wheel-card-swatch" style="background:#ca7780"></span><span class="wheel-card-name">Rosy Pink</span><span class="wheel-card-tag">soft warm pink</span><span class="wheel-card-count">405 lip products</span><span class="wheel-card-hex">#CA7780</span></a>
       <a href="/shades/hot-pink/"><span class="wheel-card-swatch" style="background:#e6567e"></span><span class="wheel-card-name">Hot Pink</span><span class="wheel-card-tag">vivid true pink</span><span class="wheel-card-count">442 lip products</span><span class="wheel-card-hex">#E6567E</span></a>
-      <a href="/shades/classic-pink/"><span class="wheel-card-swatch" style="background:#cb6c7e"></span><span class="wheel-card-name">Classic Pink</span><span class="wheel-card-tag">medium true pink</span><span class="wheel-card-count">360 lip products</span><span class="wheel-card-hex">#CB6C7E</span></a>
+      <a href="/shades/classic-pink/"><span class="wheel-card-swatch" style="background:#cb6c7e"></span><span class="wheel-card-name">Classic Pink</span><span class="wheel-card-tag">true pink</span><span class="wheel-card-count">360 lip products</span><span class="wheel-card-hex">#CB6C7E</span></a>
       <a href="/shades/rose-pink/"><span class="wheel-card-swatch" style="background:#d3676d"></span><span class="wheel-card-name">Rose</span><span class="wheel-card-tag">medium warm pink</span><span class="wheel-card-count">566 lip products</span><span class="wheel-card-hex">#D3676D</span></a>
       <a href="/shades/dusty-rose/"><span class="wheel-card-swatch" style="background:#c26f67"></span><span class="wheel-card-name">Faded Rose</span><span class="wheel-card-tag">muted warm pink</span><span class="wheel-card-count">848 lip products</span><span class="wheel-card-hex">#C26F67</span></a>
       <a href="/shades/mauve-pink/"><span class="wheel-card-swatch" style="background:#af5f64"></span><span class="wheel-card-name">Dusty Cedar</span><span class="wheel-card-tag">deep muted pink</span><span class="wheel-card-count">820 lip products</span><span class="wheel-card-hex">#AF5F64</span></a>
@@ -456,17 +467,17 @@
     <div class="wheel-cards">
       <a href="/color-wheel/?wheel=apricot"><span class="wheel-card-swatch" style="background:#d9a083"></span><span class="wheel-card-name">Apricot</span><span class="wheel-card-tag">light brown</span><span class="wheel-card-count">534 lip products</span><span class="wheel-card-hex">#D9A083</span></a>
       <a href="/color-wheel/?wheel=burnt-coral"><span class="wheel-card-swatch" style="background:#ea8e83"></span><span class="wheel-card-name">Burnt Coral</span><span class="wheel-card-tag">light coral</span><span class="wheel-card-count">612 lip products</span><span class="wheel-card-hex">#EA8E83</span></a>
-      <a href="/color-wheel/?wheel=carnelian"><span class="wheel-card-swatch" style="background:#c47159"></span><span class="wheel-card-name">Carnelian</span><span class="wheel-card-tag">medium cool coral</span><span class="wheel-card-count">823 lip products</span><span class="wheel-card-hex">#C47159</span></a>
-      <a href="/color-wheel/?wheel=coral"><span class="wheel-card-swatch" style="background:#d85d5b"></span><span class="wheel-card-name">Coral</span><span class="wheel-card-tag">medium coral</span><span class="wheel-card-count">793 lip products</span><span class="wheel-card-hex">#D85D5B</span></a>
+      <a href="/color-wheel/?wheel=carnelian"><span class="wheel-card-swatch" style="background:#c47159"></span><span class="wheel-card-name">Carnelian</span><span class="wheel-card-tag">cool coral</span><span class="wheel-card-count">823 lip products</span><span class="wheel-card-hex">#C47159</span></a>
+      <a href="/color-wheel/?wheel=coral"><span class="wheel-card-swatch" style="background:#d85d5b"></span><span class="wheel-card-name">Coral</span><span class="wheel-card-count">793 lip products</span><span class="wheel-card-hex">#D85D5B</span></a>
     </div>
     <p class="wheel-family">Nude and brown lipstick shades</p>
     <div class="wheel-cards">
       <a href="/color-wheel/?wheel=rose-dawn"><span class="wheel-card-swatch" style="background:#c48c7f"></span><span class="wheel-card-name">Rose Dawn</span><span class="wheel-card-tag">light cool brown</span><span class="wheel-card-count">317 lip products</span><span class="wheel-card-hex">#C48C7F</span></a>
       <a href="/color-wheel/?wheel=canyon-clay"><span class="wheel-card-swatch" style="background:#cb8579"></span><span class="wheel-card-name">Canyon Clay</span><span class="wheel-card-tag">light cool coral</span><span class="wheel-card-count">534 lip products</span><span class="wheel-card-hex">#CB8579</span></a>
-      <a href="/color-wheel/?wheel=old-rose"><span class="wheel-card-swatch" style="background:#b07774"></span><span class="wheel-card-name">Old Rose</span><span class="wheel-card-tag">medium cool brown</span><span class="wheel-card-count">474 lip products</span><span class="wheel-card-hex">#B07774</span></a>
-      <a href="/color-wheel/?wheel=terracotta"><span class="wheel-card-swatch" style="background:#aa6155"></span><span class="wheel-card-name">Terracotta</span><span class="wheel-card-tag">medium warm brown</span><span class="wheel-card-count">1,082 lip products</span><span class="wheel-card-hex">#AA6155</span></a>
-      <a href="/color-wheel/?wheel=rosewood"><span class="wheel-card-swatch" style="background:#ba5250"></span><span class="wheel-card-name">Rosewood</span><span class="wheel-card-tag">medium rose-brown</span><span class="wheel-card-count">912 lip products</span><span class="wheel-card-hex">#BA5250</span></a>
-      <a href="/color-wheel/?wheel=nude-rose"><span class="wheel-card-swatch" style="background:#945c55"></span><span class="wheel-card-name">Nude Rose</span><span class="wheel-card-tag">medium rose-brown</span><span class="wheel-card-count">764 lip products</span><span class="wheel-card-hex">#945C55</span></a>
+      <a href="/color-wheel/?wheel=old-rose"><span class="wheel-card-swatch" style="background:#b07774"></span><span class="wheel-card-name">Old Rose</span><span class="wheel-card-tag">cool brown</span><span class="wheel-card-count">474 lip products</span><span class="wheel-card-hex">#B07774</span></a>
+      <a href="/color-wheel/?wheel=terracotta"><span class="wheel-card-swatch" style="background:#aa6155"></span><span class="wheel-card-name">Terracotta</span><span class="wheel-card-tag">warm brown</span><span class="wheel-card-count">1,082 lip products</span><span class="wheel-card-hex">#AA6155</span></a>
+      <a href="/color-wheel/?wheel=rosewood"><span class="wheel-card-swatch" style="background:#ba5250"></span><span class="wheel-card-name">Rosewood</span><span class="wheel-card-tag">rose-brown</span><span class="wheel-card-count">912 lip products</span><span class="wheel-card-hex">#BA5250</span></a>
+      <a href="/color-wheel/?wheel=nude-rose"><span class="wheel-card-swatch" style="background:#945c55"></span><span class="wheel-card-name">Nude Rose</span><span class="wheel-card-tag">rose-brown</span><span class="wheel-card-count">764 lip products</span><span class="wheel-card-hex">#945C55</span></a>
       <a href="/color-wheel/?wheel=chestnut"><span class="wheel-card-swatch" style="background:#994d36"></span><span class="wheel-card-name">Chestnut</span><span class="wheel-card-tag">deep warm brown</span><span class="wheel-card-count">703 lip products</span><span class="wheel-card-hex">#994D36</span></a>
       <a href="/color-wheel/?wheel=sable"><span class="wheel-card-swatch" style="background:#76433d"></span><span class="wheel-card-name">Sable</span><span class="wheel-card-tag">deep cool brown</span><span class="wheel-card-count">883 lip products</span><span class="wheel-card-hex">#76433D</span></a>
       <a href="/color-wheel/?wheel=espresso"><span class="wheel-card-swatch" style="background:#50332c"></span><span class="wheel-card-name">Espresso</span><span class="wheel-card-tag">deep cool brown</span><span class="wheel-card-count">281 lip products</span><span class="wheel-card-hex">#50332C</span></a>

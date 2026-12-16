@@ -414,6 +414,9 @@ function matchTier(distance) { return MATCH_TIERS.find(([max]) => distance <= ma
 // does it reach a little past the closest match. Blues and greens are so rare (a few dozen in the
 // catalogue) that a blue or green pick searches a much wider area, so navy also finds blue-black.
 const CHART_RADIUS = 2.25, CHART_SPARSE = 1, CHART_RARE_RADIUS = 9, CHART_RARE = ['blue', 'green'];
+// Where fewer lipsticks on sale than this are that close (cool mauves, purples), the chart shows the
+// closest until this many are in, as the color wheel does, and the card calls them "nearest", not "close"
+const CHART_MIN = 20;
 // A link with range=wide (e.g. one shared on Pinterest) searches a wider area, for every pick
 // made on that visit; the chart's own links keep it.
 const CHART_WIDE_RADIUS = 3.5;
@@ -430,20 +433,22 @@ function withinCut(candidates, cut) {
   return inBand.length >= 5 ? inBand : candidates.slice(0, 5);
 }
 function matchBand(candidates, maxDeltaE, chartLab) {
-  return withinCut(candidates, bandCut(candidates[0]?.distance ?? 0, maxDeltaE, chartLab));
+  const cut = bandCut(candidates[0]?.distance ?? 0, maxDeltaE, chartLab);
+  return chartLab ? wheelMatches(candidates, cut, CHART_MIN) : withinCut(candidates, cut);
 }
 // The color wheel browses a color, so it shows a fixed distance around it, not a margin past the closest lipstick
 const WHEEL_RADIUS = 3.5;
 // A wheel color with few lipsticks that close (purples are rare and spread out) shows the closest
 // until at least this many on sale are in, so the results never come down to a handful
 const WHEEL_MIN = 20;
-function wheelMatches(candidates, radius = WHEEL_RADIUS) {
+// (the color chart uses the same rule with its own radius and minimum, matchBand)
+function wheelMatches(candidates, radius = WHEEL_RADIUS, min = WHEEL_MIN) {
   const inBand = candidates.filter(p => p.distance <= radius);
-  if (inBand.filter(p => !p.discontinued).length >= WHEEL_MIN) return inBand;
+  if (inBand.filter(p => !p.discontinued).length >= min) return inBand;
   const out = [];
   let onSale = 0;
   for (const p of candidates) {
-    if (onSale >= WHEEL_MIN && p.distance > radius) break;
+    if (onSale >= min && p.distance > radius) break;
     out.push(p);
     if (!p.discontinued) onSale++;
   }
@@ -2852,24 +2857,40 @@ function PhotoPicker({ sampledHex, onColor }) {
 // ZOOM: half-width of the close-up; GRID: spacing of its dots, wide enough apart that neighbors look different
 const EXPLORER = { LMIN: 8, LMAX: 95, SPAN: 80, ZOOM: 20, GRID: 5 };
 // input: 16px keeps iOS from zooming the page on focus. title: the picked color's name on the card.
+// The muted end of the vividness bar: a little color left, so the bar keeps its hue
+const VIVID_MIN = 4;
 const EXPLORER_TYPE = { eyebrow:11, micro:11, link:12, body:13, caption:14, input:16, name:19, title:27 };
-const EXPLORER_STARTS = [['Red', '#b5252c'], ['Pink', '#d66796'], ['Berry', '#7d2349'], ['Coral', '#d77749'], ['Brown', '#b4856b'], ['Plum', '#5c3069'], ['Blue', '#004590'], ['Black', '#1f1f1f']];
+const EXPLORER_STARTS = [['Red', '#b5252c'], ['Pink', '#d66796'], ['Rose-brown', '#bc6567'], ['Mauve', '#9c6c7d'], ['Berry', '#7d2349'], ['Coral', '#d68867'], ['Brown', '#ab745e'], ['Purple', '#986da3'], ['Blue', '#004590'], ['Black', '#1f1f1f']];
 // Start-from families that open a Tone and a Depth row: hue (degrees) for [warm, neutral, cool], chroma,
 // and which depth a tap on the family opens on. The numbers are chosen so the card names each pick the
 // way its chips do (describeColor); Red has its own depths, the red guide's bright / classic / deep.
 // Pink's hues sit in the pink guide's tones (warm from 15°, true 0–15°, cool below 0°, pinkKind).
 // No chip may land on another family: a pink below lightness 40 is named berry, so Pink's Deep stops
-// at 43, and Berry has only its deep depth (lighter ones are pinks) and so no Depth row.
+// at 42.5, and Berry has only its deep depth (lighter ones are pinks) and so no Depth row.
+// Within those names, the chips sit where the catalogue has lipsticks close to them (counted 2026-12-16
+// against the chart's match radius): Brown, Coral, Berry and Pink were moved for that. Cool mauve and
+// Purple stay where they are, as few lipsticks are that color; their picks show the nearest (CHART_MIN).
+// Tone words need narrow hues: coral is warm only at 55-56°, brown warm above 67° and cool at 42° or less.
+// Mauve is muted (below chroma 25, so the pink guide doesn't call it pink). Rose-brown has one hue and
+// no Tone row (the card has no warm or cool rose-brown), and stops at Medium: lighter ones are pinks.
+// Purple's Deep is named plum on the card (colorFamily: a purple below lightness 40 is plum).
 // Blue and Black have no rows: they jump to their EXPLORER_STARTS color.
+// The chart opens on this Start-from family (its chip marked, at the color EXPLORER_STARTS gives it)
+const CHART_OPENING = 'Rose-brown';
+const chartOpeningHex = () => EXPLORER_STARTS.find(([n]) => n === CHART_OPENING)[1];
 const START_TONES = ['Warm', 'Neutral', 'Cool'];
 const START_DEPTHS = [['Light', 68], ['Medium', 52], ['Deep', 34]];
 const START_FAMILIES = {
   Red:   { hues: [37, 30, 23], C: 64, depths: [['Bright', 50], ['Medium', 42], ['Deep', 32]], open: 1 },
-  Pink:  { hues: [16.5, 6, 346], C: 45, depths: [['Light', 68], ['Medium', 56], ['Deep', 43]], open: 1 },
-  Berry: { hues: [10, 358, 346], C: 40, depths: [['Deep', 34]], open: 0 },
-  Coral: { hues: [56, 51, 46], C: 50, open: 1 },
-  Brown: { hues: [70, 55, 40], C: 20, open: 1 },
-  Plum:  { hues: [329, 320, 311], C: 35, open: 2 },
+  Pink:  { hues: [16.5, 7, 350], C: 47, depths: [['Light', 65.5], ['Medium', 57], ['Deep', 42.5]], open: 1 },
+  'Rose-brown': { hues: [23], C: 38, depths: [['Medium', 53], ['Deep', 43]], open: 0 },
+  Mauve: { hues: [15, 2, 344], C: 24.5, depths: [['Light', 64], ['Medium', 51], ['Deep', 36]], open: 1 },
+  Berry: { hues: [15, 5, 346], C: 38.5, depths: [['Deep', 33]], open: 0 },
+  // C under coral's "vivid" limits (FAMILY_CHROMA); Deep stays above 45, where coral becomes brick (colorDepth)
+  // Neutral Medium is #d68867; Deep has more chroma so it doesn't read brown
+  Coral: { hues: [56, 48.8, 42], C: 40, depths: [['Light', 73, 38], ['Medium', 64.1], ['Deep', 50, 44]], open: 1 },
+  Brown: { hues: [73, 48, 40], C: 28, depths: [['Light', 67.5], ['Medium', 54], ['Deep', 34.5]], open: 1 },  // C under 30, or it's coral
+  Purple: { hues: [329, 320, 311], C: 35, open: 1 },
 };
 // Sunflower layout, same spacing as the color guide card, carried out to the corners of the
 // square: the most vivid reds sit beyond the circle that would fit inside it.
@@ -2936,19 +2957,49 @@ function familyTone(fam, h) {
   const off = ((h - c[0] + 540) % 360) - 180;
   return off > c[1] ? 'warm' : off < -c[1] ? 'cool' : '';
 }
-// "Deep cool berry", "Light coral", "Black"; a red is worded as the red guide does, minus
-// its middle depth word: "classic" read as a tone here, so that depth is just "True red", "Blue-red".
-// A pink the pink guide counts (pinkKind) is worded as that guide does: "Pale true pink", "Vivid pink".
+// Chroma limits per family and depth: [25th, 75th percentile] of the catalogue's lipsticks in that
+// cell (data-build/catalogue-20261111-24032.json, 2026-12-16; pinks worded by the pink guide left out).
+// Below the first a color is "muted", above the second "vivid", so most names carry no chroma word.
+// Coral's cells use its own depths (colorDepth). Only cells with 50+ lipsticks; red, pink, mauve and
+// brown have their own words or are muted already.
+const FAMILY_CHROMA = {
+  coral:        { light:[33, 42], medium:[35, 48], deep:[35, 46] },  // coral's own depths (colorDepth)
+  'rose-brown': { light:[16, 21], medium:[35, 46], deep:[35, 44] },
+  berry:        { deep:[35, 44] },
+  brick:        { deep:[34, 43] },
+  plum:         { deep:[30, 54] },
+  orange:       { light:[34, 54] },
+};
+function chromaWord(fam, depth, C) {
+  const lim = FAMILY_CHROMA[fam]?.[depth]; if (!lim) return '';
+  return C < lim[0] ? 'muted' : C > lim[1] ? 'vivid' : '';
+}
+// "Deep cool berry", "Muted rose-brown", "Light coral", "Black": depth, chroma, tone, family, with
+// the middle depth left unsaid ("Coral", not "Medium coral"). A red is worded as the red guide
+// does, minus its middle depth word "classic": "True red", "Blue-red". A pink the pink guide
+// counts (pinkKind) is worded as that guide does, minus "medium": "Pale true pink", "Warm pink", "Vivid pink".
+// Coral has its own depths: below 45 it's brick, so its deep starts at 56 to leave it a "Deep coral"
+function colorDepth(fam, L) {
+  if (fam === 'coral') return L < 56 ? 'deep' : L <= 69 ? 'medium' : 'light';
+  return L < 45 ? 'deep' : L <= 60 ? 'medium' : 'light';
+}
 function describeColor(L, a, b) {
   const fam = colorFamily(L, a, b);
-  if (fam === 'red') { const red = redLabel(labToHex(L, a, b)).replace(/^classic /, ''); return red[0].toUpperCase() + red.slice(1); }
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  if (fam === 'red') return cap(redLabel(labToHex(L, a, b)).replace(/^classic /, ''));
   const pink = pinkLabel(labToHex(L, a, b));
-  if (pink) return pink[0].toUpperCase() + pink.slice(1);
+  // The pink guide counts pinks from chroma 25, the chart's families from 30 (below is mauve): between
+  // the two, the pink is named muted, as the eye sees it ("Muted true pink", "Light muted cool pink")
+  if (pink) {
+    const words = pink.split(' ');
+    if (Math.hypot(a, b) < 30 && words.length === 3) words.splice(1, 0, 'muted');
+    return cap(words.filter(w => w !== 'medium').join(' '));
+  }
+  if (['black', 'white', 'gray'].includes(fam)) return cap(fam);
   let h = Math.atan2(b, a) * 180 / Math.PI; if (h < 0) h += 360;
-  const tone = familyTone(fam, h);
-  const name = ['black', 'white', 'gray'].includes(fam) ? fam
-    : `${L < 45 ? 'deep' : L <= 60 ? 'medium' : 'light'} ${tone ? tone + ' ' : ''}${fam}`;
-  return name[0].toUpperCase() + name.slice(1);
+  const depth = colorDepth(fam, L);
+  const words = [depth === 'medium' ? '' : depth, chromaWord(fam, depth, Math.hypot(a, b)), familyTone(fam, h), fam];
+  return cap(words.filter(Boolean).join(' '));
 }
 
 // A draft is the depth plus the spot aimed at on the map; the color shown is that
@@ -2956,7 +3007,7 @@ function describeColor(L, a, b) {
 function draftFromLab([L, a, b]) {
   return { L: Math.max(EXPLORER.LMIN, Math.min(EXPLORER.LMAX, L)), ta: a, tb: b };
 }
-// The color chart's name for a hex ("Medium warm pink"), as its card shows it
+// The color chart's name for a hex ("Warm pink"), as its card shows it
 function chartColorName(hex) {
   return draftColor(draftFromLab(hexToLab(hex))).name;
 }
@@ -2966,9 +3017,10 @@ function draftColor(draft) {
 }
 
 // The color a Start-from family gives at one tone (index into START_TONES) and depth (index into its depths)
+// (a depth may carry its own chroma as a third value, e.g. Coral's)
 function startLab(fam, ti, di) {
-  const f = START_FAMILIES[fam], L = (f.depths || START_DEPTHS)[di][1], r = f.hues[ti] * Math.PI / 180;
-  return [L, ...fitToGamut(L, f.C * Math.cos(r), f.C * Math.sin(r))];
+  const f = START_FAMILIES[fam], [, L, C = f.C] = (f.depths || START_DEPTHS)[di], r = f.hues[ti] * Math.PI / 180;
+  return [L, ...fitToGamut(L, C * Math.cos(r), C * Math.sin(r))];
 }
 
 // How many lipsticks the results would show for this color, and the nearest one. Same
@@ -2985,16 +3037,26 @@ function shadeMatchInfo(hex, maxDeltaE) {
     if (black && !p.discontinued && isBlackLab(p.lab)) blacks++;
   }
   if (black) return { hex, best, nearest, black, count: blacks };
-  let band = rows.filter(r => r[0] <= bandCut(best, maxDeltaE, lab));
-  // Fewer than five in the band shows the closest five; more than 500 shows the closest 500
-  if (band.length < 5 || band.length > 500) band = rows.sort((a, b) => a[0] - b[0]).slice(0, band.length < 5 ? 5 : 500);
-  return { hex, best, nearest, count: band.filter(r => !r[1]).length };
+  const cut = bandCut(best, maxDeltaE, lab);
+  let band = rows.filter(r => r[0] <= cut), floored = false;
+  // Fewer than CHART_MIN on sale in the band shows the closest until that many are (as matchBand does);
+  // more than 500 shows the closest 500 (getClosestColors' limit)
+  if (band.filter(r => !r[1]).length < CHART_MIN) {
+    rows.sort((a, b) => a[0] - b[0]); band = [];
+    let onSale = 0;
+    for (const r of rows) { if (onSale >= CHART_MIN && r[0] > cut) break; band.push(r); if (!r[1]) onSale++; }
+    floored = true;
+  }
+  if (band.length > 500) band = rows.sort((a, b) => a[0] - b[0]).slice(0, 500);
+  return { hex, best, nearest, floored, count: band.filter(r => !r[1]).length };
 }
 // What the card and the bar say about the current pick
 function shadeSummary(info) {
   if (!info) return { loading: true, text: 'Loading the catalogue…' };
   if ((info.best > NO_MATCH_DELTA_E && !info.black) || !info.count) return { noMatch: true, text: 'No close matches here.', nearHex: info.nearest.hex };
   const n = info.count.toLocaleString('en-US');
+  // Too few that close (CHART_MIN): the nearest are shown, and said to be the nearest
+  if (info.floored) return { n, text: `${n} nearest lipsticks`, cta: `See ${n} nearest lipsticks →` };
   return { n, text: `${n} close ${info.count === 1 ? 'match' : 'matches'}`, cta: `See ${n} matching ${info.count === 1 ? 'lipstick' : 'lipsticks'} →` };
 }
 
@@ -3006,7 +3068,12 @@ const EXPLORER_CTA = {
 // How many of the opening red's photos the color chart loads before its results are asked for
 // (about what shows without scrolling); once per page load
 const PREFETCH_PHOTOS = 12;
+// Desktop: how long keyboard steps on the chart must pause before the results beside the map follow them
+const CHART_LIVE_MS = 300;
+const chartWide = () => window.innerWidth > 900;
 let chartPrefetched = false;
+// Set once the app has mounted: a chart that mounts before it is the page the visitor landed on
+let appMounted = false;
 
 // Custom color map use, so visitors who explore without asking for results still show up in analytics.
 // Moving the dot or the depth bar sends one event per visit, not one per drag step.
@@ -3016,31 +3083,62 @@ function trackExplore(action, params, once) {
   window.gtag?.('event', 'shade_explore', { action, ...params });
 }
 
-function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pinned, onDraft, onStep, onCommit, onJump, linkHex, onHex }) {
+function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pinned, onDraft, onStep, onCommit, onJump, linkHex, onHex, wishlist, dataReady }) {
   const { LMIN, LMAX, SPAN, ZOOM, GRID } = EXPLORER, TYPE = EXPLORER_TYPE;
   const [stacked, setStacked] = useState(() => window.innerWidth <= 900);
-  const [depthFocus, setDepthFocus] = useState(false);
   const [liveMsg, setLiveMsg] = useState('');
-  // The last Start-from family pick. Its Tone and Depth rows stay until another family is chosen: they sit
-  // above the map, so taking them away while the dot is dragged would slide the map out from under the pointer.
-  // Their chips are only marked while the dot is still on the color they picked (onStart).
-  const [start, setStart] = useState(null); // { fam, ti, di, hex }
-  // The Hex row: open after its chip is pressed, or on arriving with a color in the link (shown in the box)
-  const [hexOpen, setHexOpen] = useState(!!linkHex);
-  const [hexFocus, setHexFocus] = useState(false);
-  // The first visit to the chart, the Hex code chip glows a few times so hex users find it (once per browser)
-  const [hexGlow] = useState(() => {
-    try { if (localStorage.getItem('lipstick-hex-intro')) return false; localStorage.setItem('lipstick-hex-intro', '1'); return true; }
-    catch { return false; }
-  });
+  // The last Start-from family pick, with its Tone and Depth rows. Once the dot leaves the color they picked
+  // (map, depth bar, arrow keys), the rows fold away so "Or browse" is one row again: only after the pointer
+  // is released, since they sit above the map and the depth bar and would slide them out from under a drag,
+  // and the page scrolls by the height taken away so the map stays where it was on screen.
+  // On the opening color (no link), the opening family's chip is marked from the start
+  const [start, setStart] = useState(() => {
+    if (linkHex) return null;
+    const f = START_FAMILIES[CHART_OPENING], ti = f.hues.length > 1 ? 1 : 0, hex = labToHex(...startLab(CHART_OPENING, ti, f.open));
+    return hex === color.hex ? { fam: CHART_OPENING, ti, di: f.open, hex } : null;
+  }); // { fam, ti, di, hex }
   const sel = start, onStart = !!start && start.hex === color.hex;
   const mapEl = React.useRef(null);
+  const held = React.useRef(false), shiftFrom = React.useRef(null);
+  const [released, setReleased] = useState(0);
+  useEffect(() => {
+    const up = () => { if (held.current) { held.current = false; setReleased(n => n + 1); } };
+    // Capture phase: the dot's own handlers stop the release from bubbling
+    window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
+    return () => { window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); };
+  }, []);
+  useEffect(() => {
+    if (!start || onStart || held.current) return;
+    shiftFrom.current = mapEl.current ? mapEl.current.getBoundingClientRect().top : null;
+    setStart(null);
+  }, [start, onStart, released]);
+  React.useLayoutEffect(() => {
+    if (shiftFrom.current == null || !mapEl.current) return;
+    const moved = mapEl.current.getBoundingClientRect().top - shiftFrom.current;
+    shiftFrom.current = null;
+    if (moved) window.scrollBy(0, moved);
+  }, [start]);
   const drag = React.useRef({}); // mouse: dragging the map · dot: dragging the marker · tap: a touch that may still be a tap
 
   useEffect(() => {
     const onResize = () => setStacked(window.innerWidth <= 900);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
+  }, []);
+  // Stacked layout: on opening the chart (a tab, the home page's options, or landing on its page), its headline goes
+  // to the top of the screen, so the map shows in full above the bar at the bottom. On landing, only while the page
+  // is still at its top: a position the visitor or the browser (Back, refresh) has set is kept. A link that opens
+  // results instead brings the map up (below).
+  const headEl = React.useRef(null);
+  useEffect(() => {
+    if (window.innerWidth > 900 || committed) return;
+    const landed = !appMounted;
+    const go = () => {
+      if (!headEl.current || (landed && window.scrollY > 10)) return;
+      window.scrollTo({ top: headEl.current.getBoundingClientRect().top + window.scrollY - 12, behavior: 'auto' });
+    };
+    const f = requestAnimationFrame(go);
+    return () => cancelAnimationFrame(f);
   }, []);
   // Stacked layout: when the results sheet opens, bring the map to the top of the screen so it shows above the sheet
   useEffect(() => {
@@ -3110,12 +3208,8 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
   function pickStart(fam, ti, di, row) {
     const lab = startLab(fam, ti, di);
     trackExplore(row, { name: row === 'tone' ? START_TONES[ti] : row === 'depth_chip' ? (START_FAMILIES[fam].depths || START_DEPTHS)[di][0] : fam });
-    setStart({ fam, ti, di, hex: labToHex(...lab) }); setHexOpen(false);
+    setStart({ fam, ti, di, hex: labToHex(...lab) });
     onDraft(draftFromLab(lab));
-  }
-  function openHex() {
-    if (!hexOpen) trackExplore('hex_open');
-    setStart(null); setHexOpen(true); setHexFocus(true);
   }
   const startChip = (name, hex, on, onClick, glyph, className) => (
     <button key={name} type="button" aria-pressed={on} onClick={onClick} className={className} style={{
@@ -3144,60 +3238,80 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
   );
 
   const axisWord = { fontSize:TYPE.micro, color:'var(--espresso-mid)', lineHeight:1, textAlign:'center', pointerEvents:'none' };
-  const depthBar = (
+  // A gradient bar with the pick's marker and a range input over it: the depth bar and the vividness bar
+  const [barFocus, setBarFocus] = useState('');
+  const gradientBar = (id, ends, stops, at, input) => (
     <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
       <div style={{ display:'flex', justifyContent:'space-between', fontSize:TYPE.micro, color:'var(--espresso-mid)', letterSpacing:'0.03em' }}>
-        <span>Lighter</span><span>Deeper</span>
+        <span>{ends[0]}</span><span>{ends[1]}</span>
       </div>
-      <div style={{ position:'relative', height:36 }}>
+      {/* The bar is drawn thin; the input over it reaches past it so it stays easy to grab on a phone */}
+      <div style={{ position:'relative', height:18 }}>
         <div style={{
-          position:'absolute', inset:0, borderRadius:10, border:'1px solid var(--border)',
+          position:'absolute', inset:0, borderRadius:6, border:'1px solid var(--border)',
           background:`linear-gradient(to right,${stops.join(',')})`,
-          boxShadow: depthFocus ? '0 0 0 2px var(--cream), 0 0 0 4px var(--espresso)' : 'none',
+          boxShadow: barFocus === id ? '0 0 0 2px var(--cream), 0 0 0 4px var(--espresso)' : 'none',
         }} />
         <span style={{
-          position:'absolute', top:-4, bottom:-4, left:`${(LMAX - draft.L) / (LMAX - LMIN) * 100}%`, width:10, marginLeft:-5,
+          position:'absolute', top:-4, bottom:-4, left:`${at * 100}%`, width:10, marginLeft:-5,
           borderRadius:5, background:color.hex, border:'2.5px solid #fff', boxShadow:'0 0 0 1.5px var(--espresso)', pointerEvents:'none',
         }} />
-        <input type="range" min={LMIN} max={LMAX} step="1" value={Math.round(LMIN + LMAX - draft.L)}
-          onChange={e => { trackExplore('depth_bar', {}, true); send({ ...draft, L: LMIN + LMAX - +e.target.value }); }}
-          onFocus={e => { if (e.target.matches(':focus-visible')) setDepthFocus(true); }}
-          onBlur={() => setDepthFocus(false)}
-          aria-label="Depth" aria-valuetext={`${draft.L < 45 ? 'deep' : draft.L <= 60 ? 'medium' : 'light'}, lightness ${Math.round(draft.L)} of 100`}
-          style={{ position:'absolute', inset:0, width:'100%', height:'100%', margin:0, opacity:0, cursor:'pointer' }} />
+        {React.cloneElement(input, {
+          onFocus: e => { if (e.target.matches(':focus-visible')) setBarFocus(id); },
+          onBlur: () => setBarFocus(''),
+          style: { position:'absolute', left:0, right:0, top:-10, bottom:-10, width:'100%', height:'calc(100% + 20px)', margin:0, opacity:0, cursor:'pointer' },
+        })}
       </div>
     </div>
   );
+  const depthBar = gradientBar('depth', ['Lighter', 'Deeper'], stops, (LMAX - draft.L) / (LMAX - LMIN),
+    <input type="range" min={LMIN} max={LMAX} step="1" value={Math.round(LMIN + LMAX - draft.L)}
+      onChange={e => { trackExplore('depth_bar', {}, true); send({ ...draft, L: LMIN + LMAX - +e.target.value }); }}
+      aria-label="Depth" aria-valuetext={`${draft.L < 45 ? 'deep' : draft.L <= 60 ? 'medium' : 'light'}, lightness ${Math.round(draft.L)} of 100`} />);
+  // Vividness: the same hue and depth, from grayish (center of the map) to the most vivid a screen shows
+  // (or the map's edge). The hue is kept from the last pick that had one, so passing near gray doesn't lose it.
+  const hueRef = React.useRef(0);
+  if (Math.hypot(color.a, color.b) >= VIVID_MIN) hueRef.current = Math.atan2(color.b, color.a);
+  const hue = hueRef.current, cosH = Math.cos(hue), sinH = Math.sin(hue);
+  const vividMax = React.useMemo(() => {
+    const edge = SPAN / Math.max(Math.abs(cosH), Math.abs(sinH));
+    return Math.max(VIVID_MIN + 1, Math.hypot(...fitToGamut(draft.L, edge * cosH, edge * sinH)));
+  }, [draft.L, hue]);
+  const vivid = Math.max(0, Math.min(1, (Math.hypot(color.a, color.b) - VIVID_MIN) / (vividMax - VIVID_MIN)));
+  const vividStops = [];
+  for (let i = 0; i <= 10; i++) { const c = VIVID_MIN + (vividMax - VIVID_MIN) * i / 10; vividStops.push(labToHex(draft.L, c * cosH, c * sinH)); }
+  const vividBar = gradientBar('vivid', ['Muted', 'Vivid'], vividStops, vivid,
+    <input type="range" min="0" max="100" step="1" value={Math.round(vivid * 100)}
+      onChange={e => {
+        trackExplore('vivid_bar', {}, true);
+        const c = VIVID_MIN + (vividMax - VIVID_MIN) * e.target.value / 100;
+        send({ L: draft.L, ta: c * cosH, tb: c * sinH });
+      }}
+      aria-label="Vividness" aria-valuetext={`${color.name}, vividness ${Math.round(vivid * 100)} of 100`} />);
 
   return (
-    <div style={{ width:'100%', display:'flex', flexDirection:'column', gap:16 }}>
-      <p style={{ fontFamily:'Gloock', fontSize:24, color:'var(--espresso)', lineHeight:1.2, textWrap:'balance' }}>
-        Pick a spot on the chart or enter a hex code to explore lipsticks
+    <div onPointerDownCapture={() => { held.current = true; }} style={{ width:'100%', display:'flex', flexDirection:'column', gap:16 }}>
+      {/* One line: "code" is dropped when the columns stack (.chart-hex-code in index.html) */}
+      <p ref={headEl} style={{ fontFamily:'Gloock', fontSize: stacked ? 19 : 21, color:'var(--espresso)', lineHeight:1.25, whiteSpace:'nowrap' }}>
+        Start from a lipstick, a photo or a hex<span className="chart-hex-code"> code</span>
       </p>
       <p aria-live="polite" style={{ position:'absolute', width:1, height:1, margin:-1, overflow:'hidden', clip:'rect(0 0 0 0)', whiteSpace:'nowrap' }}>{liveMsg}</p>
 
-      {/* Start from: a family, then (for most) its tone and depth */}
+      <ChartSearch stacked={stacked} linkHex={linkHex} wishlist={wishlist} colorHex={color.hex} dataReady={dataReady} onHex={hex => { setStart(null); onHex(hex); }} />
+
+      {/* Or browse: a family, then (for most) its tone and depth */}
       <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-        {startRow('Start from', [startChip('Hex code', null, hexOpen, openHex, '#', hexGlow ? 'hex-chip-glow' : undefined),
-          ...EXPLORER_STARTS.map(([name, hex]) => START_FAMILIES[name]
-          ? startChip(name, hex, sel?.fam === name, () => pickStart(name, 1, START_FAMILIES[name].open, 'start_from'))
-          : startChip(name, hex, hex === color.hex, () => { setStart(null); setHexOpen(false); trackExplore('start_from', { name }); onDraft(draftFromLab(hexToLab(hex))); }))])}
-        {hexOpen && (
-          <div style={{ display:'flex', alignItems:'center', gap:8, padding:'2px 0' }}>
-            <label htmlFor="shade-hex" style={{
-              flex:'none', fontSize:TYPE.eyebrow, lineHeight:1.15, letterSpacing:'0.12em', textTransform:'uppercase',
-              color:'var(--espresso-mid)', fontWeight:500, width: stacked ? 52 : 72,
-            }}>Hex</label>
-            <ShadeHexForm id="shade-hex" initial={linkHex} autoFocus={hexFocus} stacked={stacked} onSubmit={onHex} />
-          </div>
-        )}
-        {sel && startRow('Tone', START_TONES.map((name, ti) =>
+        {startRow('Or browse', EXPLORER_STARTS.map(([name, hex]) => START_FAMILIES[name]
+          ? startChip(name, hex, sel?.fam === name, () => pickStart(name, START_FAMILIES[name].hues.length > 1 ? 1 : 0, START_FAMILIES[name].open, 'start_from'))
+          : startChip(name, hex, hex === color.hex, () => { setStart(null); trackExplore('start_from', { name }); onDraft(draftFromLab(hexToLab(hex))); })))}
+        {sel && START_FAMILIES[sel.fam].hues.length > 1 && startRow('Tone', START_TONES.map((name, ti) =>
           startChip(name, labToHex(...startLab(sel.fam, ti, sel.di)), onStart && sel.ti === ti, () => pickStart(sel.fam, ti, sel.di, 'tone'))), true)}
         {sel && (START_FAMILIES[sel.fam].depths || START_DEPTHS).length > 1 && startRow('Depth', (START_FAMILIES[sel.fam].depths || START_DEPTHS).map(([name], di) =>
           startChip(name, labToHex(...startLab(sel.fam, sel.ti, di)), onStart && sel.di === di, () => pickStart(sel.fam, sel.ti, di, 'depth_chip'))), true)}
       </div>
 
       {depthBar}
+      {vividBar}
 
       {/* The map: a* across (greener → redder), b* up (bluer → yellower) */}
       <div style={{ display:'flex', gap:4, alignItems:'stretch', width:'100%' }}>
@@ -3301,6 +3415,213 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+// The search box at the top of the chart: a lipstick's name or a hex code, with a camera button for a
+// photo. Tapped while empty, it offers a photo, My Favorites and the most looked-up lipsticks. A pick
+// moves the dot to that color and opens its matches (onHex, as a typed hex code did); the box then holds
+// the pick as a tag, with the lipstick's hex code under it, until the dot moves.
+// (#bc4262, the most-used chart color in shared links, replaced #bb4a4b, whose name "Vivid rose-brown" read as brick)
+const CHART_OFTEN_HEX = ['#b97c83', '#8f505b', '#872234', '#bc4262', '#c91842'];
+const SEARCH_ICON = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>;
+const CAMERA_ICON = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
+const dotHexOf = hex => draftColor(draftFromLab(hexToLab(hex))).hex;
+let chartSearchIndex = null;
+
+function ChartSearch({ stacked, linkHex, wishlist, colorHex, dataReady, onHex }) {
+  const TYPE = EXPLORER_TYPE;
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [tag, setTag] = useState(() => linkHex ? { hex: linkHex, dotHex: dotHexOf(linkHex), name: linkHex.toUpperCase() } : null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const boxRef = React.useRef(null), inputRef = React.useRef(null);
+
+  // The tag goes once the dot leaves the picked color
+  useEffect(() => { if (tag && colorHex !== tag.dotHex) setTag(null); }, [colorHex]);
+  useEffect(() => {
+    if (!open) return;
+    const away = e => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+
+  if (!chartSearchIndex && dataReady && (open || q)) chartSearchIndex = shadeSearchIndex(REAL_PRODUCTS);
+  const idx = dataReady ? chartSearchIndex : null;
+  const text = q.trim();
+  const typedHex = (/^#/.test(text) || text.length === 6) ? parseHex(text) : null;
+  const found = idx && text.length >= 2 && !text.startsWith('#') ? findShades(text, idx, matchBrands(text, idx)) : null;
+  const hits = (found?.list || []).slice(0, 8);
+  const favs = wishlist.filter(p => p.hex).slice(-6).reverse();
+  // Colors most often typed or looked at closely on the chart (from GA)
+  const popular = React.useMemo(() => CHART_OFTEN_HEX.map(hex => ({ hex, name: describeColor(...hexToLab(hex)) })), []);
+
+  function openPanel() {
+    if (!open) trackExplore('search_open', {}, true);
+    setOpen(true);
+    // Phones: bring the box to the top so the list under it has the screen
+    if (stacked && boxRef.current) {
+      const top = boxRef.current.getBoundingClientRect().top + window.scrollY - 12;
+      setTimeout(() => window.scrollTo({ top, behavior: 'smooth' }), 50);
+    }
+  }
+  function pick(hex, info, source) {
+    trackExplore('search_pick', { source, hex });
+    setTag({ ...info, hex, dotHex: dotHexOf(hex) });
+    setQ(''); setOpen(false); setCopied(false); inputRef.current?.blur();
+    onHex(hex);
+  }
+  const pickProduct = (p, source) => pick(p.hex, { name: `${brandName(p.brand)} ${titleCase(p.shade)}`, sub: titleCase(p.product || ''), lipstick: true }, source);
+  const pickFav = p => p.photo ? pick(p.hex, { name: p.shade, sub: 'From a photo' }, 'favorite') : pickProduct(p, 'favorite');
+  function clearTag() { setTag(null); setQ(''); openPanel(); setTimeout(() => inputRef.current?.focus(), 0); }
+  function copyHex() {
+    navigator.clipboard?.writeText(tag.hex.toUpperCase()).then(() => setCopied(true)).catch(() => {});
+    trackExplore('copy_hex', { hex: tag.hex });
+  }
+
+  const eyebrow = { fontSize:TYPE.eyebrow, letterSpacing:'0.12em', textTransform:'uppercase', fontWeight:500, color:'var(--espresso-mid)', padding:'12px 14px 4px' };
+  const row = { display:'flex', alignItems:'center', gap:12, width:'100%', minHeight:52, padding:'6px 14px', border:'none', background:'none',
+    textAlign:'left', fontFamily:'Hanken Grotesk', color:'var(--espresso)', cursor:'pointer' };
+  const swatch = (hex, s) => <span style={{ flex:'none', width:s, height:s, borderRadius:'50%', background:hex, boxShadow:'inset 0 0 0 1px rgba(42,26,20,0.08)' }} />;
+  const lines = (top, bottom, strong) => (
+    <span style={{ flex:1, minWidth:0, display:'flex', flexDirection:'column', gap:1 }}>
+      <span style={{ fontSize:15, fontWeight: strong ? 500 : 400, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{top}</span>
+      {bottom && <span style={{ fontSize:12, color:'var(--text-muted)', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{bottom}</span>}
+    </span>
+  );
+  const hexNote = h => <span style={{ flex:'none', fontSize:12, color:'var(--text-muted)' }}><NoTr>{h.toUpperCase()}</NoTr></span>;
+
+  return (
+    <div ref={boxRef} style={{ position:'relative', display:'flex', flexDirection:'column', gap:8 }}
+      onKeyDown={e => { if (e.key === 'Escape' && open) { setOpen(false); inputRef.current?.blur(); } }}>
+      <div className="chart-search" style={{
+        display:'flex', alignItems:'center', gap:8, minHeight:52, padding:'4px 6px 4px 14px', borderRadius:14, background:'#fff',
+        border:`1.5px solid ${open ? 'var(--espresso)' : 'var(--border)'}`, boxShadow: open ? '0 0 0 3px rgba(42,26,20,0.12)' : 'none',
+      }}>
+        {tag && !open ? (
+          <span style={{ flex:1, minWidth:0, display:'flex', alignItems:'center' }}>
+            <span style={{ minWidth:0, display:'flex', alignItems:'center', gap:8, minHeight:36, padding:'0 2px 0 4px', marginLeft:-8, borderRadius:10, background:'var(--cream-dark)' }}>
+              {swatch(tag.hex, 28)}
+              <span style={{ minWidth:0, fontSize:14, fontWeight:500, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
+                <NoTr>{tag.name}</NoTr>{tag.sub && <span style={{ fontWeight:400, color:'var(--espresso-mid)' }}> · <NoTr>{tag.sub}</NoTr></span>}
+              </span>
+              <button type="button" onClick={clearTag} aria-label="Clear and search again" style={{ flex:'none', width:36, height:36, border:'none', background:'none', cursor:'pointer', color:'var(--espresso-mid)', fontSize:18 }}>×</button>
+            </span>
+            <span style={{ flex:1, alignSelf:'stretch', cursor:'text' }} onClick={clearTag} />
+          </span>
+        ) : (<>
+          <span style={{ color:'var(--espresso-mid)', display:'flex' }}>{SEARCH_ICON}</span>
+          <input ref={inputRef} value={q} onChange={e => { setQ(e.target.value); if (!open) openPanel(); }} onFocus={openPanel}
+            onPaste={e => { const h = parseHex(e.clipboardData?.getData('text')); if (h) { e.preventDefault(); pick(h, { name: h.toUpperCase() }, 'hex_pasted'); } }}
+            onKeyDown={e => {
+              if (e.key !== 'Enter') return;
+              if (typedHex) pick(typedHex, { name: typedHex.toUpperCase() }, 'hex_typed');
+              else if (hits[0]) pickProduct(hits[0], 'lipstick');
+            }}
+            placeholder="Lipstick name or #hex" aria-label="Search a lipstick or enter a hex code" autoComplete="off" spellCheck={false}
+            style={{ flex:1, minWidth:0, border:'none', outline:'none', background:'transparent', fontFamily:'Hanken Grotesk', fontSize:TYPE.input, color:'var(--espresso)' }} />
+          {q && <button type="button" onClick={() => { setQ(''); inputRef.current?.focus(); }} aria-label="Clear search" style={{ flex:'none', width:32, height:32, border:'none', borderRadius:'50%', background:'var(--cream-dark)', cursor:'pointer', color:'var(--espresso-mid)' }}>×</button>}
+        </>)}
+        <button type="button" onClick={() => { trackExplore('search_photo'); setOpen(false); setPhotoOpen(true); }} aria-label="Use a photo" style={{
+          flex:'none', display:'flex', alignItems:'center', gap:8, height:40, minWidth:40, justifyContent:'center', padding: stacked ? 0 : '0 12px',
+          border:'none', borderRadius:10, background:'var(--cream-dark)', color:'var(--espresso)', cursor:'pointer', fontFamily:'Hanken Grotesk', fontSize:TYPE.body, fontWeight:500,
+        }}>{CAMERA_ICON}{!stacked && 'Photo'}</button>
+      </div>
+
+      {tag && tag.lipstick && !open && (
+        <p style={{ display:'flex', alignItems:'center', flexWrap:'wrap', gap:'4px 10px', fontSize:TYPE.body, color:'var(--espresso-mid)' }}>
+          <span><NoTr>{tag.name}</NoTr> is <strong style={{ fontWeight:600, color:'var(--espresso)' }}><NoTr>{tag.hex.toUpperCase()}</NoTr></strong></span>
+          <button type="button" onClick={copyHex} style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.link, fontWeight:500, padding:'4px 10px', borderRadius:20, border:'1px solid var(--border)', background:'#fff', color:'var(--espresso)', cursor:'pointer' }}>
+            {copied ? 'Copied' : 'Copy hex'}
+          </button>
+        </p>
+      )}
+
+      {open && (
+        <div style={{
+          position:'absolute', top:58, left:0, right:0, zIndex:80, background:'#fff', border:'1px solid var(--border)', borderRadius:14,
+          boxShadow:'0 14px 34px rgba(42,26,20,0.16)', maxHeight: stacked ? '62vh' : 460, overflowY:'auto', padding:'4px 0 8px',
+        }}>
+          {typedHex && (
+            <button type="button" style={row} onClick={() => pick(typedHex, { name: typedHex.toUpperCase() }, 'hex_typed')}>
+              {swatch(typedHex, 36)}{lines(<>Show <NoTr>{typedHex.toUpperCase()}</NoTr> on the chart</>, null, true)}
+            </button>
+          )}
+          {!text && (<>
+            <button type="button" style={{ ...row, borderBottom:'1px solid var(--border)' }} onClick={() => { trackExplore('search_photo'); setOpen(false); setPhotoOpen(true); }}>
+              <span style={{ flex:'none', width:36, height:36, borderRadius:10, background:'var(--cream-dark)', display:'flex', alignItems:'center', justifyContent:'center' }}>{CAMERA_ICON}</span>
+              {lines('Use a photo', 'Tap the lips in the photo to get their color', true)}
+            </button>
+            {favs.length > 0 && <p style={eyebrow}>From My Favorites</p>}
+            {favs.map((p, i) => (
+              <button key={i} type="button" style={row} onClick={() => pickFav(p)}>
+                {swatch(p.hex, 32)}{lines(<NoTr>{favShade(p)}</NoTr>, p.photo ? favBrand(p) : <NoTr>{favBrand(p)}</NoTr>, true)}{hexNote(p.hex)}
+              </button>
+            ))}
+            {popular.length > 0 && <p style={eyebrow}>Often looked up</p>}
+            {popular.length > 0 && (
+              <div style={{ display:'flex', flexWrap:'wrap', gap:6, padding:'4px 14px 6px' }}>
+                {popular.map((p, i) => (
+                  <button key={i} type="button" onClick={() => pick(p.hex, { name: p.name, sub: p.hex.toUpperCase() }, 'popular')} style={{
+                    display:'flex', alignItems:'center', gap:6, minHeight: stacked ? 40 : 34, padding:'0 12px 0 6px', borderRadius:20,
+                    border:'1px solid var(--border)', background:'#fff', fontFamily:'Hanken Grotesk', fontSize:TYPE.body, color:'var(--espresso)', cursor:'pointer',
+                  }}>{swatch(p.hex, 22)}{p.name}</button>
+                ))}
+              </div>
+            )}
+            <p style={{ padding:'10px 14px 4px', fontSize:TYPE.caption, lineHeight:1.45, color:'var(--text-muted)' }}>
+              A hex code is a color written as # and six letters or numbers, like #B96D70.
+            </p>
+          </>)}
+          {text && !typedHex && !idx && <p style={{ padding:'12px 14px', fontSize:TYPE.body, color:'var(--text-muted)' }}>Loading lipsticks…</p>}
+          {hits.length > 0 && <p style={eyebrow}>Lipsticks</p>}
+          {hits.map((p, i) => (
+            <button key={i} type="button" style={row} onClick={() => pickProduct(p, 'lipstick')}>
+              {swatch(p.hex, 36)}
+              {lines(<><NoTr>{brandName(p.brand)}</NoTr> <NoTr>{titleCase(p.shade)}</NoTr></>, <><NoTr>{titleCase(p.product || '')}</NoTr>{p.finish ? ` · ${p.finish}` : ''}</>, true)}
+              {hexNote(p.hex)}
+            </button>
+          ))}
+          {idx && text.length >= 3 && !typedHex && !hits.length && (
+            <div style={{ padding:'12px 14px', display:'flex', flexDirection:'column', alignItems:'flex-start', gap:8 }}>
+              <p style={{ fontSize:TYPE.body, color:'var(--espresso)' }}>{`No lipstick matches "${text}". It may not be in the catalogue.`}</p>
+              <button type="button" onClick={() => { trackExplore('search_photo', { from: 'no_results' }); setOpen(false); setPhotoOpen(true); }} style={{ display:'flex', alignItems:'center', gap:8, minHeight:40, padding:'0 12px', border:'1px solid var(--border)', borderRadius:20, background:'#fff', fontFamily:'Hanken Grotesk', fontSize:TYPE.body, color:'var(--espresso)', cursor:'pointer' }}>
+                {CAMERA_ICON}Use a photo of it instead
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {photoOpen && <ChartPhotoDialog onClose={() => setPhotoOpen(false)}
+        onUse={hex => { setPhotoOpen(false); pick(hex, { name: 'Your photo', sub: hex.toUpperCase() }, 'photo'); }} />}
+    </div>
+  );
+}
+
+// The camera button's sheet: the photo tab's picker, and a button that puts the sampled color on the chart
+function ChartPhotoDialog({ onClose, onUse }) {
+  const [hex, setHex] = useState(null);
+  useEffect(() => {
+    const k = e => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', k);
+    const was = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = was; };
+  }, []);
+  return (
+    <div className="chart-photo-dialog" role="dialog" aria-modal="true" aria-labelledby="chart-photo-title" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="chart-photo-panel">
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
+          <h2 id="chart-photo-title" style={{ fontFamily:'Gloock', fontWeight:400, fontSize:22, color:'var(--espresso)' }}>Pick a color from a photo</h2>
+          <button type="button" onClick={onClose} aria-label="Close" style={{ flex:'none', width:40, height:40, borderRadius:'50%', border:'none', background:'var(--cream-dark)', color:'var(--espresso)', fontSize:20, cursor:'pointer' }}>×</button>
+        </div>
+        <div style={{ display:'flex', justifyContent:'center' }}><PhotoPicker sampledHex={hex} onColor={setHex} /></div>
+        <button type="button" disabled={!hex} onClick={() => onUse(hex)} style={{ ...EXPLORER_CTA, minHeight:48, opacity: hex ? 1 : 0.4, cursor: hex ? 'pointer' : 'default' }}>
+          {hex ? <>Use <NoTr>{hex.toUpperCase()}</NoTr> on the chart</> : 'Tap the lips in your photo'}
+        </button>
+      </div>
     </div>
   );
 }
@@ -3434,7 +3755,8 @@ function ShadeCard({ color, origin, zoom, onZoom, info, committed, onCommit, onJ
           </div>
         </div>
       )}
-      {!summary.loading && !committed && (
+      {/* committed: results showing, or following the dot (desktop, once moved); a pick with no matches still offers the nearest */}
+      {!summary.loading && (summary.noMatch || !committed) && (
         <button type="button" onClick={summary.noMatch ? onJump : onCommit}
           onMouseEnter={e => { e.currentTarget.style.background = 'var(--espresso-mid)'; }}
           onMouseLeave={e => { e.currentTarget.style.background = 'var(--espresso)'; }}
@@ -3449,7 +3771,7 @@ function ShadeCard({ color, origin, zoom, onZoom, info, committed, onCommit, onJ
 // The results for the pick. Stacked layout: a sheet over the bottom of the screen (`.shade-sheet` in
 // index.html) with the map still in use above it; swipe its header down, press × or Escape to close.
 // On desktop the header is hidden and the results sit under the card.
-function ShadeSheet({ color, info, pinned, onClose, children }) {
+function ShadeSheet({ color, info, pinned, pending, onClose, children }) {
   const TYPE = EXPLORER_TYPE, summary = shadeSummary(info);
   const [dy, setDy] = useState(0);
   const drag = React.useRef(null);
@@ -3465,7 +3787,11 @@ function ShadeSheet({ color, info, pinned, onClose, children }) {
   return (
     <section className={`shade-sheet${pinned ? ' tray-open' : ''}`} role="region" aria-labelledby="shade-sheet-title"
       onKeyDown={e => { if (e.key === 'Escape' && window.innerWidth <= 900) { e.preventDefault(); onClose(); } }}
-      style={{ transform: dy ? `translateY(${dy}px)` : undefined, transition: drag.current ? 'none' : 'transform 0.2s ease' }}>
+      style={{ transform: dy ? `translateY(${dy}px)` : undefined,
+        // desktop: results for the last color stay, faded, until the moved dot's results replace them; the fade
+        // waits 0.2s so a click, whose results come at once, doesn't flash it
+        transition: drag.current ? 'none' : `transform 0.2s ease, opacity ${pending ? '0.15s ease 0.2s' : '0.1s ease'}`,
+        opacity: pending && !isSheet ? 0.45 : undefined }}>
       <div className="shade-sheet-head"
         onPointerDown={e => { if (e.target.closest('button')) return; drag.current = { y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); }}
         onPointerMove={e => { if (drag.current) setDy(Math.max(0, e.clientY - drag.current.y)); }}
@@ -3478,7 +3804,7 @@ function ShadeSheet({ color, info, pinned, onClose, children }) {
               fontFamily:'Gloock', fontWeight:400, fontSize:TYPE.name, lineHeight:1.1,
               whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis',
             }}>{color.name}</h2>
-            <span style={{ fontSize:TYPE.body, color:'var(--espresso-mid)' }}>{`${summary.text}${summary.n ? ' · closest first' : ''}`}</span>
+            <span style={{ fontSize:TYPE.body, color:'var(--espresso-mid)' }}>{`${summary.text}${summary.n && !info?.floored ? ' · closest first' : ''}`}</span>
           </div>
           <button ref={closeBtn} type="button" aria-label="Close results" onClick={onClose} style={{
             flex:'none', width:44, height:44, borderRadius:'50%', border:'1px solid var(--border)',
@@ -4174,6 +4500,8 @@ function DataLoadError() {
 }
 
 function App() {
+  // Runs after the first screen's own effects (children's run first), so those can tell a landing from a later switch
+  useEffect(() => { appMounted = true; }, []);
   // 'loading' | 'ready' | 'error' — see supabase-data.js
   const [dataStatus, setDataStatus] = useState(() => window.LIPSTICK_DATA_STATUS);
   useEffect(() => {
@@ -4225,8 +4553,12 @@ function App() {
   useEffect(() => { setPhotoSaveId(null); setPhotoName(''); }, [photoHex]);
   // Custom color: hexDraft is where the dot sits on the map, hexHex the color whose matches were asked for
   const nearbyLink = initialLink?.type === 'color' && !initialWheelColor && initialLink.nearby ? initialLink.hex : null;
-  const [hexHex, setHexHex] = useState(initialLink?.type === 'color' && !initialWheelColor && !nearbyLink ? initialLink.hex : null);
-  const [hexDraft, setHexDraft] = useState(() => draftFromLab(hexToLab(hexHex || nearbyLink || EXPLORER_STARTS[0][1])));
+  // Without a link the chart opens on CHART_OPENING with its results showing, where they sit beside the map
+  // (wide screens); when the columns stack they'd cover it in a sheet, so there they wait for the button.
+  const linkedHex = initialLink?.type === 'color' && !initialWheelColor && !nearbyLink ? initialLink.hex : null;
+  const openingHex = draftColor(draftFromLab(hexToLab(chartOpeningHex()))).hex;
+  const [hexHex, setHexHex] = useState(linkedHex || (!nearbyLink && window.innerWidth > 900 ? openingHex : null));
+  const [hexDraft, setHexDraft] = useState(() => draftFromLab(hexToLab(linkedHex || nearbyLink || chartOpeningHex())));
   const [hexOrigin, setHexOrigin] = useState(hexDraft);
   // center of the map's close-up, or null for the full map
   const [shadeZoom, setShadeZoom] = useState(() => { if (!nearbyLink) return null; const c = draftColor(hexDraft); return { a: c.a, b: c.b }; });
@@ -4353,14 +4685,16 @@ function App() {
 
   // Same plumbing for the hex-picker mode
   // A ?color= link sets hexHex on load: ui_source tells those apart from presses of the results button
-  const hexFromLink = React.useRef(!!hexHex);
+  // The results the chart opens with aren't a request, so they send no event
+  const hexFromLink = React.useRef(!!linkedHex), hexOpening = React.useRef(!linkedHex && !!hexHex), hexLive = React.useRef(false);
   React.useEffect(() => {
     if (mode !== 'hex') return;
     if (hexHex) {
       setSelectedColor({ id:'__hex__', name: describeColor(...hexToLab(hexHex)), hex: hexHex });
       // hexHex only changes when results are asked for, so this counts those requests, not map moves (shade_explore)
-      window.gtag?.('event', 'select_color', { method: 'hex', hex: hexHex, ui_source: hexFromLink.current ? 'shared_link' : 'button' });
-      hexFromLink.current = false;
+      // ui_source 'live': the desktop results updating after the dot stopped
+      if (!hexOpening.current) window.gtag?.('event', 'select_color', { method: 'hex', hex: hexHex, ui_source: hexFromLink.current ? 'shared_link' : hexLive.current ? 'live' : 'button' });
+      hexFromLink.current = false; hexOpening.current = false; hexLive.current = false;
     } else {
       setSelectedColor(null);
     }
@@ -4423,12 +4757,12 @@ function App() {
     const t = setTimeout(() => setShadeInfo(shadeMatchInfo(draftCol.hex, tweaks.maxDeltaE)), 60);
     return () => clearTimeout(t);
   }, [draftCol.hex, mode, dataReady, tweaks.maxDeltaE]);
-  // The chart opens on red, and most visitors ask for its results first. Their photos come from
+  // The chart opens on CHART_OPENING, and on phones most visitors ask for its results first. Their photos come from
   // two dozen retailer hosts and only start after a lookup of their URLs, so while the pick is
   // still the opening red, look those up and load the first few photos ahead of the click.
   useEffect(() => {
     if (mode !== 'hex' || !dataReady || hexHex || chartPrefetched) return;
-    if (draftCol.hex !== draftColor(draftFromLab(hexToLab(EXPLORER_STARTS[0][1]))).hex) return;
+    if (draftCol.hex !== openingHex) return;
     const run = async () => {
       chartPrefetched = true;
       const list = chartMatches(draftCol.hex, tweaks.maxDeltaE).filter(p => !p.discontinued);
@@ -4445,8 +4779,10 @@ function App() {
   }, [draftCol.hex, mode, dataReady, hexHex, tweaks.maxDeltaE]);
   // The pick goes in the URL as ?color= once the visitor has made one (or opened a link to one), so it
   // can be shared before results are asked for; written once the dot stops, as browsers limit how often it can change
-  const [chartPicked, setChartPicked] = useState(!!hexHex || !!nearbyLink);
-  const [chartLinkHex, setChartLinkHex] = useState(hexHex);
+  const [chartPicked, setChartPicked] = useState(!!linkedHex || !!nearbyLink);
+  // Set once the visitor moves the dot themselves (links and Favorites open where they point, results as they were)
+  const [chartMoved, setChartMoved] = useState(false);
+  const [chartLinkHex, setChartLinkHex] = useState(linkedHex);
   useEffect(() => {
     if (mode !== 'hex' || !chartPicked) return;
     const t = setTimeout(() => setChartLinkHex(draftCol.hex), 400);
@@ -4454,11 +4790,37 @@ function App() {
   }, [draftCol.hex, mode, chartPicked]);
   // Moving the dot starts over: the results (and their filters) belong to the last color asked for
   // A pick made in the map's close-up is a step: it keeps hexOrigin, the color chosen before zooming, for "Return to"
+  // On desktop the results instead follow the dot (below), keeping their filters.
   function changeHexDraft(next, step) {
-    setHexDraft(next); setChartPicked(true);
+    setHexDraft(next); setChartPicked(true); setChartMoved(true);
     if (step !== true) setHexOrigin(next);
-    if (hexHex) { setHexHex(null); setFilterParams([]); }
+    if (hexHex && !chartWide()) { setHexHex(null); setFilterParams([]); }
   }
+  // Desktop: once the visitor has moved the dot, the results beside the map follow it with no button press
+  // (a pick with no close matches clears them and the card offers the nearest). A click (chip, map tap) updates
+  // them at once; while a mouse button is held (dragging the dot or the depth bar) they wait for its release,
+  // and keyboard steps wait CHART_LIVE_MS so held arrow keys don't redraw the results at every step.
+  const chartHeld = React.useRef(false);
+  const [chartReleased, setChartReleased] = useState(0);
+  useEffect(() => {
+    if (mode !== 'hex') return;
+    const down = () => { chartHeld.current = true; chartKeyStep.current = false; };
+    const key = () => { chartKeyStep.current = true; };
+    window.addEventListener('keydown', key, true);
+    const up = () => { if (chartHeld.current) { chartHeld.current = false; setChartReleased(n => n + 1); } };
+    window.addEventListener('pointerdown', down, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
+    return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); window.removeEventListener('keydown', key, true); };
+  }, [mode]);
+  const chartKeyStep = React.useRef(false);
+  useEffect(() => {
+    if (mode !== 'hex' || !chartMoved || !chartWide() || !dataReady || draftCol.hex === hexHex || chartHeld.current) return;
+    const t = setTimeout(() => {
+      const none = shadeSummary(shadeMatchInfo(draftCol.hex, tweaks.maxDeltaE)).noMatch;
+      hexLive.current = !none;
+      setHexHex(none ? null : draftCol.hex);
+    }, chartKeyStep.current ? CHART_LIVE_MS : 0);
+    return () => clearTimeout(t);
+  }, [draftCol.hex, mode, chartMoved, hexHex, dataReady, chartReleased, tweaks.maxDeltaE]);
   // A hex code entered in the Hex row: the dot moves there and its matches open, no second press
   function showHexResults(hex) {
     const d = draftFromLab(hexToLab(hex));
@@ -4533,7 +4895,8 @@ function App() {
     else if (mode === 'dupe' && dupeProduct) { q.set('brand', dupeProduct.brand); q.set('dupe', dupeProduct.shade); }
     else if (mode === 'dupe' && (!dataReady || dupeLinkPending.current) && initialLink?.type === 'dupe') { q.set('brand', initialLink.brand); q.set('dupe', initialLink.shade); }
     else if (mode === 'list') { q.set('mode', 'favorites'); if (selectedColor?.item) q.set('pick', selectedColor.sourceKey); }
-    else if (mode !== 'dupe' && effectiveColor) q.set('color', effectiveColor.hex.slice(1).toLowerCase());
+    // (the chart's opening results stay out of the URL until the visitor picks a color)
+    else if (mode !== 'dupe' && effectiveColor && (mode !== 'hex' || chartPicked)) q.set('color', effectiveColor.hex.slice(1).toLowerCase());
     else if (mode === 'hex' && chartPicked && chartLinkHex) q.set('color', chartLinkHex.slice(1).toLowerCase());
     if (q.has('color') || q.has('dupe') || q.has('pick')) filterParams.forEach(([k, v]) => q.append(k, v));
     if (mode === 'hex' && CHART_WIDE && q.has('color')) q.set('range', 'wide');
@@ -4777,15 +5140,14 @@ function App() {
               <div className="shade-picker">
                 <ShadeExplorer draft={hexDraft} color={draftCol} origin={hexOrigin} zoom={shadeZoom} onZoom={setShadeZoom} onStep={d => changeHexDraft(d, true)} info={shadeInfo} committed={!!hexHex} pinned={pinnedItems.length > 0}
                   onDraft={changeHexDraft} onCommit={() => setHexHex(draftCol.hex)} onJump={jumpToNearestShade}
-                  linkHex={initialLink?.type === 'color' && !initialWheelColor && !nearbyLink ? initialLink.hex : null} onHex={showHexResults} />
+                  linkHex={initialLink?.type === 'color' && !initialWheelColor && !nearbyLink ? initialLink.hex : null} onHex={showHexResults} wishlist={wishlist} dataReady={dataReady} />
               </div>
               <div className="shade-side">
                 {/* Desktop only (the class hides it when the columns stack, where the bar under the map does this job) */}
                 <div className="results-empty-state">
-                  <ShadeCard color={draftCol} info={shadeInfo} committed={!!hexHex} onCommit={() => setHexHex(draftCol.hex)} onJump={jumpToNearestShade} onDraft={changeHexDraft} origin={hexOrigin} zoom={shadeZoom} onZoom={setShadeZoom} />
-                  {hexHex && <p style={{ fontSize:EXPLORER_TYPE.body, color:'var(--espresso-mid)', textAlign:'center', marginTop:12 }}>Move the dot or the depth bar to start over.</p>}
+                  <ShadeCard color={draftCol} info={shadeInfo} committed={!!hexHex || chartMoved} onCommit={() => setHexHex(draftCol.hex)} onJump={jumpToNearestShade} onDraft={changeHexDraft} origin={hexOrigin} zoom={shadeZoom} onZoom={setShadeZoom} />
                 </div>
-                {hexHex && <ShadeSheet color={draftCol} info={shadeInfo} pinned={pinnedItems.length > 0} onClose={closeShadeResults}>{resultsEl}</ShadeSheet>}
+                {hexHex && <ShadeSheet color={draftCol} info={shadeInfo} pinned={pinnedItems.length > 0} pending={draftCol.hex !== hexHex} onClose={closeShadeResults}>{resultsEl}</ShadeSheet>}
               </div>
             </>
           ) : mode === 'dupe' && !dataReady ? (
