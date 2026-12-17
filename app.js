@@ -787,7 +787,8 @@ const CHART_RADIUS = 2.25,
   CHART_RARE_RADIUS = 9,
   CHART_RARE = ['blue', 'green'];
 // Where fewer lipsticks on sale than this are that close (cool mauves, purples), the chart shows the
-// closest until this many are in, as the color wheel does, and the card calls them "nearest", not "close"
+// closest until this many are in, as the color wheel does; the card just says "N results" either way,
+// so the wording doesn't switch as the dot moves (the write-up explains the minimum)
 const CHART_MIN = 20;
 // A link with range=wide (e.g. one shared on Pinterest) searches a wider area, for every pick
 // made on that visit; the chart's own links keep it.
@@ -5064,16 +5065,12 @@ function shadeSummary(info) {
     nearHex: info.nearest.hex
   };
   const n = info.count.toLocaleString('en-US');
-  // Too few that close (CHART_MIN): the nearest are shown, and said to be the nearest
-  if (info.floored) return {
-    n,
-    text: `${n} nearest lipsticks`,
-    cta: `See ${n} nearest lipsticks →`
-  };
+  // Same wording whether or not the nearest were added to make up CHART_MIN
+  const word = info.count === 1 ? 'result' : 'results';
   return {
     n,
-    text: `${n} close ${info.count === 1 ? 'match' : 'matches'}`,
-    cta: `See ${n} matching ${info.count === 1 ? 'lipstick' : 'lipsticks'} →`
+    text: `${n} ${word}`,
+    cta: `See ${n} ${word} →`
   };
 }
 const EXPLORER_CTA = {
@@ -6993,7 +6990,7 @@ function ShadeSheet({
       fontSize: TYPE.body,
       color: 'var(--espresso-mid)'
     }
-  }, `${summary.text}${summary.n && !info?.floored ? ' · closest first' : ''}`)), /*#__PURE__*/React.createElement("button", {
+  }, `${summary.text}${summary.n ? ' · closest first' : ''}`)), /*#__PURE__*/React.createElement("button", {
     ref: closeBtn,
     type: "button",
     "aria-label": "Close results",

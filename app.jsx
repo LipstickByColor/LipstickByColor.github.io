@@ -415,7 +415,8 @@ function matchTier(distance) { return MATCH_TIERS.find(([max]) => distance <= ma
 // catalogue) that a blue or green pick searches a much wider area, so navy also finds blue-black.
 const CHART_RADIUS = 2.25, CHART_SPARSE = 1, CHART_RARE_RADIUS = 9, CHART_RARE = ['blue', 'green'];
 // Where fewer lipsticks on sale than this are that close (cool mauves, purples), the chart shows the
-// closest until this many are in, as the color wheel does, and the card calls them "nearest", not "close"
+// closest until this many are in, as the color wheel does; the card just says "N results" either way,
+// so the wording doesn't switch as the dot moves (the write-up explains the minimum)
 const CHART_MIN = 20;
 // A link with range=wide (e.g. one shared on Pinterest) searches a wider area, for every pick
 // made on that visit; the chart's own links keep it.
@@ -3065,9 +3066,9 @@ function shadeSummary(info) {
   if (!info) return { loading: true, text: 'Loading the catalogue…' };
   if ((info.best > NO_MATCH_DELTA_E && !info.black) || !info.count) return { noMatch: true, text: 'No close matches here.', nearHex: info.nearest.hex };
   const n = info.count.toLocaleString('en-US');
-  // Too few that close (CHART_MIN): the nearest are shown, and said to be the nearest
-  if (info.floored) return { n, text: `${n} nearest lipsticks`, cta: `See ${n} nearest lipsticks →` };
-  return { n, text: `${n} close ${info.count === 1 ? 'match' : 'matches'}`, cta: `See ${n} matching ${info.count === 1 ? 'lipstick' : 'lipsticks'} →` };
+  // Same wording whether or not the nearest were added to make up CHART_MIN
+  const word = info.count === 1 ? 'result' : 'results';
+  return { n, text: `${n} ${word}`, cta: `See ${n} ${word} →` };
 }
 
 const EXPLORER_CTA = {
@@ -3845,7 +3846,7 @@ function ShadeSheet({ color, info, pinned, pending, onClose, children }) {
               fontFamily:'Gloock', fontWeight:400, fontSize:TYPE.name, lineHeight:1.1,
               whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis',
             }}>{color.name}</h2>
-            <span style={{ fontSize:TYPE.body, color:'var(--espresso-mid)' }}>{`${summary.text}${summary.n && !info?.floored ? ' · closest first' : ''}`}</span>
+            <span style={{ fontSize:TYPE.body, color:'var(--espresso-mid)' }}>{`${summary.text}${summary.n ? ' · closest first' : ''}`}</span>
           </div>
           <button ref={closeBtn} type="button" aria-label="Close results" onClick={onClose} style={{
             flex:'none', width:44, height:44, borderRadius:'50%', border:'1px solid var(--border)',
