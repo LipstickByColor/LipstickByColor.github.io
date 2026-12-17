@@ -5381,6 +5381,55 @@ function ShadeExplorer({
   };
   // A gradient bar with the pick's marker and a range input over it: the depth bar and the vividness bar
   const [barFocus, setBarFocus] = useState('');
+  // The bar follows the pointer itself instead of leaving it to the range input: iPhone Safari only drags a
+  // range input when the touch starts on its own (invisible) thumb, which doesn't sit exactly under the marker,
+  // so a touch on the marker could do nothing. The input stays for the keyboard and screen readers.
+  const barDrag = React.useRef(null);
+  const barPointer = input => {
+    const {
+      min,
+      max,
+      onChange
+    } = input.props;
+    const setFrac = (e, offset) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width - offset));
+      const value = Math.round(+min + f * (max - min));
+      if (String(value) !== String(input.props.value)) onChange({
+        target: {
+          value: String(value)
+        }
+      });
+    };
+    return {
+      onPointerDown: e => {
+        if (e.button) return;
+        const r = e.currentTarget.getBoundingClientRect(),
+          f = (e.clientX - r.left) / r.width;
+        const at = (input.props.value - min) / (max - min);
+        // A touch on or near the marker grabs it where it is; one elsewhere on the bar jumps there
+        const offset = Math.abs(f - at) * r.width <= 16 ? f - at : 0;
+        barDrag.current = {
+          id: e.pointerId,
+          offset
+        };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        e.currentTarget.parentNode.querySelector('input')?.focus({
+          preventScroll: true
+        });
+        setFrac(e, offset);
+      },
+      onPointerMove: e => {
+        if (barDrag.current?.id === e.pointerId) setFrac(e, barDrag.current.offset);
+      },
+      onPointerUp: () => {
+        barDrag.current = null;
+      },
+      onPointerCancel: () => {
+        barDrag.current = null;
+      }
+    };
+  };
   const gradientBar = (id, ends, stops, at, input) => /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
@@ -5438,9 +5487,21 @@ function ShadeExplorer({
       height: 'calc(100% + 20px)',
       margin: 0,
       opacity: 0,
-      cursor: 'pointer'
+      pointerEvents: 'none'
     }
-  })));
+  }), /*#__PURE__*/React.createElement("div", _extends({
+    "aria-hidden": "true"
+  }, barPointer(input), {
+    style: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      top: -10,
+      bottom: -10,
+      cursor: 'pointer',
+      touchAction: 'pan-y'
+    }
+  }))));
   const depthBar = gradientBar('depth', ['Lighter', 'Deeper'], stops, (LMAX - draft.L) / (LMAX - LMIN), /*#__PURE__*/React.createElement("input", {
     type: "range",
     min: LMIN,
