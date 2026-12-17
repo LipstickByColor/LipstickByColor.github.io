@@ -2895,8 +2895,8 @@ const START_FAMILIES = {
   Red:   { hues: [37, 30, 23], C: 64, depths: [['Bright', 50], ['Medium', 42], ['Deep', 32]], open: 1 },
   Pink:  { hues: [16.5, 7, 350], C: 47, depths: [['Light', 65.5], ['Medium', 57], ['Deep', 42.5]], open: 1 },
   'Rose-brown': { hues: [23], C: 38, depths: [['Medium', 53], ['Deep', 43]], open: 0 },
-  Mauve: { hues: [15, 2, 344], C: 24.5, depths: [['Light', 64], ['Medium', 51], ['Deep', 36]], open: 1 },
-  Berry: { hues: [15, 5, 346], C: 38.5, depths: [['Deep', 33]], open: 0 },
+  Mauve: { hues: [16.5, 2, 344], C: 24.5, depths: [['Light', 64], ['Medium', 51], ['Deep', 36]], open: 1 },
+  Berry: { hues: [16.5, 5, 346], C: 38.5, depths: [['Deep', 33]], open: 0 },
   // C under coral's "vivid" limits (FAMILY_CHROMA); Deep stays above 45, where coral becomes brick (colorDepth)
   // Neutral Medium is #d68867; Deep has more chroma so it doesn't read brown
   Coral: { hues: [56, 48.8, 42], C: 40, depths: [['Light', 73, 38], ['Medium', 64.1], ['Deep', 50, 44]], open: 1 },
@@ -2944,6 +2944,8 @@ function colorFamily(L, a, b) {
   if (C < 30 && h >= 20 && h < 90) return 'brown';
   if (h >= 305 && h < 335) return L < 40 ? 'plum' : 'purple';
   if (h >= 335 || h < 14) return L < 40 ? 'berry' : 'pink';
+  // Rose-brown is a muted color: past its vivid limit (FAMILY_CHROMA) these hues are pink or coral
+  if (h < 30 && C > 46 && L >= 40) return h < 23 ? 'pink' : L < 45 ? 'brick' : 'coral';
   if (h < 30) return L < 40 ? 'berry' : 'rose-brown';
   if (h < 60) return L < 45 ? 'brick' : 'coral';
   if (h < 85) return L < 45 ? 'rust' : 'orange';
@@ -2959,8 +2961,9 @@ function isBlackLab(lab) {
 // Per family: [neutral center, "clearly leaning" threshold, band start, band end], in hue degrees.
 // A family only gets "warm"/"cool" when the hue is clearly off-center and at least 3° inside
 // its band, so a name never points back at the neighboring family.
-// Pink follows the pink guide (pinkKind): cool below 0°, warm from 15°, which the pink family never reaches.
-const FAMILY_TONE = { pink: [7.5, 7.5, 335, 14], berry: [358, 9, 335, 30], coral: [51, 3, 30, 60], brick: [51, 4, 30, 60], rust: [72.5, 6, 60, 85], orange: [72.5, 6, 60, 85], brown: [55, 12, 20, 90], mauve: [355, 10, 330, 20], plum: [320, 6, 305, 335], purple: [320, 6, 305, 335], blue: [285, 10, 230, 305] };
+// Pink follows the pink guide (pinkKind): cool below 0°, warm from 15° (vivid pinks up to 23°, colorFamily).
+// The chips' warm hues sit at 16.5°, clear of that line, so their names don't flicker between true and warm.
+const FAMILY_TONE = { pink: [7.5, 7.5, 335, 26], berry: [358, 9, 335, 30], coral: [51, 3, 30, 60], brick: [51, 4, 30, 60], rust: [72.5, 6, 60, 85], orange: [72.5, 6, 60, 85], brown: [55, 12, 20, 90], mauve: [355, 10, 330, 20], plum: [320, 6, 305, 335], purple: [320, 6, 305, 335], blue: [285, 10, 230, 305] };
 function familyTone(fam, h) {
   const c = FAMILY_TONE[fam]; if (!c) return '';
   const w = (c[3] - c[2] + 360) % 360, d = (h - c[2] + 360) % 360;
@@ -3008,7 +3011,9 @@ function describeColor(L, a, b) {
   }
   if (['black', 'white', 'gray'].includes(fam)) return cap(fam);
   let h = Math.atan2(b, a) * 180 / Math.PI; if (h < 0) h += 360;
-  const depth = colorDepth(fam, L);
+  // Pinkish families are "pale" from the pink guide's pale lightness (72), so a name that was
+  // "Pale … pink" on the way up doesn't turn back into "Light …" nearer white
+  const depth = colorDepth(fam, L) === 'light' && L >= 72 && ['pink', 'mauve', 'rose-brown'].includes(fam) ? 'pale' : colorDepth(fam, L);
   const words = [depth === 'medium' ? '' : depth, chromaWord(fam, depth, Math.hypot(a, b)), familyTone(fam, h), fam];
   return cap(words.filter(Boolean).join(' '));
 }
@@ -3031,6 +3036,36 @@ function draftColor(draft) {
 // (a depth may carry its own chroma as a third value, e.g. Coral's)
 function startLab(fam, ti, di) {
   const f = START_FAMILIES[fam], [, L, C = f.C] = (f.depths || START_DEPTHS)[di], r = f.hues[ti] * Math.PI / 180;
+  return [L, ...fitToGamut(L, C * Math.cos(r), C * Math.sin(r))];
+}
+// While a Red tone is picked, the depth bar keeps the tone. At one hue, a red made lighter reads as the
+// opposite tone of the family it turns into (a blue-red becomes a warm, salmon pink; an orange-red a cool
+// coral), and the same happens near black (berry, brick), since reds sit at the edge of those families.
+// So past the reds the bar turns the hue toward the matching chip of the next family, quickly, where the
+// color stops being red (so no step is named the wrong tone), and the chroma toward it more gently.
+// Per tone (START_TONES order): the lighter end, a chip [family, tone, depth], and the deeper end [hue, chroma].
+// Checked 2026-12-16 by the names along each path: Bright blue-red → Vivid pink → Cool pink → Pale cool pink,
+// Deep blue-red → Deep vivid cool berry → Deep cool berry; Bright orange-red → Vivid warm coral → Light warm coral.
+const RED_PATH = [
+  { light: ['Coral', 0, 0], deep: [56, 40] },
+  { light: ['Pink', 0, 0], deep: [30, 50] },
+  { light: ['Pink', 2, 0], deep: [346, 40] },
+];
+const RED_PATH_LIGHT_HUE = [48, 53], RED_PATH_DEEP = [21, 20, 10]; // hue turns between these lightnesses; deep chroma reached by 10
+function redPathLab(ti, L) {
+  const lch = lab => [Math.hypot(lab[1], lab[2]), Math.atan2(lab[2], lab[1]) * 180 / Math.PI];
+  const ramp = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+  const turn = (h0, h1, t) => h0 + (((h1 - h0 + 540) % 360) - 180) * t;
+  const [C0, h0] = lch(startLab('Red', ti, 0)), path = RED_PATH[ti];
+  let C = C0, h = h0;
+  if (L > 50) {
+    const end = startLab(...path.light), [Ct, ht] = lch(end);
+    C = C0 + (Ct - C0) * ramp(L, 50, end[0]); h = turn(h0, ht, ramp(L, ...RED_PATH_LIGHT_HUE));
+  } else if (L < RED_PATH_DEEP[0]) {
+    const [hd, Cd] = path.deep;
+    C = C0 + (Cd - C0) * ramp(L, RED_PATH_DEEP[0], RED_PATH_DEEP[2]); h = turn(h0, hd, ramp(L, RED_PATH_DEEP[0], RED_PATH_DEEP[1]));
+  }
+  const r = h * Math.PI / 180;
   return [L, ...fitToGamut(L, C * Math.cos(r), C * Math.sin(r))];
 }
 
@@ -3109,6 +3144,10 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
     return hex === color.hex ? { fam: CHART_OPENING, ti, di: f.open, hex } : null;
   }); // { fam, ti, di, hex }
   const sel = start, onStart = !!start && start.hex === color.hex;
+  // A Red tone's path for the depth bar (redPathLab): set by a Red chip, followed while the dot is where the
+  // chip or the bar last put it, so a move on the map, the vividness bar or a typed code ends it
+  const [redPath, setRedPath] = useState(null); // { ti, hex }
+  const onRedPath = !!redPath && redPath.hex === color.hex;
   const mapEl = React.useRef(null);
   const held = React.useRef(false), shiftFrom = React.useRef(null);
   const [released, setReleased] = useState(0);
@@ -3214,12 +3253,16 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
     return seeds.filter(([a, b]) => labInGamut(Lk, a, b)).map(([a, b]) => ({ a, b, x: px(a), y: py(b), c: labToHex(Lk, a, b) }));
   }, [Lk, zoom]);
   const stops = [];
-  for (let l = LMAX; l >= LMIN; l -= 6) { const [fa, fb] = fitToGamut(l, draft.ta, draft.tb); stops.push(labToHex(l, fa, fb)); }
+  for (let l = LMAX; l >= LMIN; l -= 6) {
+    if (onRedPath) { stops.push(labToHex(...redPathLab(redPath.ti, l))); continue; }
+    const [fa, fb] = fitToGamut(l, draft.ta, draft.tb); stops.push(labToHex(l, fa, fb));
+  }
 
   function pickStart(fam, ti, di, row) {
     const lab = startLab(fam, ti, di);
     trackExplore(row, { name: row === 'tone' ? START_TONES[ti] : row === 'depth_chip' ? (START_FAMILIES[fam].depths || START_DEPTHS)[di][0] : fam });
     setStart({ fam, ti, di, hex: labToHex(...lab) });
+    setRedPath(fam === 'Red' ? { ti, hex: draftColor(draftFromLab(lab)).hex } : null);
     onDraft(draftFromLab(lab));
   }
   const startChip = (name, hex, on, onClick, glyph, className) => (
@@ -3308,7 +3351,14 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
   );
   const depthBar = gradientBar('depth', ['Lighter', 'Deeper'], stops, (LMAX - draft.L) / (LMAX - LMIN),
     <input type="range" min={LMIN} max={LMAX} step="1" value={Math.round(LMIN + LMAX - draft.L)}
-      onChange={e => { trackExplore('depth_bar', {}, true); send({ ...draft, L: LMIN + LMAX - +e.target.value }); }}
+      onChange={e => {
+        trackExplore('depth_bar', {}, true);
+        const L = LMIN + LMAX - +e.target.value;
+        if (!onRedPath) return send({ ...draft, L });
+        const d = draftFromLab(redPathLab(redPath.ti, L));
+        setRedPath({ ti: redPath.ti, hex: draftColor(d).hex });
+        send(d);
+      }}
       aria-label="Depth" aria-valuetext={`${draft.L < 45 ? 'deep' : draft.L <= 60 ? 'medium' : 'light'}, lightness ${Math.round(draft.L)} of 100`} />);
   // Vividness: the same hue and depth, from grayish (center of the map) to the most vivid a screen shows
   // (or the map's edge). The hue is kept from the last pick that had one, so passing near gray doesn't lose it.
