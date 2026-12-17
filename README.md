@@ -47,6 +47,14 @@ I updated the search to recognize brand aliases, ignore spacing differences, tol
 
 ---
 
+## License and use of the data
+
+All rights reserved. The code, the lipstick dataset and the site's content may not be copied, scraped or reused without my written permission, and any permitted use must credit "Constanza Schibber, Lipstick Color Finder" with a link to [lipstickcolorfinder.com](https://lipstickcolorfinder.com). See [LICENSE](LICENSE).
+
+I have found websites that copy this site and its data without permission or credit. They are not authorized, and I don't approve of them.
+
+---
+
 ## Credits
 
 Web application designed and built with the help of [Claude](https://claude.ai) (design and [Claude Code](https://claude.ai/claude-code)).
