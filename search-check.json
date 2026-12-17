@@ -1,0 +1,642 @@
+{
+ "catalogue": "catalogue-20261111-24032.json",
+ "results": {
+  "velvet t": {
+   "route": "brand_shade",
+   "brands": [
+    "velvet concepts"
+   ],
+   "shades": [
+    "velvet concepts / noisette",
+    "velvet concepts / tatin",
+    "velvet concepts / tutu"
+   ]
+  },
+  "velvet te": {
+   "route": "brand_shade",
+   "brands": [
+    "velvet concepts"
+   ],
+   "shades": [
+    "velvet concepts / noisette"
+   ]
+  },
+  "velvet ted": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / velvet teddy",
+    "dear dahlia / 04 teddy",
+    "maybelline / velvet choker"
+   ]
+  },
+  "velvet teddy": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / velvet teddy",
+    "dear dahlia / 04 teddy",
+    "maybelline / velvet choker"
+   ]
+  },
+  "velvet concepts": {
+   "route": null,
+   "brands": [
+    "velvet concepts"
+   ],
+   "shades": []
+  },
+  "velvet concepts n": {
+   "route": "brand_shade",
+   "brands": [
+    "velvet concepts"
+   ],
+   "shades": [
+    "velvet concepts / macaron",
+    "velvet concepts / noisette",
+    "velvet concepts / parisienne",
+    "velvet concepts / praline",
+    "velvet concepts / tatin"
+   ]
+  },
+  "velvet concepts t": {
+   "route": "brand_shade",
+   "brands": [
+    "velvet concepts"
+   ],
+   "shades": [
+    "velvet concepts / noisette",
+    "velvet concepts / tatin",
+    "velvet concepts / tutu"
+   ]
+  },
+  "pillow ta": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "charlotte tilbury / pillow talk",
+    "physicians formula / pillow talk",
+    "charlotte tilbury / pillow talk blur",
+    "charlotte tilbury / pillow talk deep",
+    "charlotte tilbury / pillow talk diamonds"
+   ]
+  },
+  "pillow talk": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "charlotte tilbury / pillow talk",
+    "physicians formula / pillow talk",
+    "charlotte tilbury / pillow talk blur",
+    "charlotte tilbury / pillow talk deep",
+    "charlotte tilbury / pillow talk diamonds"
+   ]
+  },
+  "ruby w": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / ruby whoa",
+    "bud k beauty / ruby woo",
+    "mac cosmetics / ruby woo",
+    "mac cosmetics / ruby woo-la-la",
+    "kaely / 01 ruby red"
+   ]
+  },
+  "ruby woo": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "bud k beauty / ruby woo",
+    "mac cosmetics / ruby woo",
+    "mac cosmetics / ruby woo-la-la"
+   ]
+  },
+  "lady d": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / lady danger",
+    "il makiage / lady di",
+    "lawless / 10 - little lady daisy",
+    "lawless / 13 - little lady daisy",
+    "dior / 792 lady dior"
+   ]
+  },
+  "dolce vi": {
+   "route": "shade",
+   "brands": [
+    "dolce & gabbana"
+   ],
+   "shades": [
+    "nars / dolce vita",
+    "zuzu luxe / dolce vita - seashell pink/warm shimmer",
+    "nars / dolce vita 888",
+    "dior / 546 dolce vita",
+    "nars / 888 dolce vita"
+   ]
+  },
+  "mac ruby": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / ruby boo",
+    "mac cosmetics / ruby new",
+    "mac cosmetics / ruby phew!",
+    "mac cosmetics / ruby sparks",
+    "mac cosmetics / ruby true"
+   ]
+  },
+  "mac ruby woo": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / ruby woo",
+    "mac cosmetics / ruby woo-la-la"
+   ]
+  },
+  "mac rub": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / ruby boo",
+    "mac cosmetics / ruby new",
+    "mac cosmetics / ruby phew!",
+    "mac cosmetics / ruby sparks",
+    "mac cosmetics / ruby true"
+   ]
+  },
+  "nars gols": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "nars / golden gate"
+   ]
+  },
+  "rimmel's 136 balistic": {
+   "route": "brand_only",
+   "brands": [],
+   "shades": []
+  },
+  "dior addi": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "dior / 000 universal",
+    "dior / 001 pink",
+    "dior / 001 pink cool",
+    "dior / 004 coral",
+    "dior / 006 berry"
+   ]
+  },
+  "dior addict": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "dior / 000 universal",
+    "dior / 001 pink",
+    "dior / 001 pink cool",
+    "dior / 004 coral",
+    "dior / 006 berry"
+   ]
+  },
+  "dior 999": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "dior / 999",
+    "dior / 999 bloom",
+    "dior / 999 forever dior",
+    "dior / 999 matte",
+    "dior / 999 metallic"
+   ]
+  },
+  "dior 999 forever matte": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "dior / 999 matte",
+    "dior / 999",
+    "dior / 999 forever dior",
+    "dior / 999 satiny finish",
+    "dior / 999 velvet finish"
+   ]
+  },
+  "revlon naughty plum 045": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "revlon / 045 naughty plum"
+   ]
+  },
+  "naughty plum 045": {
+   "route": "line",
+   "brands": [],
+   "shades": [
+    "revlon / 045 naughty plum"
+   ]
+  },
+  "kiss kiss": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "juvia's place / kiss kiss",
+    "guerlain / 129 blossom glow",
+    "guerlain / 134 radiant jasmine",
+    "guerlain / 168 blooming lily",
+    "guerlain / 196 daisy rose"
+   ]
+  },
+  "afterglow lip balm": {
+   "route": "line",
+   "brands": [],
+   "shades": [
+    "nars / dolce vita",
+    "nars / fast lane",
+    "nars / laguna",
+    "nars / orgasm",
+    "nars / turbo"
+   ]
+  },
+  "rouge coco": {
+   "route": "line",
+   "brands": [],
+   "shades": [
+    "chanel / 100 bel respiro",
+    "chanel / 102 flying cloud",
+    "chanel / 104 mademoiselle",
+    "chanel / 105 mayfair",
+    "chanel / 106 deauville"
+   ]
+  },
+  "999 chanel": {
+   "route": "several",
+   "brands": [],
+   "shades": [
+    "dior / 999"
+   ]
+  },
+  "ruby woo pillow talk": {
+   "route": "several",
+   "brands": [],
+   "shades": [
+    "bud k beauty / ruby woo",
+    "mac cosmetics / ruby woo",
+    "charlotte tilbury / pillow talk",
+    "physicians formula / pillow talk"
+   ]
+  },
+  "mac ruby woo dior 999": {
+   "route": "several",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / ruby woo",
+    "dior / 999"
+   ]
+  },
+  "pillow talk mac": {
+   "route": "several",
+   "brands": [],
+   "shades": [
+    "charlotte tilbury / pillow talk",
+    "physicians formula / pillow talk"
+   ]
+  },
+  "rebel mac": {
+   "route": "line",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / rebel"
+   ]
+  },
+  "rebel for my wedding": {
+   "route": "several",
+   "brands": [],
+   "shades": [
+    "ere perez / rebel",
+    "iman cosmetics / rebel",
+    "mac cosmetics / rebel",
+    "nudestix / rebel",
+    "rinna beauty / rebel"
+   ]
+  },
+  "lipstick like pillow talk": {
+   "route": "several",
+   "brands": [],
+   "shades": [
+    "charlotte tilbury / pillow talk",
+    "physicians formula / pillow talk"
+   ]
+  },
+  "fenty fussy": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "fenty beauty by rihanna / fu$$y",
+    "fenty beauty by rihanna / gloss bomb stackz layered lip luminizer — fu$$y fusion",
+    "fenty beauty by rihanna / gloss bomb universal lip luminizer deluxe sample — fu$$y 2ml",
+    "fenty beauty by rihanna / is it fu$$y",
+    "fenty beauty by rihanna / shimmering fu$$y"
+   ]
+  },
+  "m.a.cximal": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / bare m·a·cximal",
+    "mac cosmetics / acting natural",
+    "mac cosmetics / amorous",
+    "mac cosmetics / antique velvet",
+    "mac cosmetics / avant garnet"
+   ]
+  },
+  "174 nu insouciant": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "l oreal / nu insouciant"
+   ]
+  },
+  "pirate": {
+   "route": "shade",
+   "brands": [
+    "mirabella",
+    "ciate london"
+   ],
+   "shades": [
+    "chanel / 99 pirate"
+   ]
+  },
+  "creamy lip color blue raspberry 5": {
+   "route": "several",
+   "brands": [],
+   "shades": [
+    "au naturale / blue raspberry",
+    "bobbi brown / blue raspberry",
+    "wet n wild / blue raspberry"
+   ]
+  },
+  "soft matte lipstick m94": {
+   "route": "line",
+   "brands": [],
+   "shades": [
+    "mob beauty / m94"
+   ]
+  },
+  "armani lip power in shade 104": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "armani beauty / 104 selfless"
+   ]
+  },
+  "ysl": {
+   "route": null,
+   "brands": [
+    "yves saint laurent"
+   ],
+   "shades": []
+  },
+  "kat von d": {
+   "route": null,
+   "brands": [
+    "kvd beauty"
+   ],
+   "shades": []
+  },
+  "smash box": {
+   "route": null,
+   "brands": [
+    "smashbox"
+   ],
+   "shades": []
+  },
+  "loreal": {
+   "route": null,
+   "brands": [
+    "l oreal"
+   ],
+   "shades": []
+  },
+  "elf": {
+   "route": "shade",
+   "brands": [
+    "e.l.f. cosmetics"
+   ],
+   "shades": [
+    "rmk / 01 self romantic refill",
+    "sephora collection / 10 self made",
+    "armani beauty / 104 selfless",
+    "yves saint laurent / 205 nude self",
+    "lancome / 300 self revealing"
+   ]
+  },
+  "charlotte tilbury": {
+   "route": null,
+   "brands": [
+    "charlotte tilbury"
+   ],
+   "shades": []
+  },
+  "charlotte tilbury pillow": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "charlotte tilbury / pillow talk",
+    "charlotte tilbury / pillow talk blur",
+    "charlotte tilbury / pillow talk deep",
+    "charlotte tilbury / pillow talk diamonds",
+    "charlotte tilbury / pillow talk fair"
+   ]
+  },
+  "tilbury": {
+   "route": null,
+   "brands": [
+    "charlotte tilbury"
+   ],
+   "shades": []
+  },
+  "colorbar": {
+   "route": null,
+   "brands": [],
+   "shades": []
+  },
+  "mac": {
+   "route": "shade",
+   "brands": [
+    "mac cosmetics",
+    "lip smacker"
+   ],
+   "shades": [
+    "mac cosmetics / m·a·csmash",
+    "haus labs / macaron",
+    "ravie beauty / macaron",
+    "velvet concepts / macaron",
+    "bite beauty / macaroon"
+   ]
+  },
+  "nars": {
+   "route": null,
+   "brands": [
+    "nars"
+   ],
+   "shades": []
+  },
+  "nars dolce vita": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "nars / 888 dolce vita",
+    "nars / dolce vita",
+    "nars / dolce vita 888"
+   ]
+  },
+  "maybelline": {
+   "route": "line",
+   "brands": [
+    "maybelline"
+   ],
+   "shades": [
+    "maybelline / 502",
+    "maybelline / 885 - midnight merlot",
+    "maybelline / lipstick a 888 brown rose",
+    "maybelline / more stone",
+    "maybelline / possessed plum"
+   ]
+  },
+  "maybelline super stay": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "maybelline / 0 relentless ruby",
+    "maybelline / 010 reliable raspberry",
+    "maybelline / 085 lastin lilac",
+    "maybelline / 105 blush on",
+    "maybelline / 110 so pearly pink"
+   ]
+  },
+  "fenty": {
+   "route": "shade",
+   "brands": [
+    "fenty beauty by rihanna"
+   ],
+   "shades": [
+    "fenty beauty by rihanna / fenty glow",
+    "fenty beauty by rihanna / fenty glow heat",
+    "fenty beauty by rihanna / ballin' babe",
+    "fenty beauty by rihanna / barbados cherry",
+    "fenty beauty by rihanna / black cherry"
+   ]
+  },
+  "red": {
+   "route": "shade",
+   "brands": [
+    "red apple lipstick",
+    "red chamber",
+    "byredo"
+   ],
+   "shades": [
+    "blk cosmetics / red",
+    "bobbi brown / red",
+    "dhc / red",
+    "e.l.f. cosmetics / red",
+    "estee lauder / red"
+   ]
+  },
+  "nude": {
+   "route": "shade",
+   "brands": [
+    "nude envie",
+    "nudestix"
+   ],
+   "shades": [
+    "anastasia beverly hills / nude",
+    "basma / nude",
+    "bellapierre cosmetics / nude",
+    "bobbi brown / nude",
+    "elcie cosmetics / nude"
+   ]
+  },
+  "pillow": {
+   "route": "shade",
+   "brands": [
+    "mellow cosmetics"
+   ],
+   "shades": [
+    "l.a. girl / pillow",
+    "sugarpill / pillow fight liquid lip color",
+    "charlotte tilbury / pillow talk",
+    "physicians formula / pillow talk",
+    "charlotte tilbury / pillow talk blur"
+   ]
+  },
+  "velvet": {
+   "route": "shade",
+   "brands": [
+    "velvet concepts"
+   ],
+   "shades": [
+    "fara homidi / velvet",
+    "lawless / velvet",
+    "morphe / velvet",
+    "mua makeup academy / velvet",
+    "revolution pro / velvet"
+   ]
+  },
+  "teddy": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "estate / teddy",
+    "morphe / teddy",
+    "nyx professional makeup / teddy",
+    "mac cosmetics / teddy 2.0",
+    "milani / teddy bare"
+   ]
+  },
+  "whirl": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / whirl",
+    "mac cosmetics / whirlin'",
+    "wycon cosmetics / 120 rust whirl",
+    "estee lauder / 925 social whirl",
+    "covergirl / cocoa whirl"
+   ]
+  },
+  "mac whirl": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / whirl",
+    "mac cosmetics / whirlin'"
+   ]
+  },
+  "mac velvet teddy": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / velvet teddy"
+   ]
+  },
+  "mac velvet": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / antique velvet",
+    "mac cosmetics / velvet punch",
+    "mac cosmetics / velvet teddy",
+    "mac cosmetics / all-star anise",
+    "mac cosmetics / brickthrough"
+   ]
+  },
+  "mac velvet te": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / velvet teddy"
+   ]
+  }
+ }
+}

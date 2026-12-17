@@ -11,7 +11,8 @@
     "shades:pick": "node build-shade-pages.js --pick",
     "build:catalogue": "node build-catalogue.js",
     "indexnow": "node submit-indexnow.js",
-    "links:check": "node check-links.js"
+    "links:check": "node check-links.js",
+    "search:check": "node check-search.js"
   },
   "devDependencies": {
     "@babel/cli": "^7.24.0",
