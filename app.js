@@ -3268,9 +3268,21 @@ const RED_TONES = {
   true: 'true red',
   orange: 'orange-red'
 };
+// The label's tone lines rise with chroma. Vivid reds measure warmer in Lab than they look: at a
+// steady seen hue (OKLab hue), Lab hue climbs about 0.07° per unit of chroma near the blue-red line
+// and 0.1° near the orange-red one, so a red with no lean (#AA0612) measured past 34°. From the
+// guide's 26° and 34° at chroma 45 (where it starts counting reds), so muted reds are named as in
+// the guide. Which colors are red is still redKind's call; pinks don't drift, so pinkKind is as is.
+function redTone(hex) {
+  const [, a, b] = hexToLab(hex);
+  const C = Math.hypot(a, b),
+    h = Math.atan2(b, a) * 180 / Math.PI,
+    over = Math.max(0, C - 45);
+  return h < 26 + 0.07 * over ? 'blue' : h < 34 + 0.1 * over ? 'true' : 'orange';
+}
 function redLabel(hex) {
   const red = hex ? redKind(hex) : null;
-  return red ? `${red.depth} ${RED_TONES[red.tone]}` : null;
+  return red ? `${red.depth} ${RED_TONES[redTone(hex)]}` : null;
 }
 // "medium warm pink", "vivid pink"… for any color the pink guide counts as a pink
 function pinkLabel(hex) {
