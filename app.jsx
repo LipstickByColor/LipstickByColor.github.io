@@ -890,6 +890,57 @@ function searchBrands(query, brands) {
     .filter(x => x.d <= max).sort((x, y) => x.d - y.d).map(x => x.b);
 }
 
+// ── Results scroll depth ─────────────────────────────────────────────────────
+// results_scroll: how far down a set of results visitors scroll. Each depth (25, 50, 75 and 100, the last card)
+// is sent at most once per set of results (a new color), with the tool and how many results were showing.
+// Depths already in view when the results appear aren't sent, only ones reached by scrolling. For the first
+// moment after new results the app may still be moving them (phones scroll the results into view, the chart's
+// sheet slides up), so scrolls then count as part of what was already in view.
+// The list scrolls in a different place per tool (the page, the results column, the chart's sheet), so cards
+// are measured against the screen and any box around them that clips, not against one scroller.
+const SCROLL_DEPTHS = [25, 50, 75, 100];
+const SCROLL_SETTLE_MS = 1200;
+function cardsInView(list) {
+  const cards = list.children;
+  let bottom = window.innerHeight;
+  for (let el = list.parentElement; el && el !== document.body; el = el.parentElement) {
+    if (/auto|scroll|hidden/.test(getComputedStyle(el).overflowY)) bottom = Math.min(bottom, el.getBoundingClientRect().bottom);
+  }
+  // Cards run in rows from the top, so the ones whose bottom edge has come into view are a run from the first
+  let lo = 0, hi = cards.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (cards[mid].getBoundingClientRect().bottom <= bottom + 1) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+function useResultsScroll(listRef, setKey, count, uiSource) {
+  const latest = React.useRef({}); latest.current = { count, uiSource };
+  useEffect(() => {
+    const done = new Set(), settleUntil = performance.now() + SCROLL_SETTLE_MS;
+    const reached = () => {
+      const list = listRef.current, n = latest.current.count;
+      if (!list || !n) return [];
+      const k = cardsInView(list);
+      return SCROLL_DEPTHS.filter(d => k >= Math.ceil(n * d / 100));
+    };
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const settling = performance.now() < settleUntil;
+      for (const d of reached()) {
+        if (done.has(d)) continue;
+        done.add(d);
+        if (!settling) window.gtag?.('event', 'results_scroll', { percent_scrolled: d, ui_source: latest.current.uiSource, result_count: latest.current.count });
+      }
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(check); };
+    const first = requestAnimationFrame(check), settled = setTimeout(check, SCROLL_SETTLE_MS - 50);
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll, { capture: true });
+      cancelAnimationFrame(first); cancelAnimationFrame(frame); clearTimeout(settled);
+    };
+  }, [setKey]);
+}
+
 // ── Results Table ─────────────────────────────────────────────────────────────
 // ── Filters in the link ───────────────────────────────────────────────────────
 // Result filters ride along in the URL so a filtered view can be shared:
@@ -925,8 +976,9 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
   // The result whose detail view is open, if any
   const [openProduct, setOpenProduct] = React.useState(null);
   React.useEffect(() => { setOpenProduct(null); }, [selectedColor?.id, selectedColor?.hex]);
-  function openDetail(p) {
-    window.gtag?.('event', 'view_match_detail', { brand: p.brand, shade: p.shade, ui_source: DETAIL_SOURCES[selectedColor?.id] || 'wheel' });
+  // position: the card's place in the list as shown (1 = closest), so we can see whether only the top few are opened
+  function openDetail(p, position) {
+    window.gtag?.('event', 'view_match_detail', { brand: p.brand, shade: p.shade, position, ui_source: DETAIL_SOURCES[selectedColor?.id] || 'wheel' });
     setOpenProduct(p);
   }
 
@@ -999,6 +1051,8 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
 
   const shown = p => !hideDiscontinued || !p.discontinued;
   const filtered = matches.filter(p => passesExcept(p, null) && shown(p));
+  const listRef = React.useRef(null);
+  useResultsScroll(listRef, `${selectedColor?.id}|${selectedColor?.hex}`, filtered.length, DETAIL_SOURCES[selectedColor?.id] || 'wheel');
 
   // Each menu lists the options that still have matches once the other filters (and hidden
   // discontinued shades) are applied, so picking one never empties the list. A filter that's on
@@ -1465,13 +1519,13 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
             </div>
           </div>
         ) : (
-          <ul aria-label={`${filtered.length} closest lipstick matches, ordered by closeness`} style={{
+          <ul ref={listRef} aria-label={`${filtered.length} closest lipstick matches, ordered by closeness`} style={{
             listStyle:'none', margin:0, padding:0,
             display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(158px, 1fr))', gap:10,
           }}>
             {filtered.map((p, i) => (
               <li key={i}>
-                <MatchCard p={p} wishlist={wishlist} toggleWishlist={toggleWishlist} pinnedItems={pinnedItems} togglePin={togglePin} onOpen={() => openDetail(p)} hideMatch={hideMatch} />
+                <MatchCard p={p} wishlist={wishlist} toggleWishlist={toggleWishlist} pinnedItems={pinnedItems} togglePin={togglePin} onOpen={() => openDetail(p, i + 1)} hideMatch={hideMatch} />
               </li>
             ))}
           </ul>
