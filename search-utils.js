@@ -244,7 +244,10 @@ function findOneShade(query, { brandKeys, brandCounts, shadeIndex }, brandMatche
       const head = normSearch(brandWords.join(' '));
       const rest = normShade(shadeWords.join(' '));
       if (!rest) continue;
-      const hit = new Set(brandKeys.filter(x => x.heads.includes(head)).map(x => x.b));
+      const heads = brandKeys.filter(x => x.heads.includes(head));
+      const hit = new Set(heads.map(x => x.b));
+      // Only part of a brand's name typed ("velvet" for Velvet Concepts)
+      const partial = !heads.some(x => x.key === head || x.aliases.includes(head));
       if (typos && !hit.size) {
         const max = typoLimit(head);
         for (const x of brandKeys) {
@@ -253,10 +256,25 @@ function findOneShade(query, { brandKeys, brandCounts, shadeIndex }, brandMatche
       }
       if (!hit.size) continue;
       const items = shadeIndex.filter(x => hit.has(x.p.brand));
-      const inShade = items.filter(x => x.key.includes(rest));
-      const inWords = items.filter(x => !x.key.includes(rest) && wordsHit(rest, x.full));
+      // The shade typed starts a word of the name ("te" isn't "noisette");
+      // inside a word only for 3+ letters when nothing starts with it
+      const wordStart = items.filter(x => ` ${x.key}`.includes(` ${rest}`));
+      const inShade = wordStart.length || rest.length < 3 ? wordStart : items.filter(x => x.key.includes(rest));
+      const shown = new Set(inShade);
+      const inWords = items.filter(x => !shown.has(x) && wordsHit(rest, x.full));
       let list = [...inShade.map(x => x.p).sort(byShade), ...inWords.map(x => x.p).sort(byShade)].slice(0, 40);
       if (typos && !list.length) list = nearShades(normSearch(rest), items);
+      // Part of a brand's name that also starts a shade name ("velvet te" is
+      // Velvet Teddy as well as Velvet Concepts): those shades first
+      if (list.length && partial && !typos && !brandLast) {
+        const q = normShade(words.join(' '));
+        const starts = [], within = [];
+        for (const x of shadeIndex) {
+          if (x.key.startsWith(q)) starts.push(x.p);
+          else if (` ${x.key}`.includes(` ${q}`)) within.push(x.p);
+        }
+        if (starts.length || within.length) return { route: 'shade', list: [...new Set([...starts.sort(byShade), ...within.sort(byShade), ...list])].slice(0, 40) };
+      }
       if (list.length) return { route: 'brand_shade', list };
       const tier = typos ? 'typos' : 'exact';
       if (!missed[tier] && !brandLast) {
