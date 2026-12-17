@@ -51,7 +51,7 @@ I updated the search to recognize brand aliases, ignore spacing differences, tol
 
 All rights reserved. The code, the lipstick dataset and the site's content may not be copied, scraped or reused without my written permission, and any permitted use must credit "Constanza Schibber, Lipstick Color Finder" with a link to [lipstickcolorfinder.com](https://lipstickcolorfinder.com). See [LICENSE](LICENSE).
 
-I have found websites that copy this site and its data without permission or credit. They are not authorized, and I don't approve of them. They copy the whole website, including images I designed, and are trying to make money from it. That is plagiarism.
+I have found websites that copy this site and its data without permission or credit. They are not authorized, and I don't approve of them. They copy the whole website, including images I designed, and are trying to make money from it. That is plagiarism and copyright infringement.
 
 I'm happy to chat about the project. Contact me through [the website](https://lipstickcolorfinder.com).
 
