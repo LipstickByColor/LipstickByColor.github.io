@@ -3119,15 +3119,14 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
       {help && <WhereToTapDialog onClose={() => setHelp(false)} />}
       <div className="sample-row" style={{ display:'flex', alignItems:'center' }}>
         <label style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', letterSpacing:'0.08em', textTransform:'uppercase', whiteSpace:'nowrap' }}>
-          Sample
+          Circle size
         </label>
         <input
           type="range" min={2} max={30} value={radius}
           onChange={e => resize(parseInt(e.target.value))}
-          className="dainty-range" aria-label="Sample size"
+          className="dainty-range" aria-label="Circle size"
           style={{ flex:1, minWidth:0 }}
         />
-        <span style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', minWidth:28, textAlign:'right' }}>{`${radius}px`}</span>
       </div>
       {slots ? (
         <div role="group" aria-label="Samples" style={{ display:'flex', gap:8 }}>

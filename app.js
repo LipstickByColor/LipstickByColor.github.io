@@ -5407,27 +5407,19 @@ function PhotoPicker({
       textTransform: 'uppercase',
       whiteSpace: 'nowrap'
     }
-  }, "Sample"), /*#__PURE__*/React.createElement("input", {
+  }, "Circle size"), /*#__PURE__*/React.createElement("input", {
     type: "range",
     min: 2,
     max: 30,
     value: radius,
     onChange: e => resize(parseInt(e.target.value)),
     className: "dainty-range",
-    "aria-label": "Sample size",
+    "aria-label": "Circle size",
     style: {
       flex: 1,
       minWidth: 0
     }
-  }), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontFamily: 'Hanken Grotesk',
-      fontSize: 12,
-      color: 'var(--text-muted)',
-      minWidth: 28,
-      textAlign: 'right'
-    }
-  }, `${radius}px`)), slots ? /*#__PURE__*/React.createElement("div", {
+  })), slots ? /*#__PURE__*/React.createElement("div", {
     role: "group",
     "aria-label": "Samples",
     style: {
