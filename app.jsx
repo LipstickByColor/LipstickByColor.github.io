@@ -2917,16 +2917,25 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
     handleFile(e.dataTransfer.files?.[0]);
   }
 
+  // willReadFrequently has to be there the first time the canvas is used: without it Safari keeps the canvas on
+  // the graphics chip, where reading it back sometimes gives an empty picture (a black sample)
+  const photoContext = () => canvasRef.current.getContext('2d', { colorSpace: 'display-p3', willReadFrequently:true });
+  const drawPhoto = () => photoContext().drawImage(imgRef.current, 0, 0, canvasRef.current.width, canvasRef.current.height);
+
+  // False when there is no color to read there
   function sampleAt(i, px, py, radius) {
-    const canvas = canvasRef.current; if (!canvas) return;
-    const ctx = canvas.getContext('2d', { colorSpace: 'display-p3', willReadFrequently:true });
+    const canvas = canvasRef.current; if (!canvas) return false;
+    const ctx = photoContext();
     const r = Math.max(1, Math.round(sampleRadius(radius, Math.max(canvas.width, canvas.height))));
     const x0 = Math.max(0, Math.floor(px - r));
     const y0 = Math.max(0, Math.floor(py - r));
     const w  = Math.min(canvas.width  - x0, r * 2);
     const h  = Math.min(canvas.height - y0, r * 2);
-    if (w <= 0 || h <= 0) return;
-    const data = ctx.getImageData(x0, y0, w, h).data;
+    if (w <= 0 || h <= 0) return false;
+    const read = () => ctx.getImageData(x0, y0, w, h).data;
+    const empty = d => { for (let k = 3; k < d.length; k += 4) if (d[k]) return false; return true; };
+    let data = read();
+    if (empty(data)) { drawPhoto(); data = read(); } // the browser dropped the picture: draw it again
 
     // A plain average blends in shine, lip-line shadows, and skin at the edges.
     // Instead: keep pixels inside the circle, convert to LAB, drop the lightest
@@ -2936,15 +2945,17 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
       const dx = x0 + x + 0.5 - px, dy = y0 + y + 0.5 - py;
       if (dx*dx + dy*dy > r*r) continue;
       const k = (y * w + x) * 4;
+      if (!data[k + 3]) continue; // see-through part of a PNG
       const hex = '#' + p3ToSrgb([data[k], data[k+1], data[k+2]]).map(v => v.toString(16).padStart(2,'0')).join('');
       labs.push(hexToLab(hex));
     }
-    if (!labs.length) return;
+    if (!labs.length) return false;
     labs.sort((p, q) => p[0] - q[0]);
     const trim = Math.floor(labs.length * 0.15);
     const kept = labs.slice(trim, labs.length - trim);
     const median = ch => { const v = kept.map(l => l[ch]).sort((p, q) => p - q); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m-1] + v[m]) / 2; };
     onSample(i, labToHex(median(0), median(1), median(2)));
+    return true;
   }
 
   function onImgClick(e) {
@@ -2960,10 +2971,10 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
     if (px < 0 || py < 0 || px > canvas.width || py > canvas.height) return; // a tap on an empty band
     // The marker is placed in percent of the box so it stays on its spot when the box resizes
     // (rect is the zoomed photo, so these are percents of the box at 1x)
+    if (!sampleAt(active, px, py, radius)) return;
     followPoint.current = true;
     setLast(active); setSaving(null);
     setPoint(active, { x: px, y: py, left: (e.clientX - rect.left) / rect.width * 100, top: (e.clientY - rect.top) / rect.height * 100, radius });
-    sampleAt(active, px, py, radius);
   }
 
   // The size belongs to the sample it's changed on; the next ones start at the last size set
@@ -2983,7 +2994,7 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
     const scale = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
     canvas.width  = Math.round(img.naturalWidth  * scale);
     canvas.height = Math.round(img.naturalHeight * scale);
-    canvas.getContext('2d', { colorSpace: 'display-p3' }).drawImage(img, 0, 0, canvas.width, canvas.height);
+    drawPhoto();
     setPhoto({ w: canvas.width, h: canvas.height, max: photoMaxZoom(Math.max(canvas.width, canvas.height), containerRef.current?.clientWidth || 380) });
     // Phones: start at the photo, so it, the samples and the buttons fill the screen instead of the menu
     if (slots && window.innerWidth <= 900) containerRef.current?.scrollIntoView({ block:'start', behavior:'instant' });
