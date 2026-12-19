@@ -7,7 +7,7 @@ Use it to find a dupe of a specific lipstick, a cheaper alternative, a replaceme
 ## Tools
 
 - [Dupe finder](https://lipstickcolorfinder.com/dupe-finder/): search for a lipstick by brand and shade name and see the closest color matches from any brand, with filters for price, brand, format, finish and undertone. Includes alternatives to discontinued lipsticks.
-- [Photo match](https://lipstickcolorfinder.com/photo-match/): upload a photo or screenshot, tap the lips, and see the lipsticks closest to that color, with filters for price, brand, format, finish and undertone. Take up to 3 samples from one photo and see their matches together or one at a time, and save a sampled color to favorites. The photo is processed on the device and never uploaded.
+- [Photo match](https://lipstickcolorfinder.com/photo-match/): upload a photo or screenshot, tap the lips, and see the lipsticks closest to that color, with filters for price, brand, format, finish and undertone. Take up to 3 samples from one photo and see their matches together or one at a time, save a sampled color to favorites, and copy a link that opens the same results. The photo is processed on the device and never uploaded.
 - [Color wheel](https://lipstickcolorfinder.com/color-wheel/): pick one of 46 lipstick colors on a wheel, then browse lighter, deeper, warmer or cooler shades and filter by price, finish and type.
 - [Color chart](https://lipstickcolorfinder.com/lipstick-color-chart/): pick any color on an interactive chart, enter a hex code, search a lipstick by name or pick a color from a photo to find matching lipsticks. A color picked from a photo is saved to favorites.
 

@@ -2039,6 +2039,7 @@ function ResultsTable({
   hideMatch,
   keepFilters,
   onCount,
+  linkUrl,
   photoChips,
   onPhotoChip
 }) {
@@ -2179,6 +2180,8 @@ function ResultsTable({
   const shown = p => !hideDiscontinued || !p.discontinued;
   const filtered = matches.filter(p => passesExcept(p, null) && shown(p));
   const [seeAll, setSeeAll] = React.useState(false);
+  const [linkCopied, setLinkCopied] = React.useState(false),
+    linkTimer = React.useRef(null);
   React.useEffect(() => {
     setSeeAll(false);
   }, [sampleKey]);
@@ -2681,7 +2684,7 @@ function ResultsTable({
     count: filtered.length,
     onClearAll: clearFilters,
     onClose: () => sheet.setFiltersOpen(false)
-  }), sheet.panel), !sheet && (orderedTones.length >= 1 || allBrands.length > 1 || allTiers.length > 1 || allFormats.length > 1 || hasDiscontinued || otherFilters > 0) && /*#__PURE__*/React.createElement("div", {
+  }), sheet.panel), !sheet && (orderedTones.length >= 1 || allBrands.length > 1 || allTiers.length > 1 || allFormats.length > 1 || hasDiscontinued || otherFilters > 0 || linkUrl) && /*#__PURE__*/React.createElement("div", {
     className: "results-filters",
     style: {
       display: 'flex',
@@ -2982,14 +2985,14 @@ function ResultsTable({
       fontSize: 10,
       lineHeight: 1
     }
-  }, hideDiscontinued ? '✓' : ''), "Hide discontinued"), otherFilters > 0 && /*#__PURE__*/React.createElement("div", {
+  }, hideDiscontinued ? '✓' : ''), "Hide discontinued"), (otherFilters > 0 || linkUrl) && /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       alignItems: 'center',
       gap: 10,
       marginLeft: 'auto'
     }
-  }, /*#__PURE__*/React.createElement("span", {
+  }, otherFilters > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 11,
       color: 'var(--text-muted)',
@@ -3008,7 +3011,41 @@ function ResultsTable({
       fontFamily: 'Hanken Grotesk',
       letterSpacing: '0.04em'
     }
-  }, "Clear all"))), /*#__PURE__*/React.createElement("div", {
+  }, "Clear all")), linkUrl && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => {
+      window.gtag?.('event', 'share_results', {
+        method: 'copy_link',
+        ui_source: uiSource,
+        sample_count: photoChips ? photoChips.length - 1 : 1
+      });
+      copyText(linkUrl(), () => {
+        setLinkCopied(true);
+        clearTimeout(linkTimer.current);
+        linkTimer.current = setTimeout(() => setLinkCopied(false), 2000);
+      });
+    },
+    style: {
+      // Wide enough for both labels, so the row doesn't move when it changes
+      minWidth: 78,
+      minHeight: 44,
+      margin: '-8px 0',
+      padding: 0,
+      textAlign: 'right',
+      border: 'none',
+      background: 'none',
+      cursor: 'pointer',
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 14,
+      fontWeight: 600,
+      textDecoration: linkCopied ? 'none' : 'underline',
+      textUnderlineOffset: 3,
+      color: 'var(--blush-deep)',
+      whiteSpace: 'nowrap'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-live": "polite"
+  }, linkCopied ? 'Link copied' : 'Copy link')))), /*#__PURE__*/React.createElement("div", {
     className: "results-scroll",
     style: {
       flex: 1,
@@ -3811,10 +3848,37 @@ function useBackToClose(onClose, enabled = true) {
     };
   }, [enabled]);
 }
+function copyTextFallback(text) {
+  // Fallback for iframes / non-secure contexts where navigator.clipboard fails
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+// Copies text, then calls done() if it worked
+function copyText(text, done) {
+  const fallback = () => {
+    if (copyTextFallback(text)) done();
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done).catch(fallback);else fallback();
+}
 
 // ── Shared links ──────────────────────────────────────────────────────────────
 // The URL mirrors what's on screen so it can be copied and sent:
-//   ?color=a02523                 matches for a color (wheel, photo, hex, list)
+//   ?color=a02523                 matches for a color (wheel, hex, list)
+//   ?samples=b44c60a03f52.c0566a  Photo match: each sample's shades, its one color first (photoLink); never the photo
 //   ?wheel=classic-red            a wheel color by name, whatever its hex is today (guides link here)
 //   ?brand=chanel&dupe=99+pirate  dupes for a product
 //   ?mode=dupe                    the dupe finder, nothing picked yet (older links; now /dupe-finder/)
@@ -3842,6 +3906,29 @@ const MODE_PAGES = {
 };
 const HOME_TITLE = 'Lipstick Color Finder: 24,000+ Lipsticks, Glosses & Balms';
 const PAGE_MODE = Object.keys(MODE_PAGES).find(m => window.location.pathname.startsWith(MODE_PAGES[m].path)) || null;
+
+// Photo match samples as ?samples=: a '.' between samples, so an empty one keeps its place. Each is a run of hex
+// codes, the sample's own color and then the other shades in its circle, since the results match all of them
+const PHOTO_LINK_SHADES = 60; // far more than a circle gives (about 30 at most)
+const photoLink = picks => picks.map(x => x ? x.shades.slice(0, PHOTO_LINK_SHADES).map(h => h.slice(1).toLowerCase()).join('') : '').join('.').replace(/\.+$/, '');
+function parsePhotoLink(text) {
+  const picks = NO_PICKS.map((_, i) => {
+    const run = text.split('.')[i] || '';
+    if (!/^([0-9a-f]{6})+$/i.test(run)) return null;
+    const shades = run.toLowerCase().match(/.{6}/g).slice(0, PHOTO_LINK_SHADES).map(h => '#' + h);
+    return {
+      hex: shades[0],
+      shades,
+      saveId: null,
+      name: ''
+    };
+  });
+  return picks.some(Boolean) ? picks : null;
+}
+const linkStepOf = q => {
+  const step = Number(q.get('step'));
+  return Number.isInteger(step) && step >= -2 && step <= 2 ? step : 0;
+};
 function parseSharedLink(search) {
   const q = new URLSearchParams(search);
   const color = q.get('color'),
@@ -3859,6 +3946,14 @@ function parseSharedLink(search) {
       } : null
     };
   }
+  // show=2: only Sample 2's results
+  const picks = parsePhotoLink(q.get('samples') || '');
+  if (picks) return {
+    type: 'photo',
+    picks,
+    show: picks[q.get('show') - 1] ? q.get('show') - 1 : 'all',
+    step: linkStepOf(q)
+  };
   // view=nearby (the shade pages' "Nearby shades"): the color chart opens on the color in its close-up, without results
   if (color && /^[0-9a-f]{6}$/i.test(color)) return {
     type: 'color',
@@ -3881,11 +3976,10 @@ function parseSharedLink(search) {
     const slug = RENAMED[wheel.toLowerCase()] || wheel.toLowerCase();
     const c = LIPSTICK_DATA.find(c => c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug);
     // step=-2..2 opens on that step of the tone strip (the shade pages' lighter/deeper squares)
-    const step = Number(q.get('step'));
     if (c) return {
       type: 'color',
       hex: c.hex.toLowerCase(),
-      step: Number.isInteger(step) && step >= -2 && step <= 2 ? step : 0
+      step: linkStepOf(q)
     };
   }
   if (brand && dupe) return {
@@ -4154,25 +4248,6 @@ function WishlistPanel({
     lines.push(`Saved from Lipstick Color Finder · ${new Date().toLocaleDateString()}`);
     return lines.join('\n');
   }
-  function copyTextFallback(text) {
-    // Fallback for iframes / non-secure contexts where navigator.clipboard fails
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.top = '0';
-      ta.style.left = '0';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return ok;
-    } catch (e) {
-      return false;
-    }
-  }
   function copyToClipboard() {
     window.gtag?.('event', 'share_wishlist', {
       method: 'copy_text'
@@ -4182,13 +4257,7 @@ function WishlistPanel({
       setCopied('text');
       setTimeout(() => setCopied(null), 2000);
     };
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done).catch(() => {
-        if (copyTextFallback(text)) done();
-      });
-    } else {
-      if (copyTextFallback(text)) done();
-    }
+    copyText(text, done);
   }
   function downloadTxt() {
     window.gtag?.('event', 'share_wishlist', {
@@ -4215,13 +4284,7 @@ function WishlistPanel({
       setCopied('link');
       setTimeout(() => setCopied(null), 2000);
     };
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(url).then(done).catch(() => {
-        if (copyTextFallback(url)) done();
-      });
-    } else {
-      if (copyTextFallback(url)) done();
-    }
+    copyText(url, done);
   }
   const exportActions = [{
     id: 'text',
@@ -5739,6 +5802,73 @@ function PhotoPicker({
       color: 'var(--espresso-mid)'
     }
   }, "Your photo stays on your device."), fileInput);
+  // 16px keeps iOS from zooming the page on focus
+  const nameInput = naming != null && /*#__PURE__*/React.createElement("input", {
+    key: naming,
+    value: samples[naming].name,
+    onChange: e => onName(naming, e.target.value),
+    maxLength: 60,
+    onBlur: () => samples[naming]?.name.trim() && window.gtag?.('event', 'photo_color_named'),
+    placeholder: "Saved. Name it in My Favorites",
+    "aria-label": `Name Sample ${naming + 1} in My Favorites`,
+    className: "photo-name",
+    style: {
+      flex: 1,
+      minWidth: 0,
+      height: 36,
+      padding: 0,
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 16,
+      color: 'var(--espresso)',
+      background: 'transparent',
+      border: 'none',
+      borderBottom: '1.5px solid var(--espresso)',
+      borderRadius: 0
+    }
+  });
+  const heart = (x, i) => /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => {
+      setSaving(i);
+      onSave(i);
+    },
+    "aria-pressed": !!x.saved,
+    "aria-label": `${x.saved ? 'Remove' : 'Save'} Sample ${i + 1} ${x.saved ? 'from' : 'to'} My Favorites`,
+    style: {
+      position: 'absolute',
+      right: 2,
+      top: 2,
+      width: 44,
+      height: 44,
+      padding: 0,
+      border: 'none',
+      background: 'none',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      cursor: 'pointer',
+      touchAction: 'manipulation'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    style: {
+      width: 30,
+      height: 30,
+      borderRadius: '50%',
+      background: '#fff',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: 'var(--blush-deep)',
+      fontSize: 17,
+      lineHeight: 1
+    }
+  }, x.saved ? HEART : '♡'));
+  const seeButton = samples.some(Boolean) && onSeeResults && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "photo-see",
+    onClick: onSeeResults
+  }, matchCount == null ? 'See matches' : `See ${matchCount} ${matchCount === 1 ? 'match' : 'matches'}`);
   if (!src) {
     const box = /*#__PURE__*/React.createElement("div", {
       onDragOver: e => {
@@ -5832,7 +5962,68 @@ function PhotoPicker({
         flexDirection: 'column',
         gap: 12
       }
-    }, box, /*#__PURE__*/React.createElement("h2", {
+    }, samples.some(Boolean) && /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        marginBottom: 8
+      }
+    }, /*#__PURE__*/React.createElement("h2", {
+      style: {
+        fontFamily: 'Gloock',
+        fontWeight: 400,
+        fontSize: 21,
+        color: 'var(--espresso)'
+      }
+    }, "Colors from a photo"), /*#__PURE__*/React.createElement("div", {
+      role: "group",
+      "aria-label": "Samples",
+      style: {
+        display: 'flex',
+        gap: 8
+      }
+    }, samples.map((x, i) => x && /*#__PURE__*/React.createElement("div", {
+      key: i,
+      "data-link-sample": true,
+      style: {
+        position: 'relative',
+        flex: '1 1 0',
+        minWidth: 0,
+        maxWidth: 122,
+        padding: '6px 6px 8px',
+        borderRadius: 12,
+        background: '#fff',
+        border: '2px solid var(--border)',
+        textAlign: 'center',
+        fontFamily: 'Hanken Grotesk',
+        color: 'var(--espresso)'
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        display: 'block',
+        height: 44,
+        marginBottom: 6,
+        borderRadius: 7,
+        background: x.hex
+      }
+    }), /*#__PURE__*/React.createElement("span", {
+      style: {
+        display: 'block',
+        fontSize: 14,
+        fontWeight: 600
+      }
+    }, `Sample ${i + 1}`), /*#__PURE__*/React.createElement("span", {
+      style: {
+        display: 'block',
+        fontSize: 13,
+        color: 'var(--text-muted)'
+      }
+    }, /*#__PURE__*/React.createElement(NoTr, null, x.hex.toUpperCase())), onSave && heart(x, i)))), nameInput && /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex'
+      }
+    }, nameInput), seeButton), box, !samples.some(Boolean) && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h2", {
       style: {
         fontFamily: 'Gloock',
         fontWeight: 400,
@@ -5840,7 +6031,7 @@ function PhotoPicker({
         color: 'var(--espresso)',
         marginTop: 8
       }
-    }, "Where to tap"), /*#__PURE__*/React.createElement(WhereToTap, null));
+    }, "Where to tap"), /*#__PURE__*/React.createElement(WhereToTap, null)));
   }
   const hint = samples[active] ? `Tap again to move Sample ${active + 1}.` : samples.some(Boolean) ? `Tap another well-lit part for Sample ${active + 1}.` : 'Tap a well-lit part of the lips.';
   const changePhoto = /*#__PURE__*/React.createElement("button", {
@@ -6111,32 +6302,7 @@ function PhotoPicker({
       fontWeight: 600,
       color: 'var(--blush-deep)'
     }
-  }, "We couldn't open that file. Try a JPG or PNG.") : naming != null ?
-  /*#__PURE__*/
-  // 16px keeps iOS from zooming the page on focus
-  React.createElement("input", {
-    key: naming,
-    value: samples[naming].name,
-    onChange: e => onName(naming, e.target.value),
-    maxLength: 60,
-    onBlur: () => samples[naming]?.name.trim() && window.gtag?.('event', 'photo_color_named'),
-    placeholder: "Saved. Name it in My Favorites",
-    "aria-label": `Name Sample ${naming + 1} in My Favorites`,
-    className: "photo-name",
-    style: {
-      flex: 1,
-      minWidth: 0,
-      height: 36,
-      padding: 0,
-      fontFamily: 'Hanken Grotesk',
-      fontSize: 16,
-      color: 'var(--espresso)',
-      background: 'transparent',
-      border: 'none',
-      borderBottom: '1.5px solid var(--espresso)',
-      borderRadius: 0
-    }
-  }) : /*#__PURE__*/React.createElement("p", {
+  }, "We couldn't open that file. Try a JPG or PNG.") : naming != null ? nameInput : /*#__PURE__*/React.createElement("p", {
     "aria-live": "polite",
     style: {
       fontFamily: 'Hanken Grotesk',
@@ -6228,44 +6394,7 @@ function PhotoPicker({
       fontSize: 13,
       color: 'var(--text-muted)'
     }
-  }, x ? /*#__PURE__*/React.createElement(NoTr, null, x.hex.toUpperCase()) : 'Empty')), x && onSave && /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    onClick: () => {
-      setSaving(i);
-      onSave(i);
-    },
-    "aria-pressed": !!x.saved,
-    "aria-label": `${x.saved ? 'Remove' : 'Save'} Sample ${i + 1} ${x.saved ? 'from' : 'to'} My Favorites`,
-    style: {
-      position: 'absolute',
-      right: 2,
-      top: 2,
-      width: 44,
-      height: 44,
-      padding: 0,
-      border: 'none',
-      background: 'none',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      cursor: 'pointer',
-      touchAction: 'manipulation'
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    style: {
-      width: 30,
-      height: 30,
-      borderRadius: '50%',
-      background: '#fff',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: 'var(--blush-deep)',
-      fontSize: 17,
-      lineHeight: 1
-    }
-  }, x.saved ? HEART : '♡'))))), slots &&
+  }, x ? /*#__PURE__*/React.createElement(NoTr, null, x.hex.toUpperCase()) : 'Empty')), x && onSave && heart(x, i)))), slots &&
   /*#__PURE__*/
   // Holds its space while there is nothing to clear, so the buttons under it stay put
   React.createElement("button", {
@@ -6290,11 +6419,7 @@ function PhotoPicker({
       textUnderlineOffset: 3,
       color: 'var(--blush-deep)'
     }
-  }, "Clear samples"), samples.some(Boolean) && onSeeResults && /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    className: "photo-see",
-    onClick: onSeeResults
-  }, matchCount == null ? 'See matches' : `See ${matchCount} ${matchCount === 1 ? 'match' : 'matches'}`));
+  }, "Clear samples"), seeButton);
 }
 
 // ── Hex Picker ──────────────────────────────────────────────────────────
@@ -10597,6 +10722,7 @@ function App() {
     // 'landing' | 'wheel' | 'photo' | 'hex' | 'dupe' | 'list'
     if (initialLink?.type === 'color') return initialWheelColor ? 'wheel' : 'hex';
     if (initialLink?.type === 'dupe') return 'dupe';
+    if (initialLink?.type === 'photo') return 'photo';
     if (initialLink?.type === 'favorites') return initialFavorite ? 'list' : 'wheel';
     if (PAGE_MODE) return PAGE_MODE;
     try {
@@ -10608,9 +10734,9 @@ function App() {
   // Photo match: up to 3 samples, each { hex, shades, saveId, name } or null while empty. hex is the sample's one
   // color (shown and saved), shades the ones inside its circle, which the results match. saveId is the color's brand
   // ('photo:<id>') once saved; moving a sample starts it over, and the saved color stays in My Favorites.
-  const [photoPicks, setPhotoPicks] = useState(NO_PICKS);
+  const [photoPicks, setPhotoPicks] = useState(initialLink?.picks || NO_PICKS);
   const [photoSlot, setPhotoSlot] = useState(0); // the sample a tap on the photo fills or moves
-  const [photoView, setPhotoView] = useState('all'); // whose results show: 'all', or one sample's index
+  const [photoView, setPhotoView] = useState(initialLink?.show ?? 'all'); // whose results show: 'all', or one sample's index
   const [photoCount, setPhotoCount] = useState(null); // matches listed, for the button under the photo
   const photoTaken = photoPicks.map((x, i) => x && {
     ...x,
@@ -11165,7 +11291,7 @@ function App() {
       ramp
     };
   }, [selectedColor?.id, selectedColor?.hex, !!selectedColor?.samples, mode, dataReady]);
-  // A wheel link's step is used once, after the catalogue loads (until then no step counts as having lipsticks)
+  // A wheel or Photo match link's step is used once, after the catalogue loads (until then no step counts as having lipsticks)
   const linkStep = React.useRef(initialLink?.step || 0);
   React.useEffect(() => {
     let i = toneRamp ? toneRamp.anchorIdx : null;
@@ -11212,9 +11338,8 @@ function App() {
     return () => clearTimeout(timer);
   }, [effectiveColor?.id, effectiveColor?.hex]);
 
-  // Mirror what's on screen in the URL so it can be copied and shared
-  useEffect(() => {
-    if (dupeProduct || mode !== 'dupe') dupeLinkPending.current = false;
+  // The address of what's on screen
+  function viewUrl() {
     const q = new URLSearchParams();
     if (sharedListKeys) sharedListKeys.forEach(k => q.append('item', `${k.brand}|${k.shade}`));else if (mode === 'dupe' && dupeProduct) {
       q.set('brand', dupeProduct.brand);
@@ -11225,14 +11350,34 @@ function App() {
     } else if (mode === 'list') {
       q.set('mode', 'favorites');
       if (selectedColor?.item) q.set('pick', selectedColor.sourceKey);
+    } else if (mode === 'photo') {
+      if (photoTaken.length) q.set('samples', photoLink(photoPicks));
+      if (photoTaken.length > 1 && !photoAll) q.set('show', photoOne.i + 1);
+      // (a link's own step waits in linkStep until the catalogue loads)
+      const step = linkStep.current || (onAnchor ? 0 : toneIdx - toneRamp.anchorIdx);
+      if (photoTaken.length && step) q.set('step', step);
     }
     // (the chart's opening results stay out of the URL until the visitor picks a color)
-    else if (mode !== 'dupe' && effectiveColor && !effectiveColor.samples && (mode !== 'hex' || chartPicked)) q.set('color', effectiveColor.hex.slice(1).toLowerCase());else if (mode === 'hex' && chartPicked && chartLinkHex) q.set('color', chartLinkHex.slice(1).toLowerCase());
-    if (q.has('color') || q.has('dupe') || q.has('pick')) filterParams.forEach(([k, v]) => q.append(k, v));
+    else if (mode !== 'dupe' && effectiveColor && (mode !== 'hex' || chartPicked)) q.set('color', effectiveColor.hex.slice(1).toLowerCase());else if (mode === 'hex' && chartPicked && chartLinkHex) q.set('color', chartLinkHex.slice(1).toLowerCase());
+    if (q.has('color') || q.has('samples') || q.has('dupe') || q.has('pick')) filterParams.forEach(([k, v]) => q.append(k, v));
     if (mode === 'hex' && CHART_WIDE && q.has('color')) q.set('range', 'wide');
     const search = q.toString() ? `?${q}` : '';
     const path = MODE_PAGES[mode]?.path || '/';
-    const url = path + search + window.location.hash;
+    return {
+      q,
+      path,
+      url: path + search + window.location.hash
+    };
+  }
+
+  // Mirror what's on screen in the URL so it can be copied and shared
+  useEffect(() => {
+    if (dupeProduct || mode !== 'dupe') dupeLinkPending.current = false;
+    const {
+      q,
+      path,
+      url
+    } = viewUrl();
     const write = () => {
       // Compared decoded: links write a space as %20 and URLSearchParams as +, and rewriting one to the
       // other looks like a redirect to Google
@@ -11247,10 +11392,16 @@ function App() {
     const push = () => history.pushState({
       mode
     }, '', url);
-    if (!newTool) write();else if (backNav.leaving || backNav.skip) backNav.afterLeave = push; // a panel closed by the same click goes first
+    let wait;
+    // Photo match waits for a pause: dragging the circle's size changes the shades at every step, and Safari
+    // refuses more than 100 address changes in 30 seconds
+    if (!newTool) {
+      if (mode === 'photo') wait = setTimeout(write, 300);else write();
+    } else if (backNav.leaving || backNav.skip) backNav.afterLeave = push; // a panel closed by the same click goes first
     else push();
     document.title = MODE_PAGES[mode]?.title || HOME_TITLE;
-  }, [sharedListKeys, mode, dupeProduct, effectiveColor?.hex, !!effectiveColor?.samples, selectedColor?.sourceKey, dataReady, filterParams, chartPicked, chartLinkHex]);
+    return () => clearTimeout(wait);
+  }, [sharedListKeys, mode, dupeProduct, effectiveColor?.hex, photoKey, photoView, toneIdx, selectedColor?.sourceKey, dataReady, filterParams, chartPicked, chartLinkHex]);
 
   // Back or Forward onto another tool's entry: show that tool, nothing picked
   const [firstMode] = useState(mode);
@@ -11379,6 +11530,7 @@ function App() {
     hideMatch: mode === 'wheel',
     keepFilters: mode === 'wheel',
     onCount: mode === 'photo' ? setPhotoCount : null,
+    linkUrl: mode === 'photo' ? () => window.location.origin + viewUrl().url : null,
     photoChips: photoChips,
     onPhotoChip: k => {
       setPhotoView(k);
