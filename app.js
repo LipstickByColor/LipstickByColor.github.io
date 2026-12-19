@@ -1514,6 +1514,391 @@ function searchBrands(query, brands) {
   })).filter(x => x.d <= max).sort((x, y) => x.d - y.d).map(x => x.b);
 }
 
+// ── Filters in the color chart's results sheet ───────────────────────────────
+// Stacked layout only. The sheet (ShadeSheet) owns the header and the panel's open state; the results own the
+// filters. ResultsTable draws the header's Filters button and this panel into the sheet through this context
+// (null anywhere else, where the filters are the usual row of menus).
+const SheetContext = React.createContext(null);
+const SHEET_TYPE = {
+  title: 19,
+  body: 15,
+  label: 13
+};
+const sheetChip = on => ({
+  minHeight: 40,
+  padding: '0 15px',
+  borderRadius: 20,
+  cursor: 'pointer',
+  fontFamily: 'Hanken Grotesk',
+  fontSize: SHEET_TYPE.body,
+  border: `1.5px solid ${on ? 'var(--espresso)' : 'var(--border)'}`,
+  background: on ? 'var(--espresso)' : '#fff',
+  color: on ? '#fff' : 'var(--espresso)',
+  fontWeight: on ? 600 : 400,
+  whiteSpace: 'nowrap'
+});
+const sheetLink = {
+  minHeight: 44,
+  padding: '0 6px',
+  border: 'none',
+  background: 'none',
+  cursor: 'pointer',
+  flex: 'none',
+  fontFamily: 'Hanken Grotesk',
+  fontSize: SHEET_TYPE.body,
+  fontWeight: 600,
+  color: 'var(--blush-deep)'
+};
+const sheetIcon = {
+  flex: 'none',
+  width: 44,
+  height: 44,
+  border: 'none',
+  borderRadius: '50%',
+  background: 'none',
+  cursor: 'pointer',
+  fontFamily: 'Hanken Grotesk',
+  fontSize: 22,
+  lineHeight: 1,
+  color: 'var(--espresso)'
+};
+function SheetTick({
+  on
+}) {
+  return /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    style: {
+      width: 20,
+      height: 20,
+      borderRadius: 6,
+      flex: 'none',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      border: `1.5px solid ${on ? 'var(--espresso)' : 'var(--text-muted)'}`,
+      background: on ? 'var(--espresso)' : '#fff',
+      color: '#fff',
+      fontSize: 13,
+      lineHeight: 1
+    }
+  }, on ? '✓' : '');
+}
+// groups: [{ key, label, note, options:[{ value, label }], active, toggle, clear }]; toggles: [{ label, on, toggle }]
+// brands: { all, active, counts, toggle, clear }, on a screen of their own since there can be over a hundred
+function SheetFilterPanel({
+  groups,
+  brands,
+  toggles,
+  count,
+  onClearAll,
+  onClose
+}) {
+  const [brandsOpen, setBrandsOpen] = React.useState(false);
+  const [query, setQuery] = React.useState('');
+  // Picked brands lead the list; the order is set when it opens, so rows don't move as they're tapped
+  const [lead, setLead] = React.useState([]);
+  const first = React.useRef(null),
+    body = React.useRef(null),
+    brandRow = React.useRef(null);
+  useBackToClose(onClose);
+  useBackToClose(() => closeBrands(), brandsOpen);
+  React.useEffect(() => {
+    first.current?.focus({
+      preventScroll: true
+    });
+  }, [brandsOpen]);
+  React.useEffect(() => {
+    if (brandsOpen && body.current) body.current.scrollTop = 0;
+  }, [query, brandsOpen]);
+  function openBrands() {
+    setLead(brands.active);
+    setQuery('');
+    setBrandsOpen(true);
+  }
+  function closeBrands() {
+    setBrandsOpen(false);
+    setTimeout(() => brandRow.current?.focus(), 0);
+  }
+  const listed = query.trim() ? searchBrands(query, brands.all) : [...lead.filter(b => brands.all.includes(b)), ...brands.all.filter(b => !lead.includes(b))];
+  const section = {
+    padding: '14px 0',
+    borderBottom: '1px solid var(--border)'
+  };
+  const heading = {
+    fontFamily: 'Hanken Grotesk',
+    fontSize: SHEET_TYPE.body,
+    fontWeight: 600,
+    color: 'var(--espresso)'
+  };
+  const groupEl = g => /*#__PURE__*/React.createElement("div", {
+    key: g.key,
+    role: "group",
+    "aria-label": g.label,
+    style: section
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: 24,
+      marginBottom: 10
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: heading
+  }, g.label), g.active.length > 0 && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    "aria-label": `Clear ${g.label}`,
+    onClick: g.clear,
+    style: {
+      ...sheetLink,
+      margin: '-10px 0'
+    }
+  }, "Clear")), g.note && /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: SHEET_TYPE.label,
+      lineHeight: 1.4,
+      color: 'var(--espresso-mid)',
+      margin: '0 0 10px'
+    }
+  }, g.note), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: 8
+    }
+  }, g.options.map(o => {
+    const on = g.active.includes(o.value);
+    return /*#__PURE__*/React.createElement("button", {
+      key: o.value,
+      type: "button",
+      "aria-pressed": on,
+      onClick: () => g.toggle(o.value),
+      style: sheetChip(on)
+    }, o.label);
+  })));
+  const anyOn = groups.some(g => g.active.length) || brands.active.length > 0 || toggles.some(t => t.clears && t.on);
+  return /*#__PURE__*/React.createElement("div", {
+    className: "sheet-filters",
+    role: "dialog",
+    "aria-label": brandsOpen ? 'Brands' : 'Filters',
+    onKeyDown: e => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (brandsOpen) closeBrands();else onClose();
+      }
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 'none',
+      display: 'flex',
+      alignItems: 'center',
+      gap: 6,
+      padding: brandsOpen ? '10px 12px 6px 6px' : '10px 8px 6px 16px',
+      borderBottom: brandsOpen ? 'none' : '1px solid var(--border)'
+    }
+  }, brandsOpen && /*#__PURE__*/React.createElement("button", {
+    ref: first,
+    type: "button",
+    "aria-label": "Back to filters",
+    onClick: closeBrands,
+    style: sheetIcon
+  }, "\u2039"), /*#__PURE__*/React.createElement("h3", {
+    style: {
+      flex: 1,
+      fontFamily: 'Gloock',
+      fontWeight: 400,
+      fontSize: SHEET_TYPE.title,
+      lineHeight: 1.1
+    }
+  }, brandsOpen ? 'Brand' : 'Filters'), brandsOpen ? brands.active.length > 0 && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: brands.clear,
+    style: sheetLink
+  }, `Clear ${brands.active.length}`) : anyOn && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: onClearAll,
+    style: sheetLink
+  }, "Clear all"), !brandsOpen && /*#__PURE__*/React.createElement("button", {
+    ref: first,
+    type: "button",
+    "aria-label": "Close filters",
+    onClick: onClose,
+    style: sheetIcon
+  }, "\xD7")), brandsOpen && /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 'none',
+      padding: '0 16px 12px',
+      borderBottom: '1px solid var(--border)'
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "search",
+    value: query,
+    onChange: e => setQuery(e.target.value),
+    placeholder: "Search brands",
+    "aria-label": "Search brands",
+    style: {
+      width: '100%',
+      boxSizing: 'border-box',
+      height: 44,
+      padding: '0 16px',
+      borderRadius: 22,
+      border: '1.5px solid var(--border)',
+      background: 'var(--cream)',
+      color: 'var(--espresso)',
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 16
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    ref: body,
+    className: "sheet-filters-scroll",
+    style: {
+      flex: 1,
+      minHeight: 0,
+      overflowY: 'auto',
+      padding: '0 16px'
+    }
+  }, brandsOpen ? listed.length ? listed.map(b => {
+    const on = brands.active.includes(b);
+    return /*#__PURE__*/React.createElement("button", {
+      key: b,
+      type: "button",
+      role: "checkbox",
+      "aria-checked": on,
+      onClick: () => brands.toggle(b),
+      style: {
+        width: '100%',
+        minHeight: 46,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        padding: 0,
+        textAlign: 'left',
+        cursor: 'pointer',
+        border: 'none',
+        borderBottom: '1px solid var(--cream-dark)',
+        background: 'none',
+        fontFamily: 'Hanken Grotesk',
+        fontSize: SHEET_TYPE.body,
+        fontWeight: on ? 600 : 400,
+        color: 'var(--espresso)'
+      }
+    }, /*#__PURE__*/React.createElement(SheetTick, {
+      on: on
+    }), /*#__PURE__*/React.createElement("span", {
+      style: {
+        flex: 1,
+        minWidth: 0
+      }
+    }, /*#__PURE__*/React.createElement(NoTr, null, brandName(b))), /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: SHEET_TYPE.label,
+        fontWeight: 400,
+        color: 'var(--espresso-mid)'
+      }
+    }, brands.counts[b] || 0));
+  }) : /*#__PURE__*/React.createElement("p", {
+    style: {
+      padding: '20px 0',
+      fontSize: SHEET_TYPE.body,
+      color: 'var(--espresso-mid)'
+    }
+  }, "No brands match.") : /*#__PURE__*/React.createElement(React.Fragment, null, groups.filter(g => g.key === 'price').map(groupEl), brands.all.length > 1 || brands.active.length ? /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...section,
+      padding: brands.active.length ? '4px 0 14px' : '4px 0'
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    ref: brandRow,
+    type: "button",
+    onClick: openBrands,
+    style: {
+      width: '100%',
+      minHeight: 44,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: 0,
+      border: 'none',
+      background: 'none',
+      cursor: 'pointer',
+      ...heading
+    }
+  }, /*#__PURE__*/React.createElement("span", null, "Brand"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 10,
+      fontWeight: 400,
+      color: 'var(--espresso-mid)'
+    }
+  }, brands.active.length ? `${brands.active.length} selected` : 'All', /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    style: {
+      fontSize: 22,
+      lineHeight: 1
+    }
+  }, "\u203A"))), brands.active.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginTop: 4
+    }
+  }, brands.active.map(b => /*#__PURE__*/React.createElement("button", {
+    key: b,
+    type: "button",
+    "aria-label": `Remove ${brandName(b)}`,
+    onClick: () => brands.toggle(b),
+    style: sheetChip(true)
+  }, /*#__PURE__*/React.createElement(NoTr, null, brandName(b)), " ", /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    style: {
+      marginLeft: 4
+    }
+  }, "\xD7"))))) : null, groups.filter(g => g.key !== 'price').map(groupEl), /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: '6px 0'
+    }
+  }, toggles.map(t => /*#__PURE__*/React.createElement("button", {
+    key: t.label,
+    type: "button",
+    role: "checkbox",
+    "aria-checked": t.on,
+    onClick: t.toggle,
+    style: {
+      width: '100%',
+      minHeight: 44,
+      display: 'flex',
+      alignItems: 'center',
+      gap: 12,
+      padding: 0,
+      border: 'none',
+      background: 'none',
+      cursor: 'pointer',
+      fontFamily: 'Hanken Grotesk',
+      fontSize: SHEET_TYPE.body,
+      color: 'var(--espresso)'
+    }
+  }, /*#__PURE__*/React.createElement(SheetTick, {
+    on: t.on
+  }), t.label))))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 'none',
+      padding: '10px 16px calc(12px + env(safe-area-inset-bottom))',
+      borderTop: '1px solid var(--border)'
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: onClose,
+    style: {
+      ...EXPLORER_CTA,
+      width: '100%',
+      minHeight: 46
+    }
+  }, count ? `Show ${count} ${count === 1 ? 'result' : 'results'}` : 'No results')));
+}
+
 // ── Results scroll depth ─────────────────────────────────────────────────────
 // results_scroll: how far down a set of results visitors scroll. Each depth (25, 50, 75 and 100, the last card)
 // is sent at most once per set of results (a new color), with the tool and how many results were showing.
@@ -1651,18 +2036,17 @@ function ResultsTable({
   presetFilters,
   onFiltersChange,
   hideHeader,
-  collapsibleFilters,
   hideMatch,
   keepFilters,
   onCount,
   photoChips,
   onPhotoChip
 }) {
+  const sheet = React.useContext(SheetContext); // the color chart's results sheet on phones, else null
   const samples = selectedColor?.samples; // set when a photo's samples are shown together
   const uiSource = samples ? 'photo_all' : DETAIL_SOURCES[selectedColor?.id] || 'wheel';
   const sampleKey = samples?.map(x => x.hex).join();
   const [activeBrands, setActiveBrands] = React.useState([]);
-  const [filtersShown, setFiltersShown] = React.useState(false);
   const [activeTones, setActiveTones] = React.useState([]);
   const [activeTiers, setActiveTiers] = React.useState([]);
   const [activeFinishes, setActiveFinishes] = React.useState([]);
@@ -1802,6 +2186,16 @@ function ResultsTable({
   React.useEffect(() => {
     onCount?.(selectedColor ? filtered.length : null);
   }, [onCount, selectedColor?.hex, filtered.length]);
+  // The sheet's header says how many results the filters leave
+  const unfiltered = matches.filter(shown).length,
+    setSheetCount = sheet?.setCount;
+  React.useEffect(() => {
+    setSheetCount?.(matches.length ? {
+      n: filtered.length,
+      of: unfiltered
+    } : null);
+    return () => setSheetCount?.(null);
+  }, [setSheetCount, filtered.length, unfiltered, matches.length]);
   const listRef = React.useRef(null);
   useResultsScroll(listRef, `${selectedColor?.id}|${selectedColor?.hex}|${sampleKey}|${seeAll}`, listed.length, uiSource);
 
@@ -2185,8 +2579,110 @@ function ResultsTable({
         letterSpacing: '0.03em'
       }
     }, `No lipsticks that ${noLight && noDeep ? 'light or that deep' : noLight ? 'light' : 'deep'}`);
-  })()), (orderedTones.length >= 1 || allBrands.length > 1 || allTiers.length > 1 || allFormats.length > 1 || hasDiscontinued || otherFilters > 0) && /*#__PURE__*/React.createElement("div", {
-    className: `results-filters${collapsibleFilters && !filtersShown ? ' filters-collapsed' : ''}`,
+  })()), sheet?.button && ReactDOM.createPortal(/*#__PURE__*/React.createElement("button", {
+    type: "button",
+    "aria-haspopup": "dialog",
+    "aria-expanded": sheet.filtersOpen,
+    onClick: () => sheet.setFiltersOpen(true),
+    style: {
+      height: 44,
+      padding: 0,
+      border: 'none',
+      background: 'none',
+      cursor: 'pointer',
+      fontFamily: 'Hanken Grotesk'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 7,
+      height: 34,
+      padding: '0 12px',
+      borderRadius: 17,
+      boxSizing: 'border-box',
+      border: `1.5px solid ${otherFilters ? 'var(--espresso)' : 'var(--border)'}`,
+      fontSize: SHEET_TYPE.label,
+      fontWeight: 600,
+      color: 'var(--espresso)'
+    }
+  }, "Filters", otherFilters > 0 && /*#__PURE__*/React.createElement("span", {
+    style: {
+      background: 'var(--espresso)',
+      color: '#fff',
+      fontSize: 11,
+      padding: '1px 6px',
+      borderRadius: 20,
+      lineHeight: 1.6
+    }
+  }, otherFilters))), sheet.button), sheet?.panel && sheet.filtersOpen && ReactDOM.createPortal(/*#__PURE__*/React.createElement(SheetFilterPanel, {
+    groups: [{
+      key: 'price',
+      label: 'Price',
+      options: allTiers.map(t => ({
+        value: t,
+        label: t
+      })),
+      active: activeTiers,
+      toggle: toggleTier,
+      clear: () => setActiveTiers([])
+    }, {
+      key: 'format',
+      label: 'Format',
+      options: allFormats.map(f => ({
+        value: f,
+        label: formatMenuLabel(f)
+      })),
+      active: activeFormats,
+      toggle: toggleFormat,
+      clear: () => setActiveFormats([])
+    }, {
+      key: 'finish',
+      label: 'Finish',
+      options: allFinishes.map(f => ({
+        value: f,
+        label: finishMenuLabel(f)
+      })),
+      active: activeFinishes,
+      toggle: toggleFinish,
+      clear: () => setActiveFinishes([]),
+      note: allFinishes.includes('Unlisted') && 'Finish isn\'t listed for every product — "Unlisted" includes those.'
+    }, {
+      key: 'undertone',
+      label: 'Undertone',
+      options: orderedTones.map(t => ({
+        value: t,
+        label: t[0].toUpperCase() + t.slice(1)
+      })),
+      active: activeTones,
+      toggle: toggleTone,
+      clear: () => setActiveTones([])
+    }].filter(g => g.options.length > 1 || g.active.length),
+    brands: {
+      all: allBrands,
+      active: activeBrands,
+      toggle: toggleBrand,
+      clear: () => setActiveBrands([]),
+      counts: brandPool.reduce((n, p) => {
+        n[p.brand] = (n[p.brand] || 0) + 1;
+        return n;
+      }, {})
+    },
+    toggles: [...(offerLongLasting ? [{
+      label: 'Long-lasting',
+      on: longLasting,
+      toggle: toggleLongLasting,
+      clears: true
+    }] : []), ...(hasDiscontinued ? [{
+      label: 'Hide discontinued',
+      on: hideDiscontinued,
+      toggle: toggleDiscontinued
+    }] : [])],
+    count: filtered.length,
+    onClearAll: clearFilters,
+    onClose: () => sheet.setFiltersOpen(false)
+  }), sheet.panel), !sheet && (orderedTones.length >= 1 || allBrands.length > 1 || allTiers.length > 1 || allFormats.length > 1 || hasDiscontinued || otherFilters > 0) && /*#__PURE__*/React.createElement("div", {
+    className: "results-filters",
     style: {
       display: 'flex',
       flexWrap: 'wrap',
@@ -2204,48 +2700,7 @@ function ResultsTable({
       fontFamily: 'Hanken Grotesk',
       marginRight: 2
     }
-  }, "Filter"), collapsibleFilters && /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    className: "filter-toggle",
-    "aria-expanded": filtersShown,
-    onClick: () => {
-      setOpenFilter(null);
-      setFiltersShown(v => !v);
-    },
-    style: {
-      alignItems: 'center',
-      gap: 7,
-      fontSize: 11,
-      padding: '5px 12px',
-      borderRadius: 20,
-      border: `1.5px solid ${otherFilters ? 'var(--espresso-mid)' : 'var(--border)'}`,
-      background: otherFilters ? 'rgba(92,61,48,0.08)' : filtersShown ? 'var(--cream-dark)' : 'transparent',
-      color: otherFilters ? 'var(--espresso-mid)' : 'var(--text-muted)',
-      cursor: 'pointer',
-      fontFamily: 'Hanken Grotesk',
-      fontWeight: otherFilters ? 500 : 400,
-      letterSpacing: '0.06em',
-      textTransform: 'uppercase',
-      transition: 'all 0.15s'
-    }
-  }, "Filters", otherFilters > 0 && /*#__PURE__*/React.createElement("span", {
-    style: {
-      background: 'var(--espresso-mid)',
-      color: '#fff',
-      fontSize: 11,
-      padding: '1px 6px',
-      borderRadius: 20,
-      lineHeight: 1.6
-    }
-  }, otherFilters), /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    style: {
-      fontSize: 10,
-      opacity: 0.55,
-      transform: filtersShown ? 'rotate(180deg)' : 'none',
-      transition: 'transform 0.15s'
-    }
-  }, "\u25BC")), (allTiers.length > 1 || activeTiers.length > 0) && /*#__PURE__*/React.createElement(FilterDropdown, {
+  }, "Filter"), (allTiers.length > 1 || activeTiers.length > 0) && /*#__PURE__*/React.createElement(FilterDropdown, {
     label: "Price",
     count: activeTiers.length,
     isOpen: openFilter === 'Price',
@@ -2528,7 +2983,6 @@ function ResultsTable({
       lineHeight: 1
     }
   }, hideDiscontinued ? '✓' : ''), "Hide discontinued"), otherFilters > 0 && /*#__PURE__*/React.createElement("div", {
-    className: "filter-summary",
     style: {
       display: 'flex',
       alignItems: 'center',
@@ -4184,6 +4638,7 @@ function ComparisonTray({
   const [expanded, setExpanded] = useState(false);
   const isVisible = pinnedItems.length > 0;
   return /*#__PURE__*/React.createElement("div", {
+    className: "comparison-tray",
     style: {
       position: 'fixed',
       bottom: 0,
@@ -8165,8 +8620,11 @@ function ShadeCard({
 }
 
 // The results for the pick. Stacked layout: a sheet over the bottom of the screen (`.shade-sheet` in
-// index.html) with the map still in use above it; swipe its header down, press × or Escape to close.
+// index.html) with the map still in use above it. Scrolling the results raises it over the map (`tall`), once;
+// back at the top of the list, a tap on the handle or a swipe down on the header lowers it. From its low
+// height, swipe the header down, press × or Escape to close. The filters open as a panel over the raised sheet.
 // On desktop the header is hidden and the results sit under the card.
+const SHEET_MOVE_MS = 280; // the height transition in index.html
 function ShadeSheet({
   color,
   info,
@@ -8178,26 +8636,77 @@ function ShadeSheet({
   const TYPE = EXPLORER_TYPE,
     summary = shadeSummary(info);
   const [dy, setDy] = useState(0);
-  const drag = React.useRef(null);
-  const closeBtn = React.useRef(null);
-  const [isSheet] = useState(() => window.innerWidth <= 900);
+  const [tall, setTall] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [count, setCount] = useState(null);
+  const [button, setButton] = useState(null),
+    [panel, setPanel] = useState(null);
+  const drag = React.useRef(null),
+    body = React.useRef(null),
+    closeBtn = React.useRef(null);
+  // Scroll events the height change itself causes don't move the sheet again
+  const still = React.useRef(0);
+  const [isSheet, setIsSheet] = useState(() => window.innerWidth <= 900);
+  useEffect(() => {
+    const onResize = () => setIsSheet(window.innerWidth <= 900);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   useBackToClose(onClose, isSheet);
   useEffect(() => {
     if (window.innerWidth <= 900) closeBtn.current?.focus({
       preventScroll: true
     });
   }, []);
-  const endDrag = () => {
-    if (!drag.current) return;
-    drag.current = null;
-    if (dy > 80) onClose();else setDy(0);
+  const resize = up => {
+    still.current = performance.now() + SHEET_MOVE_MS + 120;
+    setTall(up);
   };
+  const openFilters = React.useCallback(open => {
+    still.current = performance.now() + SHEET_MOVE_MS + 120;
+    setFiltersOpen(open);
+    if (!open) setTimeout(() => button?.querySelector('button')?.focus({
+      preventScroll: true
+    }), 0);
+  }, [button]);
+  const onScroll = e => {
+    const el = e.currentTarget;
+    if (!isSheet || e.target !== el || performance.now() < still.current) return;
+    if (!tall && el.scrollTop > 8) resize(true);
+    // A list short enough to fit the raised sheet is always at its top, so only the header lowers it then
+    else if (tall && el.scrollTop <= 0 && el.scrollHeight > el.clientHeight + 1) resize(false);
+  };
+  const lower = () => {
+    if (body.current) body.current.scrollTop = 0;
+    resize(false);
+  };
+  const endDrag = e => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    if (e.type === 'pointerup' && d.grab && Math.abs(e.clientY - d.y) < 6) {
+      if (tall) lower();else resize(true);
+    } else if (dy > (tall ? 40 : 80)) {
+      if (tall) lower();else {
+        onClose();
+        return;
+      }
+    }
+    setDy(0);
+  };
+  const context = React.useMemo(() => isSheet ? {
+    button,
+    panel,
+    setCount,
+    filtersOpen,
+    setFiltersOpen: openFilters
+  } : null, [isSheet, button, panel, filtersOpen, openFilters]);
   return /*#__PURE__*/React.createElement("section", {
-    className: `shade-sheet${pinned ? ' tray-open' : ''}`,
+    className: `shade-sheet${pinned ? ' tray-open' : ''}${tall || filtersOpen ? ' tall' : ''}`,
     role: "region",
     "aria-labelledby": "shade-sheet-title",
     onKeyDown: e => {
-      if (e.key === 'Escape' && window.innerWidth <= 900) {
+      if (e.key === 'Escape' && !e.defaultPrevented && isSheet) {
         e.preventDefault();
         onClose();
       }
@@ -8206,43 +8715,47 @@ function ShadeSheet({
       transform: dy ? `translateY(${dy}px)` : undefined,
       // desktop: results for the last color stay, faded, until the moved dot's results replace them; the fade
       // waits 0.2s so a click, whose results come at once, doesn't flash it
-      transition: drag.current ? 'none' : `transform 0.2s ease, opacity ${pending ? '0.15s ease 0.2s' : '0.1s ease'}`,
+      transition: drag.current ? 'none' : isSheet ? undefined : `opacity ${pending ? '0.15s ease 0.2s' : '0.1s ease'}`,
       opacity: pending && !isSheet ? 0.45 : undefined
     }
   }, /*#__PURE__*/React.createElement("div", {
     className: "shade-sheet-head",
     onPointerDown: e => {
-      if (e.target.closest('button')) return;
+      const grab = !!e.target.closest('.shade-sheet-grab');
+      if (!grab && e.target.closest('button')) return;
       drag.current = {
-        y: e.clientY
+        y: e.clientY,
+        grab
       };
       e.currentTarget.setPointerCapture(e.pointerId);
     },
     onPointerMove: e => {
-      if (drag.current) setDy(Math.max(0, e.clientY - drag.current.y));
+      if (!drag.current) return;
+      const d = e.clientY - drag.current.y;
+      if (!tall && d < -24) {
+        drag.current = null;
+        setDy(0);
+        resize(true);
+      } else setDy(Math.max(0, d));
     },
     onPointerUp: endDrag,
     onPointerCancel: endDrag
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    style: {
-      alignSelf: 'center',
-      width: 40,
-      height: 5,
-      borderRadius: 3,
-      background: '#D8C8BC'
-    }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: 12
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "shade-sheet-grab",
+    "aria-label": tall ? 'Show the map' : 'Show more results',
+    onClick: e => {
+      if (e.detail === 0) {
+        if (tall) lower();else resize(true);
+      }
     }
   }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true"
+  })), /*#__PURE__*/React.createElement("span", {
     style: {
-      width: 40,
-      height: 40,
-      borderRadius: 10,
+      width: 30,
+      height: 30,
+      borderRadius: 8,
       flex: 'none',
       background: color.hex,
       boxShadow: 'inset 0 -2px 4px rgba(0,0,0,0.12)'
@@ -8253,15 +8766,16 @@ function ShadeSheet({
       minWidth: 0,
       display: 'flex',
       flexDirection: 'column',
-      gap: 2
+      gap: 1
     }
   }, /*#__PURE__*/React.createElement("h2", {
     id: "shade-sheet-title",
     style: {
       fontFamily: 'Gloock',
       fontWeight: 400,
-      fontSize: TYPE.name,
-      lineHeight: 1.1,
+      lineHeight: 1.15,
+      fontSize: color.name.length > 17 ? TYPE.input : TYPE.name,
+      // the longest ("Deep muted warm berry") still fit beside Filters
       whiteSpace: 'nowrap',
       overflow: 'hidden',
       textOverflow: 'ellipsis'
@@ -8269,29 +8783,34 @@ function ShadeSheet({
   }, color.name), /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: TYPE.body,
-      color: 'var(--espresso-mid)'
+      lineHeight: 1.3,
+      color: 'var(--espresso-mid)',
+      whiteSpace: 'nowrap'
     }
-  }, `${summary.text}${summary.n ? ' · closest first' : ''}`)), /*#__PURE__*/React.createElement("button", {
+  }, !count ? summary.text : count.n !== count.of ? `${count.n} of ${count.of} results` : `${count.n} ${count.n === 1 ? 'result' : 'results'}`)), /*#__PURE__*/React.createElement("span", {
+    ref: setButton,
+    style: {
+      flex: 'none',
+      display: 'flex'
+    }
+  }), /*#__PURE__*/React.createElement("button", {
     ref: closeBtn,
     type: "button",
     "aria-label": "Close results",
     onClick: onClose,
+    style: sheetIcon
+  }, "\xD7")), /*#__PURE__*/React.createElement("div", {
+    ref: body,
+    className: "shade-sheet-body",
+    onScroll: onScroll
+  }, /*#__PURE__*/React.createElement(SheetContext.Provider, {
+    value: context
+  }, children)), /*#__PURE__*/React.createElement("div", {
+    ref: setPanel,
     style: {
-      flex: 'none',
-      width: 44,
-      height: 44,
-      borderRadius: '50%',
-      border: '1px solid var(--border)',
-      background: '#fff',
-      color: 'var(--espresso)',
-      fontFamily: 'Hanken Grotesk',
-      fontSize: 20,
-      lineHeight: 1,
-      cursor: 'pointer'
+      display: 'contents'
     }
-  }, "\xD7"))), /*#__PURE__*/React.createElement("div", {
-    className: "shade-sheet-body"
-  }, children));
+  }));
 }
 
 // ── Dupe Finder ──────────────────────────────────────────────────────────────
@@ -10857,7 +11376,6 @@ function App() {
     presetFilters: dupePickFilters,
     onFiltersChange: setFilterParams,
     hideHeader: mode === 'hex' || mode === 'photo',
-    collapsibleFilters: mode === 'hex',
     hideMatch: mode === 'wheel',
     keepFilters: mode === 'wheel',
     onCount: mode === 'photo' ? setPhotoCount : null,
