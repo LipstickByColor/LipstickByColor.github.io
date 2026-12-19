@@ -5665,7 +5665,7 @@ function PhotoPicker({
     onChange: e => onName(naming, e.target.value),
     maxLength: 60,
     onBlur: () => samples[naming]?.name.trim() && window.gtag?.('event', 'photo_color_named'),
-    placeholder: `Saved. Name Sample ${naming + 1}`,
+    placeholder: "Saved. Name it in My Favorites",
     "aria-label": `Name Sample ${naming + 1} in My Favorites`,
     className: "photo-name",
     style: {

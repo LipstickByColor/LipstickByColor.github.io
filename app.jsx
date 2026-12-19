@@ -3263,7 +3263,7 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
             // 16px keeps iOS from zooming the page on focus
             <input key={naming} value={samples[naming].name} onChange={e => onName(naming, e.target.value)} maxLength={60}
               onBlur={() => samples[naming]?.name.trim() && window.gtag?.('event', 'photo_color_named')}
-              placeholder={`Saved. Name Sample ${naming + 1}`} aria-label={`Name Sample ${naming + 1} in My Favorites`} className="photo-name"
+              placeholder="Saved. Name it in My Favorites" aria-label={`Name Sample ${naming + 1} in My Favorites`} className="photo-name"
               style={{ flex:1, minWidth:0, height:36, padding:0, fontFamily:'Hanken Grotesk', fontSize:16, color:'var(--espresso)', background:'transparent', border:'none', borderBottom:'1.5px solid var(--espresso)', borderRadius:0 }} />
           ) : (
             <p aria-live="polite" style={{ fontFamily:'Hanken Grotesk', fontSize:14, lineHeight:1.4, color:'var(--espresso-mid)' }}>{hint}</p>
