@@ -471,6 +471,41 @@ function betweenMatches(picks) {
   }));
   return [...found];
 }
+// A photo sample is matched to every shade inside its circle (patchShades), not just its one middle color: anything
+// within PHOTO_RADIUS of the middle color (the first shade) or PHOTO_SHADE_RADIUS of another, so a bigger circle finds
+// more. Where the catalogue is thin it reaches a little past the closest lipstick, and shows at least CHART_MIN on
+// sale, as the chart does.
+// distance is to the nearest of the shades, and from is that shade's hex. Ordered by how close they are in words
+// (matchTier); within each, the shades take turns, so the first results aren't all from the same one.
+const PHOTO_RADIUS = 2.5, PHOTO_SHADE_RADIUS = 1.5;
+function photoMatches(shades) {
+  const labs = shades.map(hexToLab);
+  const near = maxL => {
+    const out = [];
+    for (const p of REAL_PRODUCTS) {
+      let distance = Infinity, k = -1;
+      labs.forEach((lab, i) => {
+        if (Math.abs(lab[0] - p.lab[0]) > maxL) return;
+        const d = deltaE(lab, p.lab);
+        if (d < distance && (!i || d <= PHOTO_SHADE_RADIUS)) { distance = d; k = i; }
+      });
+      if (k >= 0) out.push({ ...p, distance, from: shades[k] });
+    }
+    return out.sort((a, b) => a.distance - b.distance);
+  };
+  // A lipstick more than 5 lighter or darker is always past PHOTO_RADIUS: measured only when there are too few without it
+  let close = near(5);
+  if (close.filter(p => p.distance <= PHOTO_RADIUS && !p.discontinued).length < CHART_MIN) close = near(Infinity);
+  const cut = Math.max(PHOTO_RADIUS, (close[0]?.distance ?? 0) + CHART_SPARSE);
+  const turns = new Map(), order = new Map();
+  const list = wheelMatches(close, cut, CHART_MIN);
+  list.forEach(p => {
+    const tier = MATCH_TIERS.findIndex(([max]) => p.distance <= max), key = tier + p.from, turn = turns.get(key) || 0;
+    turns.set(key, turn + 1);
+    order.set(p, [tier, turn]);
+  });
+  return list.sort((a, b) => order.get(a)[0] - order.get(b)[0] || order.get(a)[1] - order.get(b)[1] || a.distance - b.distance);
+}
 // The dupe finder's margin past the closest lipstick
 const DUPE_DELTA_E = 4;
 // Every black lipstick, closest first: what a black pick on the chart or the wheel (Onyx) shows
@@ -1585,8 +1620,8 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
       {openProduct && (
         <MatchDetail
           p={openProduct}
-          // Samples shown together: compared with the sample it's closest to
-          source={samples ? { ...selectedColor, ...samples.find(x => x.i === openProduct.near) } : DETAIL_SOURCES[selectedColor?.id] ? selectedColor : null}
+          // A photo's matches are compared with the shade they're closest to, in the sample they're closest to
+          source={openProduct.from ? { ...selectedColor, ...samples?.find(x => x.i === openProduct.near), hex: openProduct.from } : DETAIL_SOURCES[selectedColor?.id] ? selectedColor : null}
           onClose={() => setOpenProduct(null)}
           wishlist={wishlist} toggleWishlist={toggleWishlist} pinnedItems={pinnedItems} togglePin={togglePin} hideMatch={hideMatch}
         />
@@ -2730,7 +2765,7 @@ function ListPicker({ wishlist, selectedKey, onPick }) {
 
 // ── Photo Picker ───────────────────────────────────────────────────────────
 // Upload an image, click anywhere on it to sample a color (trimmed median over an
-// adjustable radius). The sampled hex is passed up via onColor.
+// adjustable radius). onSample gets that color and the shades inside the circle.
 // The photo canvas is read as Display P3 so iPhone photos keep their full
 // gamut, but hexes (and hexToLab) are sRGB — convert before matching, or
 // every sampled color reads as less saturated than it really is.
@@ -2753,6 +2788,40 @@ const photoMaxZoom = (side, box) => PHOTO_ZOOMS.filter(z => z === 1 || z <= 2 * 
 // The slider's sizes are in pixels of a photo 1200 on its longest side; a larger copy scales them up,
 // so a size covers the same part of the photo
 const sampleRadius = (radius, side) => radius * Math.max(1, side / 1200);
+
+const middle = v => { v = [...v].sort((p, q) => p - q); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m-1] + v[m]) / 2; };
+// The middle color of some pixels ([L, a, b, ...]). A plain average blends in shine, lip-line shadows, and skin at
+// the edges. Instead: drop the lightest and darkest 15% (highlights / creases), and take the per-channel median.
+function middleLab(pixels) {
+  const sorted = [...pixels].sort((p, q) => p[0] - q[0]);
+  const trim = Math.floor(sorted.length * 0.15);
+  const kept = sorted.slice(trim, sorted.length - trim);
+  return [0, 1, 2].map(ch => middle(kept.map(l => l[ch])));
+}
+// The shades inside a sample's circle, as hexes: the circle's own middle color, then the middle color of
+// each small patch of it (SIZE, on the slider's scale), so a small circle drawn anywhere inside a big one is close to one of the big one's shades. Patches go from
+// the center out, and one closer than SAME to a shade already there adds nothing. Light and shadow change how light
+// a lipstick looks much more than its hue, so a patch may be up to LIGHT lighter or darker than the circle's middle
+// color but only TINT from it in hue and vividness: past that it's shine, a crease or teeth.
+// pixels: [L, a, b, dx, dy], dx and dy from the circle's center; r, patch: radii in the same pixels; mid: middleLab(pixels)
+const PATCH = { SIZE: 4, SAME: 1, LIGHT: 10, TINT: 3 };
+function patchShades(pixels, r, patch, mid) {
+  const step = patch * 0.75, reach = Math.max(0, r - patch), n = Math.floor(reach / step), centers = [];
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    const far = Math.hypot(i, j) * step;
+    if (far <= reach) centers.push([i * step, j * step, far]);
+  }
+  centers.sort((p, q) => p[2] - q[2]);
+  const shades = [mid];
+  centers.forEach(([cx, cy]) => {
+    const inside = pixels.filter(p => (p[3] - cx) ** 2 + (p[4] - cy) ** 2 <= patch * patch);
+    if (!inside.length) return;
+    const lab = middleLab(inside);
+    if (Math.abs(lab[0] - mid[0]) > PATCH.LIGHT || deltaE([mid[0], lab[1], lab[2]], mid) > PATCH.TINT) return;
+    if (shades.every(x => deltaE(x, lab) >= PATCH.SAME)) shades.push(lab);
+  });
+  return shades.map(lab => labToHex(...lab));
+}
 
 // Where on the lips to sample: shown under the upload box, and again from "Where to tap" beside the photo
 function WhereToTap() {
@@ -2951,9 +3020,6 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
     let data = read();
     if (empty(data)) { drawPhoto(); data = read(); } // the browser dropped the picture: draw it again
 
-    // A plain average blends in shine, lip-line shadows, and skin at the edges.
-    // Instead: keep pixels inside the circle, convert to LAB, drop the lightest
-    // and darkest 15% (highlights / creases), and take the per-channel median.
     const labs = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const dx = x0 + x + 0.5 - px, dy = y0 + y + 0.5 - py;
@@ -2961,14 +3027,11 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
       const k = (y * w + x) * 4;
       if (!data[k + 3]) continue; // see-through part of a PNG
       const hex = '#' + p3ToSrgb([data[k], data[k+1], data[k+2]]).map(v => v.toString(16).padStart(2,'0')).join('');
-      labs.push(hexToLab(hex));
+      labs.push([...hexToLab(hex), dx, dy]);
     }
     if (!labs.length) return false;
-    labs.sort((p, q) => p[0] - q[0]);
-    const trim = Math.floor(labs.length * 0.15);
-    const kept = labs.slice(trim, labs.length - trim);
-    const median = ch => { const v = kept.map(l => l[ch]).sort((p, q) => p - q); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m-1] + v[m]) / 2; };
-    onSample(i, labToHex(median(0), median(1), median(2)));
+    const mid = middleLab(labs), patch = sampleRadius(PATCH.SIZE, Math.max(canvas.width, canvas.height));
+    onSample(i, labToHex(...mid), patchShades(labs, r, Math.min(r, patch), mid));
     return true;
   }
 
@@ -5045,7 +5108,8 @@ function App() {
     try { return localStorage.getItem('lipstick-visited') ? 'wheel' : 'landing'; }
     catch { return 'landing'; }
   });
-  // Photo match: up to 3 samples, each { hex, saveId, name } or null while empty. saveId is the color's brand
+  // Photo match: up to 3 samples, each { hex, shades, saveId, name } or null while empty. hex is the sample's one
+  // color (shown and saved), shades the ones inside its circle, which the results match. saveId is the color's brand
   // ('photo:<id>') once saved; moving a sample starts it over, and the saved color stays in My Favorites.
   const [photoPicks, setPhotoPicks] = useState(NO_PICKS);
   const [photoSlot, setPhotoSlot] = useState(0);        // the sample a tap on the photo fills or moves
@@ -5054,15 +5118,19 @@ function App() {
   const photoTaken = photoPicks.map((x, i) => x && { ...x, i, label: `Sample ${i + 1}` }).filter(Boolean);
   const photoAll = photoTaken.length > 1 && (photoView === 'all' || !photoPicks[photoView]);
   const photoOne = photoAll ? null : photoTaken.find(x => x.i === photoView) || photoTaken[0];
-  const photoKey = photoTaken.map(x => x.i + x.hex).join();
+  const photoKey = photoTaken.map(x => x.i + x.hex + x.shades).join();
   const photoSaved = x => !!x?.saveId && wishlist.some(p => p.brand === x.saveId);
   const carriedPhoto = React.useRef(null);             // a photo opened on the color chart, taken along to Photo match
   function clearPhoto() { setPhotoPicks(NO_PICKS); setPhotoSlot(0); setPhotoView('all'); }
-  function takeSample(i, hex) {
+  function takeSample(i, hex, shades) {
     if (window.innerWidth <= 900) setPhotoView('all');
-    if (photoPicks[i]?.hex === hex) return;
+    if (photoPicks[i]?.hex === hex) {
+      // Resized without changing the color: new matches, but still the same sample (and saved color)
+      if (`${photoPicks[i].shades}` !== `${shades}`) setPhotoPicks(prev => prev.map((x, k) => k === i ? { ...x, shades } : x));
+      return;
+    }
     window.gtag?.('event', 'select_color', { method: 'photo', hex });
-    setPhotoPicks(prev => prev.map((x, k) => k === i ? { hex, saveId:null, name:'' } : x));
+    setPhotoPicks(prev => prev.map((x, k) => k === i ? { hex, shades, saveId:null, name:'' } : x));
     // The next tap fills the next empty one; a sample being moved stays chosen
     if (!photoPicks[i]) {
       const empty = [...photoPicks.keys()].filter(k => k !== i && !photoPicks[k]);
@@ -5207,7 +5275,7 @@ function App() {
       setSelectedColor({ id:'__photo__', name: light.length === 2 ? 'Both samples' : `All ${light.length} samples`, hex: light[0].hex, samples: light });
     } else if (photoOne) {
       const only = photoTaken.length === 1 ? 'Your photo' : photoOne.label;
-      setSelectedColor({ id:'__photo__', name: only, label: only, hex: photoOne.hex });
+      setSelectedColor({ id:'__photo__', name: only, label: only, hex: photoOne.hex, shades: photoOne.shades });
     } else {
       setSelectedColor(null);
     }
@@ -5473,9 +5541,10 @@ function App() {
     if (mode !== 'photo' || !dataReady || photoTaken.length < 2) return null;
     const was = sampleBands.current, bands = new Map();
     photoTaken.forEach(x => {
-      if (was.has(x.hex)) return bands.set(x.hex, was.get(x.hex));
+      const had = was.get(x.hex);
+      if (had && `${had.shades}` === `${x.shades}`) return bands.set(x.hex, had);
       const close = getClosestColors(x.hex, 2000), reach = bandCut(close[0]?.distance ?? 0, tweaks.maxDeltaE, null) + BETWEEN.REACH;
-      bands.set(x.hex, { lab: hexToLab(x.hex), band: matchBand(close.slice(0, 500), tweaks.maxDeltaE, null), wide: close.filter(p => p.distance <= reach) });
+      bands.set(x.hex, { shades: x.shades, lab: hexToLab(x.hex), band: photoMatches(x.shades), wide: close.filter(p => p.distance <= reach) });
     });
     sampleBands.current = bands;
     const all = new Map();
@@ -5484,7 +5553,7 @@ function App() {
       if (!had || p.distance < had.distance) all.set(key, { ...p, near: i });
     };
     photoTaken.forEach(x => bands.get(x.hex).band.forEach(p => add(p, x.i)));
-    betweenMatches([...bands.values()]).forEach(p => photoTaken.forEach(x => add({ ...p, distance: deltaE(bands.get(x.hex).lab, p.lab) }, x.i)));
+    betweenMatches([...bands.values()]).forEach(p => photoTaken.forEach(x => add({ ...p, distance: deltaE(bands.get(x.hex).lab, p.lab), from: x.hex }, x.i)));
     return { one: photoTaken.map(x => bands.get(x.hex).band), all: [...all.values()].sort((a, b) => b.lab[0] - a.lab[0]) };
   }, [photoKey, mode, dataReady, tweaks.maxDeltaE]);
   const photoChips = photoSets && [
@@ -5499,6 +5568,7 @@ function App() {
     const hex = toneRamp && toneIdx != null && !onAnchor ? toneRamp.ramp[toneIdx].hex : selectedColor.hex;
     // Custom color and the wheel (Onyx): every black lipstick answers a black pick, closest first
     if (mode === 'hex') return chartMatches(hex, tweaks.maxDeltaE);
+    if (mode === 'photo' && onAnchor && selectedColor.shades) return photoMatches(selectedColor.shades);
     const target = hexToLab(hex);
     if (mode === 'wheel' && isBlackLab(target)) return blackMatches(target);
     const candidates = getClosestColors(hex, 500)
