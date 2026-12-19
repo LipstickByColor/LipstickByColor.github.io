@@ -27,7 +27,7 @@ const THUMB = 144, SOURCE_IMG = 240;
 // the page only offers filters that leave something in that range
 const FINDER_MARGIN = 4;
 // The color chart's reach for a pick (CHART_RADIUS and CHART_SPARSE in app.jsx)
-const CHART_RADIUS = 2.25, CHART_SPARSE = 1;
+const CHART_RADIUS = 2.5, CHART_SPARSE = 1;
 
 // Never listed as a match. Liners aren't a stand-in for a lipstick; SKIP is for single
 // products the catalogue has as a lipstick but aren't one, as 'brand|product|shade'.

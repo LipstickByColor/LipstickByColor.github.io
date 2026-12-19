@@ -782,7 +782,7 @@ function matchTier(distance) {
 // the same area and get the same lipsticks; only where the catalogue is thin (nothing that close)
 // does it reach a little past the closest match. Blues and greens are so rare (a few dozen in the
 // catalogue) that a blue or green pick searches a much wider area, so navy also finds blue-black.
-const CHART_RADIUS = 2.25,
+const CHART_RADIUS = 2.5,
   CHART_SPARSE = 1,
   CHART_RARE_RADIUS = 9,
   CHART_RARE = ['blue', 'green'];

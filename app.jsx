@@ -413,7 +413,7 @@ function matchTier(distance) { return MATCH_TIERS.find(([max]) => distance <= ma
 // the same area and get the same lipsticks; only where the catalogue is thin (nothing that close)
 // does it reach a little past the closest match. Blues and greens are so rare (a few dozen in the
 // catalogue) that a blue or green pick searches a much wider area, so navy also finds blue-black.
-const CHART_RADIUS = 2.25, CHART_SPARSE = 1, CHART_RARE_RADIUS = 9, CHART_RARE = ['blue', 'green'];
+const CHART_RADIUS = 2.5, CHART_SPARSE = 1, CHART_RARE_RADIUS = 9, CHART_RARE = ['blue', 'green'];
 // Where fewer lipsticks on sale than this are that close (cool mauves, purples), the chart shows the
 // closest until this many are in, as the color wheel does; the card just says "N results" either way,
 // so the wording doesn't switch as the dot moves (the write-up explains the minimum)
