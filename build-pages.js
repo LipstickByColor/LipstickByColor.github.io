@@ -102,7 +102,7 @@ const PAGES = [
     intro: 'Upload a picture or screenshot, tap the lips, and see which lipsticks come closest. Your photo stays on your device.',
     copy: `
     <h2>How lipstick photo match works</h2>
-    <p>Upload any photo or screenshot: a celebrity's red-carpet look, a selfie, a swatch, a product shot. On a phone, you can also take a picture with the camera. Tap the spot whose color you want. The finder reads that color and ranks lipsticks by how close their measured color is, closest first. Then narrow the list by price, brand, format, finish, or undertone.</p>
+    <p>Upload any photo or screenshot: a celebrity's red-carpet look, a selfie, a swatch, a product shot. On a phone, you can also take a picture with the camera. Tap the spot whose color you want. The finder reads that color and ranks lipsticks by how close their measured color is, closest first. You can take up to 3 samples from the same photo. Their matches show together, from lightest to darkest, or one sample at a time. Then narrow the list by price, brand, format, finish, or undertone.</p>
     <h3>What shade is the lipstick in this photo?</h3>
     <p>It finds the lipsticks closest in color, not the exact product someone wore. Upload a screenshot from a video, post or ad, tap the lips, and the results give the brand and shade of each match, across 24,000+ lipsticks from 520+ brands, including MAC, NARS, Dior, Chanel, Charlotte Tilbury, Maybelline, NYX and e.l.f. Use it to find a lipstick you can't name, or one in a similar color.</p>
     <h3>Matching a celebrity's, influencer's or your own lip color</h3>
@@ -113,7 +113,7 @@ const PAGES = [
     <h3>Is my photo uploaded anywhere?</h3>
     <p>No. The image is read by your browser. It is never uploaded or stored. See the <a href="/privacy/">privacy page</a>.</p>
     <h3>How do I get a better match?</h3>
-    <p>Lighting, filters, and screens all shift color in a photo. Tap a part of the lip in even light, away from glossy highlights and shadows, and take up to 3 samples to see their matches together.</p>
+    <p>Lighting, filters, and screens all shift color in a photo. Tap a part of the lip in even light, away from glossy highlights and shadows. Zoom in if the lips are small. Bigger circle sizes work better than very small ones, because they average the color over a larger area. Lips are rarely one even color, so take up to 3 samples. When they are close in color, the results also include lipsticks that fall between them.</p>
     <h3>Does it include lip liner, gloss, and liquid lipstick?</h3>
     <p>Yes. Results cover bullet and liquid lipsticks, crayons, glosses, balms, stains and tints, liners and pencils, and lip oils. After picking a color, filter by price, brand, format, undertone, or finish: cream, glossy, matte, satin, semi-matte, sheer or shimmer.</p>
     <h3>Already know which lipstick it is?</h3>
