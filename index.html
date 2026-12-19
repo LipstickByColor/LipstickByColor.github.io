@@ -260,6 +260,9 @@
   .chart-photo-frame svg { overflow: visible; }
   .chart-photo-controls { display: flex; flex-direction: column; gap: 10px; padding: 14px 24px 24px; }
   .photo-float { position: absolute; top: 12px; height: 44px; border: none; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px var(--border), 0 2px 8px rgba(42,26,20,0.2); font-family: 'Hanken Grotesk'; font-size: 15px; font-weight: 600; color: var(--espresso); cursor: pointer; }
+  .photo-zoom { width: 44px; height: 44px; }
+  /* Smaller for a mouse, so it covers less of the photo; fingers keep the 44px */
+  @media (min-width: 901px) and (pointer: fine) { .photo-zoom { width: 32px; height: 32px; } .photo-zoom svg { width: 17px; height: 17px; } }
   .photo-choice { display: flex; flex-direction: column; padding: 0; overflow: hidden; border: 1.5px solid var(--border); border-radius: 16px; background: #fff; font: inherit; text-align: left; cursor: pointer; }
   .photo-choice > span { width: 100%; }
   .photo-choice:hover { border-color: var(--espresso); }

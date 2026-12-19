@@ -3410,14 +3410,13 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
   </>);
   const zoomButtons = photo.max > 1 && (
     <div style={{ position:'absolute', right:10, bottom:10, display:'flex', flexDirection:'column', borderRadius:22, overflow:'hidden', background:'#fff', boxShadow:'0 0 0 1px var(--border), 0 2px 8px rgba(42,26,20,0.25)' }}>
-      {[['+', 1, 'Zoom in', view.z >= photo.max], ['−', -1, 'Zoom out', view.z <= 1]].map(([sign, step, label, off]) => (
-        <button key={label} type="button" aria-label={label} title={label} aria-disabled={off}
+      {[[1, 'Zoom in', view.z >= photo.max], [-1, 'Zoom out', view.z <= 1]].map(([step, label, off]) => (
+        <button key={label} type="button" className="photo-zoom" aria-label={label} title={label} aria-disabled={off}
           onClick={() => { if (!off) zoomBy(step); }}
           style={{
-            width:44, height:44, padding:0, border:'none', background:'transparent', touchAction:'manipulation',
-            fontFamily:'Hanken Grotesk', fontSize:24, lineHeight:1, color:'var(--espresso)',
+            padding:0, border:'none', background:'transparent', touchAction:'manipulation', color:'var(--espresso)',
             outlineOffset:-4, opacity: off ? 0.3 : 1, cursor: off ? 'default' : 'pointer',
-          }}>{sign}</button>
+          }}>{zoomIcon(step > 0)}</button>
       ))}
     </div>
   );
@@ -4180,6 +4179,8 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
 // (#bc4262, the most-used chart color in shared links, replaced #bb4a4b, whose name "Vivid rose-brown" read as brick)
 const CHART_OFTEN_HEX = ['#b97c83', '#8f505b', '#872234', '#bc4262', '#c91842'];
 const SEARCH_ICON = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>;
+// A magnifying glass, so the photo's zoom isn't taken for the circle's size or a slot's "add" +
+const zoomIcon = plus => <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ display:'block', margin:'auto' }}><circle cx="10.5" cy="10.5" r="7" /><path d={`M15.8 15.8 L21 21 M7.5 10.5 h6${plus ? ' M10.5 7.5 v6' : ''}`} /></svg>;
 const CAMERA_ICON = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
 const dotHexOf = hex => draftColor(draftFromLab(hexToLab(hex))).hex;
 let chartSearchIndex = null;

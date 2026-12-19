@@ -6109,9 +6109,10 @@ function PhotoPicker({
       background: '#fff',
       boxShadow: '0 0 0 1px var(--border), 0 2px 8px rgba(42,26,20,0.25)'
     }
-  }, [['+', 1, 'Zoom in', view.z >= photo.max], ['−', -1, 'Zoom out', view.z <= 1]].map(([sign, step, label, off]) => /*#__PURE__*/React.createElement("button", {
+  }, [[1, 'Zoom in', view.z >= photo.max], [-1, 'Zoom out', view.z <= 1]].map(([step, label, off]) => /*#__PURE__*/React.createElement("button", {
     key: label,
     type: "button",
+    className: "photo-zoom",
     "aria-label": label,
     title: label,
     "aria-disabled": off,
@@ -6119,21 +6120,16 @@ function PhotoPicker({
       if (!off) zoomBy(step);
     },
     style: {
-      width: 44,
-      height: 44,
       padding: 0,
       border: 'none',
       background: 'transparent',
       touchAction: 'manipulation',
-      fontFamily: 'Hanken Grotesk',
-      fontSize: 24,
-      lineHeight: 1,
       color: 'var(--espresso)',
       outlineOffset: -4,
       opacity: off ? 0.3 : 1,
       cursor: off ? 'default' : 'pointer'
     }
-  }, sign)));
+  }, zoomIcon(step > 0))));
   if (panel) return /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: 'Hanken Grotesk',
@@ -7690,6 +7686,27 @@ const SEARCH_ICON = /*#__PURE__*/React.createElement("svg", {
   r: "7"
 }), /*#__PURE__*/React.createElement("path", {
   d: "M20 20l-3.5-3.5"
+}));
+// A magnifying glass, so the photo's zoom isn't taken for the circle's size or a slot's "add" +
+const zoomIcon = plus => /*#__PURE__*/React.createElement("svg", {
+  "aria-hidden": "true",
+  width: "20",
+  height: "20",
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: "2",
+  strokeLinecap: "round",
+  style: {
+    display: 'block',
+    margin: 'auto'
+  }
+}, /*#__PURE__*/React.createElement("circle", {
+  cx: "10.5",
+  cy: "10.5",
+  r: "7"
+}), /*#__PURE__*/React.createElement("path", {
+  d: `M15.8 15.8 L21 21 M7.5 10.5 h6${plus ? ' M10.5 7.5 v6' : ''}`
 }));
 const CAMERA_ICON = /*#__PURE__*/React.createElement("svg", {
   "aria-hidden": "true",
