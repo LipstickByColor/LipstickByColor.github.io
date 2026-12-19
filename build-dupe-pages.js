@@ -16,7 +16,7 @@ const path = require('path');
 const vm = require('vm');
 const sharp = require('sharp');
 const { SHADES, slug, pageUrl } = require('./dupe-shades');
-const { SITE, esc, nt, titleCase, brandName, TEXT_MID, contrast, pageColors, inkOn, readCatalogue, fetchImage, writeWebp, updateSitemap, FORMATS } = require('./page-utils');
+const { SITE, esc, nt, titleCase, brandName, FINISHES, TEXT_MID, contrast, pageColors, inkOn, readCatalogue, fetchImage, writeWebp, updateSitemap, FORMATS } = require('./page-utils');
 const { DETAIL_CSS, detailDialog, detailJson } = require('./detail-dialog');
 const { labToHex } = require('./shade-map');
 
@@ -68,6 +68,12 @@ const finishNote = (s, src) => {
 // ΔE bands, as the finder names them (MATCH_TIERS in app.jsx), on a scale that runs 0 to 4
 const SCALE_MAX = 4;
 const BANDS = [[0, 1, 'Very close'], [1, 2, 'Close'], [2, 3.5, 'Similar'], [3.5, SCALE_MAX, 'Same family']];
+
+// The drugstore brands people search for with a shade ("mac alone time dupe revlon"), in the order the
+// questions name them. Each page names the first few that have matches beyond its two lists.
+const DRUGSTORE = ['revlon', 'maybelline', 'l oreal', 'nyx professional makeup', 'covergirl', 'e.l.f. cosmetics', 'milani', 'wet n wild'];
+const DRUGSTORE_NAMED = 5;
+const listOf = (names, word) => names.length > 1 ? `${names.slice(0, -1).join(', ')} ${word} ${names[names.length - 1]}` : names[0];
 
 const finderUrl = (p, filters = []) => `/dupe-finder/?brand=${encodeURIComponent(p.brand)}&amp;dupe=${encodeURIComponent(p.shade)}`
   + filters.map(([k, v]) => `&amp;${k}=${encodeURIComponent(v)}`).join('');
@@ -267,11 +273,24 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg, mainI
 
   const first = top[0];
   const cheaper = first && first.tier.length < src.tier.length;
+  // Drugstore brands and other finishes with matches past the ones listed here (band is what "See all" shows)
+  const shown = new Set([...top, ...budget].map(productKey));
+  const more = band.filter(p => !shown.has(productKey(p)));
+  const drugstore = DRUGSTORE.filter(b => b !== src.brand && more.some(p => p.brand === b)).slice(0, DRUGSTORE_NAMED);
+  const finishes = FINISHES.filter(f => !(allowedFinishes(s, src) || []).includes(f) && more.some(p => p.finish === f)).slice(0, 3);
+  // As plain text for the structured data, or with each brand and finish linked to its matches
+  const drugstoreAnswer = link => `Yes. This page lists only a few of the closest matches. The ${s.chartHex ? 'Color chart' : 'Dupe Finder'} also has close colors from ${
+    listOf(drugstore.map(b => link(brandName(b), 'fbrand', b)), 'and')}${
+    finishes.length ? `, and in other finishes like ${listOf(finishes.map(f => link(f.toLowerCase(), 'finish', f)), 'or')}` : ''}.`;
+  // [question, answer, answer as HTML when it has links]
   const faq = [
+    drugstore.length && [`Are there ${s.short} dupes from ${listOf([...drugstore.slice(0, 2).map(brandName), ...(drugstore.length > 2 ? ['other drugstore brands'] : [])], 'or')}?`,
+      drugstoreAnswer(name => name),
+      drugstoreAnswer((name, k, v) => `<a class="u" href="${allUrl(s, src, [[k, v]])}">${esc(name)}</a>`)],
     ['Will a dupe look the same on me?', 'Color is only part of it. Finish and formula change how a shade reads on your lips, so a matte and a gloss in the same color can look different. Every match lists its finish and format so you can compare like with like.'],
     cheaper && [`Why is ${first.tier === '$' ? 'an under $15' : 'a cheaper'} ${FORMAT_NOUNS[first.format] || 'lipstick'} the top match?`,
       `Ranking uses measured color only, never price or brand. A ${first.tier} product can be the closest match to a ${src.tier} one.`],
-    ['Is anything sponsored?', 'No. Nothing here is sponsored or hand-picked, and discontinued shades are left out.'],
+    ['Is anything sponsored?', 'No. Nothing here is sponsored, and discontinued shades are left out.'],
   ].filter(Boolean);
 
   const seen = new Set();
@@ -583,8 +602,8 @@ ${grid(`Closest shades to ${nt(esc(s.short))} under $15`, finishNote(s, src).rep
         </div>
       </section>
       <section aria-label="Questions">
-        <ul class="faq">${faq.map(([q, a]) => `
-          <li><h3>${esc(q)}</h3><p>${esc(a)}</p></li>`).join('')}
+        <ul class="faq">${faq.map(([q, a, html]) => `
+          <li><h3>${esc(q)}</h3><p>${html || esc(a)}</p></li>`).join('')}
         </ul>
       </section>
     </div>
