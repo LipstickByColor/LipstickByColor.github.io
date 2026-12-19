@@ -4948,7 +4948,10 @@ function PhotoPicker({
   const [dragOver, setDragOver] = React.useState(false);
   // Shown in the drop zone when a file is not a picture, or is one this browser cannot open (HEIC outside Safari)
   const [error, setError] = React.useState(false);
-  function handleFile(file) {
+
+  // The color chart's card: the picker was opened from Lips, so the photo goes on to Photo match
+  const forLips = React.useRef(false);
+  function handleFile(file, lips = false) {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       window.gtag?.('event', 'photo_upload_error', {
@@ -4959,9 +4962,21 @@ function PhotoPicker({
     window.gtag?.('event', 'photo_uploaded');
     const reader = new FileReader();
     reader.onload = e => {
-      setError(false);
-      setSrc(e.target.result);
-      startOver();
+      // Opened once before it's used, so a picture this browser can't read leaves the photo and samples already there
+      const img = new Image();
+      img.onload = () => {
+        if (lips) return panel.onPhotoMatch(img.src);
+        setError(false);
+        setSrc(img.src);
+        startOver();
+      };
+      img.onerror = () => {
+        window.gtag?.('event', 'photo_upload_error', {
+          reason: 'cannot_open'
+        });
+        setError(true);
+      };
+      img.src = e.target.result;
     };
     reader.onerror = () => setError(true);
     reader.readAsDataURL(file);
@@ -5109,11 +5124,18 @@ function PhotoPicker({
       display: 'none'
     },
     onChange: e => {
-      handleFile(e.target.files?.[0]);
+      handleFile(e.target.files?.[0], forLips.current);
       e.target.value = '';
     }
   });
-  const pickFile = () => fileInputRef.current?.click();
+  const pickFile = () => {
+    forLips.current = false;
+    fileInputRef.current?.click();
+  };
+  const pickLips = () => {
+    forLips.current = true;
+    fileInputRef.current?.click();
+  };
   if (!src && panel) return /*#__PURE__*/React.createElement("div", {
     onDragOver: e => {
       e.preventDefault();
@@ -5135,7 +5157,7 @@ function PhotoPicker({
       gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
       gap: 12
     }
-  }, [[SWATCH_PICTURE, '#F3ECE6', 'A swatch or product', 'Find its color on the chart', pickFile, dragOver], [LIPS_PICTURE, '#E9BFA8', 'Lips', 'Take up to 3 samples in Photo match', () => panel.onPhotoMatch(null), false]].map(([picture, bg, title, text, go, over]) => /*#__PURE__*/React.createElement("button", {
+  }, [[SWATCH_PICTURE, '#F3ECE6', 'A swatch or product', 'Find its color on the chart', pickFile, dragOver], [LIPS_PICTURE, '#E9BFA8', 'Lips', 'Take up to 3 samples in Photo match', pickLips, false]].map(([picture, bg, title, text, go, over]) => /*#__PURE__*/React.createElement("button", {
     key: title,
     type: "button",
     className: "photo-choice",
@@ -5282,6 +5304,15 @@ function PhotoPicker({
     }, "Where to tap"), /*#__PURE__*/React.createElement(WhereToTap, null));
   }
   const hint = samples[active] ? `Tap again to move Sample ${active + 1}.` : samples.some(Boolean) ? `Tap another well-lit part for Sample ${active + 1}.` : 'Tap a well-lit part of the lips.';
+  const changePhoto = /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: pickFile,
+    className: "photo-float",
+    style: {
+      left: 12,
+      padding: '0 16px'
+    }
+  }, "Change photo");
   const picture = /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("img", {
     ref: imgRef,
     src: src,
@@ -5389,15 +5420,7 @@ function PhotoPicker({
   }, /*#__PURE__*/React.createElement("div", {
     ref: containerRef,
     className: "chart-photo-frame"
-  }, picture), /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    onClick: pickFile,
-    className: "photo-float",
-    style: {
-      left: 12,
-      padding: '0 16px'
-    }
-  }, "Change photo"), /*#__PURE__*/React.createElement("button", {
+  }, picture), changePhoto, /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: panel.onClose,
     "aria-label": "Close",
@@ -5505,7 +5528,34 @@ function PhotoPicker({
       width: '100%',
       aspectRatio: '1/1'
     }
-  }, picture, zoomButtons), slots && /*#__PURE__*/React.createElement("div", {
+  }, picture, changePhoto, zoomButtons, fileInput), /*#__PURE__*/React.createElement("div", {
+    className: "sample-row",
+    style: {
+      display: 'flex',
+      alignItems: 'center'
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 12,
+      color: 'var(--text-muted)',
+      letterSpacing: '0.08em',
+      textTransform: 'uppercase',
+      whiteSpace: 'nowrap'
+    }
+  }, "Circle size"), /*#__PURE__*/React.createElement("input", {
+    type: "range",
+    min: 2,
+    max: 30,
+    value: radius,
+    onChange: e => resize(parseInt(e.target.value)),
+    className: "dainty-range",
+    "aria-label": "Circle size",
+    style: {
+      flex: 1,
+      minWidth: 0
+    }
+  })), slots && /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       alignItems: 'center',
@@ -5513,7 +5563,16 @@ function PhotoPicker({
       gap: 12,
       minHeight: 44
     }
-  }, naming != null ?
+  }, error ? /*#__PURE__*/React.createElement("p", {
+    role: "alert",
+    style: {
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 14,
+      lineHeight: 1.4,
+      fontWeight: 600,
+      color: 'var(--blush-deep)'
+    }
+  }, "We couldn't open that file. Try a JPG or PNG.") : naming != null ?
   /*#__PURE__*/
   // 16px keeps iOS from zooming the page on focus
   React.createElement("input", {
@@ -5568,34 +5627,7 @@ function PhotoPicker({
     }
   }, "Where to tap")), help && /*#__PURE__*/React.createElement(WhereToTapDialog, {
     onClose: () => setHelp(false)
-  }), /*#__PURE__*/React.createElement("div", {
-    className: "sample-row",
-    style: {
-      display: 'flex',
-      alignItems: 'center'
-    }
-  }, /*#__PURE__*/React.createElement("label", {
-    style: {
-      fontFamily: 'Hanken Grotesk',
-      fontSize: 12,
-      color: 'var(--text-muted)',
-      letterSpacing: '0.08em',
-      textTransform: 'uppercase',
-      whiteSpace: 'nowrap'
-    }
-  }, "Circle size"), /*#__PURE__*/React.createElement("input", {
-    type: "range",
-    min: 2,
-    max: 30,
-    value: radius,
-    onChange: e => resize(parseInt(e.target.value)),
-    className: "dainty-range",
-    "aria-label": "Circle size",
-    style: {
-      flex: 1,
-      minWidth: 0
-    }
-  })), slots && /*#__PURE__*/React.createElement("div", {
+  }), slots && /*#__PURE__*/React.createElement("div", {
     role: "group",
     "aria-label": "Samples",
     style: {
@@ -5719,20 +5751,11 @@ function PhotoPicker({
       textUnderlineOffset: 3,
       color: 'var(--blush-deep)'
     }
-  }, "Clear samples"), /*#__PURE__*/React.createElement("div", {
-    className: `photo-actions${samples.some(Boolean) && onSeeResults ? ' has-pick' : ''}`
-  }, /*#__PURE__*/React.createElement("button", {
+  }, "Clear samples"), samples.some(Boolean) && onSeeResults && /*#__PURE__*/React.createElement("button", {
     type: "button",
-    className: "photo-btn photo-upload",
-    onClick: () => {
-      setSrc(null);
-      startOver();
-    }
-  }, "Upload new photo"), samples.some(Boolean) && onSeeResults && /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    className: "photo-btn photo-see",
+    className: "photo-see",
     onClick: onSeeResults
-  }, matchCount == null ? 'See matches' : `See ${matchCount} ${matchCount === 1 ? 'match' : 'matches'}`)));
+  }, matchCount == null ? 'See matches' : `See ${matchCount} ${matchCount === 1 ? 'match' : 'matches'}`));
 }
 
 // ── Hex Picker ──────────────────────────────────────────────────────────
@@ -7524,7 +7547,7 @@ function ChartSearch({
 }
 
 // The camera button's card, for reading one color off a swatch or a product and putting it on the chart. It opens on
-// two pictures, a swatch or lips; lips go to Photo match, with the photo if one is already open
+// two pictures, a swatch or lips. Both open the file picker; a photo of lips then opens in Photo match
 const SWATCH_PICTURE = /*#__PURE__*/React.createElement("svg", {
   "aria-hidden": "true",
   viewBox: "0 0 220 150",
@@ -11022,9 +11045,12 @@ function App() {
     dataReady: dataReady,
     onPhotoMatch: src => {
       switchMode('photo', 'chart_photo', src);
-      // After the closed panel's history entry is gone, which puts the old scroll back. A photo scrolls to itself
-      if (!src) setTimeout(() => window.scrollTo({
+      // After the closed panel's history entry is gone, which puts the old scroll back: the top, or on phones the photo
+      setTimeout(() => window.innerWidth > 900 ? window.scrollTo({
         top: 0
+      }) : document.querySelector('.photo-picker > div')?.scrollIntoView({
+        block: 'start',
+        behavior: 'instant'
       }), 150);
     }
   })), /*#__PURE__*/React.createElement("div", {

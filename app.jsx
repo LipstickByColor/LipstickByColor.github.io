@@ -2901,12 +2901,23 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
   // Shown in the drop zone when a file is not a picture, or is one this browser cannot open (HEIC outside Safari)
   const [error, setError] = React.useState(false);
 
-  function handleFile(file) {
+  // The color chart's card: the picker was opened from Lips, so the photo goes on to Photo match
+  const forLips = React.useRef(false);
+  function handleFile(file, lips = false) {
     if (!file) return;
     if (!file.type.startsWith('image/')) { window.gtag?.('event', 'photo_upload_error', { reason: 'not_image' }); return setError(true); }
     window.gtag?.('event', 'photo_uploaded');
     const reader = new FileReader();
-    reader.onload = e => { setError(false); setSrc(e.target.result); startOver(); };
+    reader.onload = e => {
+      // Opened once before it's used, so a picture this browser can't read leaves the photo and samples already there
+      const img = new Image();
+      img.onload = () => {
+        if (lips) return panel.onPhotoMatch(img.src);
+        setError(false); setSrc(img.src); startOver();
+      };
+      img.onerror = () => { window.gtag?.('event', 'photo_upload_error', { reason: 'cannot_open' }); setError(true); };
+      img.src = e.target.result;
+    };
     reader.onerror = () => setError(true);
     reader.readAsDataURL(file);
   }
@@ -3006,17 +3017,18 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
 
   const fileInput = (
     <input ref={fileInputRef} type="file" accept="image/*" style={{ display:'none' }}
-      onChange={e => { handleFile(e.target.files?.[0]); e.target.value = ''; }}
+      onChange={e => { handleFile(e.target.files?.[0], forLips.current); e.target.value = ''; }}
     />
   );
-  const pickFile = () => fileInputRef.current?.click();
+  const pickFile = () => { forLips.current = false; fileInputRef.current?.click(); };
+  const pickLips = () => { forLips.current = true; fileInputRef.current?.click(); };
 
   if (!src && panel) return (
     <div onDragOver={e => { e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)} onDrop={onDrop}
       style={{ display:'flex', flexDirection:'column', gap:16, fontFamily:'Hanken Grotesk', fontSize:15, lineHeight:1.45 }}>
       <div style={{ display:'grid', gridTemplateColumns:'repeat(2, minmax(0, 1fr))', gap:12 }}>
         {[[SWATCH_PICTURE, '#F3ECE6', 'A swatch or product', 'Find its color on the chart', pickFile, dragOver],
-          [LIPS_PICTURE, '#E9BFA8', 'Lips', 'Take up to 3 samples in Photo match', () => panel.onPhotoMatch(null), false]].map(([picture, bg, title, text, go, over]) => (
+          [LIPS_PICTURE, '#E9BFA8', 'Lips', 'Take up to 3 samples in Photo match', pickLips, false]].map(([picture, bg, title, text, go, over]) => (
           <button key={title} type="button" className="photo-choice" onClick={go} style={over ? { borderColor:'var(--espresso)' } : null}>
             <span style={{ display:'flex', alignItems:'center', justifyContent:'center', height:150, background:bg }}>{picture}</span>
             <span style={{ display:'flex', flexDirection:'column', gap:4, padding:'14px 16px 18px' }}>
@@ -3082,6 +3094,7 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
   const hint = samples[active] ? `Tap again to move Sample ${active + 1}.`
     : samples.some(Boolean) ? `Tap another well-lit part for Sample ${active + 1}.` : 'Tap a well-lit part of the lips.';
 
+  const changePhoto = <button type="button" onClick={pickFile} className="photo-float" style={{ left:12, padding:'0 16px' }}>Change photo</button>;
   const picture = (<>
     <img
       ref={imgRef}
@@ -3132,7 +3145,7 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
         <div ref={containerRef} className="chart-photo-frame">
           {picture}
         </div>
-        <button type="button" onClick={pickFile} className="photo-float" style={{ left:12, padding:'0 16px' }}>Change photo</button>
+        {changePhoto}
         <button type="button" onClick={panel.onClose} aria-label="Close" className="photo-float" style={{ right:12, width:44, fontSize:20 }}>×</button>
         {zoomButtons}
         {fileInput}
@@ -3164,11 +3177,26 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
     <div className={`photo-picker${slots ? ' has-slots' : ''}`} style={{ width:'100%', maxWidth:380, display:'flex', flexDirection:'column' }}>
       <div ref={containerRef} style={{ position:'relative', borderRadius:14, overflow:'hidden', border:'1px solid var(--border)', background:'var(--cream-dark)', width:'100%', aspectRatio:'1/1' }}>
         {picture}
+        {changePhoto}
         {zoomButtons}
+        {fileInput}
+      </div>
+      <div className="sample-row" style={{ display:'flex', alignItems:'center' }}>
+        <label style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', letterSpacing:'0.08em', textTransform:'uppercase', whiteSpace:'nowrap' }}>
+          Circle size
+        </label>
+        <input
+          type="range" min={2} max={30} value={radius}
+          onChange={e => resize(parseInt(e.target.value))}
+          className="dainty-range" aria-label="Circle size"
+          style={{ flex:1, minWidth:0 }}
+        />
       </div>
       {slots && (
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, minHeight:44 }}>
-          {naming != null ? (
+          {error ? (
+            <p role="alert" style={{ fontFamily:'Hanken Grotesk', fontSize:14, lineHeight:1.4, fontWeight:600, color:'var(--blush-deep)' }}>We couldn't open that file. Try a JPG or PNG.</p>
+          ) : naming != null ? (
             // 16px keeps iOS from zooming the page on focus
             <input key={naming} value={samples[naming].name} onChange={e => onName(naming, e.target.value)} maxLength={60}
               onBlur={() => samples[naming]?.name.trim() && window.gtag?.('event', 'photo_color_named')}
@@ -3181,17 +3209,6 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
         </div>
       )}
       {help && <WhereToTapDialog onClose={() => setHelp(false)} />}
-      <div className="sample-row" style={{ display:'flex', alignItems:'center' }}>
-        <label style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', letterSpacing:'0.08em', textTransform:'uppercase', whiteSpace:'nowrap' }}>
-          Circle size
-        </label>
-        <input
-          type="range" min={2} max={30} value={radius}
-          onChange={e => resize(parseInt(e.target.value))}
-          className="dainty-range" aria-label="Circle size"
-          style={{ flex:1, minWidth:0 }}
-        />
-      </div>
       {slots && (
         <div role="group" aria-label="Samples" style={{ display:'flex', gap:8 }}>
           {samples.map((x, i) => (
@@ -3223,16 +3240,11 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
           fontFamily:'Hanken Grotesk', fontSize:14, fontWeight:600, textDecoration:'underline', textUnderlineOffset:3, color:'var(--blush-deep)',
         }}>Clear samples</button>
       )}
-      <div className={`photo-actions${samples.some(Boolean) && onSeeResults ? ' has-pick' : ''}`}>
-        <button type="button" className="photo-btn photo-upload" onClick={() => { setSrc(null); startOver(); }}>
-          Upload new photo
+      {samples.some(Boolean) && onSeeResults && (
+        <button type="button" className="photo-see" onClick={onSeeResults}>
+          {matchCount == null ? 'See matches' : `See ${matchCount} ${matchCount === 1 ? 'match' : 'matches'}`}
         </button>
-        {samples.some(Boolean) && onSeeResults && (
-          <button type="button" className="photo-btn photo-see" onClick={onSeeResults}>
-            {matchCount == null ? 'See matches' : `See ${matchCount} ${matchCount === 1 ? 'match' : 'matches'}`}
-          </button>
-        )}
-      </div>
+      )}
     </div>
   );
 }
@@ -4074,7 +4086,7 @@ function ChartSearch({ stacked, linkHex, wishlist, colorHex, dataReady, onHex, o
 }
 
 // The camera button's card, for reading one color off a swatch or a product and putting it on the chart. It opens on
-// two pictures, a swatch or lips; lips go to Photo match, with the photo if one is already open
+// two pictures, a swatch or lips. Both open the file picker; a photo of lips then opens in Photo match
 const SWATCH_PICTURE = (
   <svg aria-hidden="true" viewBox="0 0 220 150" width="100%" height="150">
     {[[20, '#A3172E', '#7E0F22', '#C8485B'], [82, '#BC6567', '#9C4C50', '#D99294'], [144, '#7D2349', '#5C1634', '#A34C70']].map(([x, color, dark, light]) => (
@@ -5694,8 +5706,8 @@ function App() {
                   onDraft={changeHexDraft} onCommit={() => setHexHex(draftCol.hex)} onJump={jumpToNearestShade}
                   linkHex={initialLink?.type === 'color' && !initialWheelColor && !nearbyLink ? initialLink.hex : null} onHex={showHexResults} wishlist={wishlist} dataReady={dataReady}
                   onPhotoMatch={src => { switchMode('photo', 'chart_photo', src);
-                    // After the closed panel's history entry is gone, which puts the old scroll back. A photo scrolls to itself
-                    if (!src) setTimeout(() => window.scrollTo({ top: 0 }), 150); }} />
+                    // After the closed panel's history entry is gone, which puts the old scroll back: the top, or on phones the photo
+                    setTimeout(() => window.innerWidth > 900 ? window.scrollTo({ top: 0 }) : document.querySelector('.photo-picker > div')?.scrollIntoView({ block:'start', behavior:'instant' }), 150); }} />
               </div>
               <div className="shade-side">
                 {/* Desktop only (the class hides it when the columns stack, where the bar under the map does this job) */}
@@ -5726,7 +5738,7 @@ function App() {
             />
           )}
 
-          {/* Selected color pill (Custom color shows its pick on the card instead; From photo has its own Upload new photo button) */}
+          {/* Selected color pill (Custom color shows its pick on the card instead; Photo match has Change photo on the photo) */}
           {selectedColor && mode !== 'hex' && mode !== 'list' && mode !== 'photo' && (
             <div style={{
               marginTop:28, display:'flex', alignItems:'center', gap:10,
