@@ -345,11 +345,32 @@
   .preload nav a { color: var(--espresso-mid); text-decoration: none; border-bottom: 1px solid var(--border); padding-bottom: 2px; }
 </style>
   <style>
-    .dainty-range { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+    .dainty-range { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; height: 32px; margin: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+    .dainty-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--espresso); }
+    .dainty-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--espresso); }
     .dainty-range::-webkit-slider-runnable-track { height: 2px; background: var(--border); border-radius: 2px; }
     .dainty-range::-moz-range-track { height: 2px; background: var(--border); border-radius: 2px; }
-    .dainty-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 10px; height: 10px; border-radius: 50%; background: var(--blush); margin-top: -4px; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(42,26,20,0.2); }
-    .dainty-range::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--blush); border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(42,26,20,0.2); }
+    .dainty-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; background: var(--blush); margin-top: -9px; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(42,26,20,0.2); }
+    .dainty-range::-moz-range-thumb { box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; background: var(--blush); border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(42,26,20,0.2); }
+    .photo-actions { display: flex; gap: 10px; }
+    .photo-btn { flex: 1; padding: 8px 12px; font-family: 'Hanken Grotesk'; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 500; background: var(--blush-deep); color: #fff; border: 1px solid var(--blush-deep); border-radius: 22px; cursor: pointer; }
+    .photo-see { display: none; }
+    /* Phones, where the results are below the photo: the button to them leads, and the upload one steps back */
+    @media (max-width: 900px) {
+      .photo-btn { min-height: 44px; padding: 8px; letter-spacing: 0.05em; }
+      .photo-see { display: block; }
+      .has-pick .photo-upload { background: #fff; color: var(--blush-deep); }
+    }
+    .sample-row { gap: 10px; max-width: 240px; align-self: flex-start; }
+    /* Phones: the full width and a bigger handle, so a finger can set the size */
+    @media (max-width: 900px) {
+      .sample-row { gap: 14px; max-width: none; align-self: stretch; }
+      .dainty-range { height: 44px; }
+      .dainty-range::-webkit-slider-runnable-track { height: 4px; }
+      .dainty-range::-moz-range-track { height: 4px; }
+      .dainty-range::-webkit-slider-thumb { width: 32px; height: 32px; margin-top: -14px; border-width: 3px; }
+      .dainty-range::-moz-range-thumb { width: 32px; height: 32px; border-width: 3px; }
+    }
   </style>
 <script type="application/ld+json">
 {

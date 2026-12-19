@@ -960,7 +960,7 @@ function filterParamsFrom(search) {
   return [...new URLSearchParams(search)].filter(([k]) => FILTER_PARAMS.includes(k));
 }
 
-function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togglePin, wishlist, toggleWishlist, toneRamp, toneIdx, setToneIdx, initialFilterParams, presetFilters, onFiltersChange, hideHeader, collapsibleFilters, hideMatch, keepFilters, photoSave }) {
+function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togglePin, wishlist, toggleWishlist, toneRamp, toneIdx, setToneIdx, initialFilterParams, presetFilters, onFiltersChange, hideHeader, collapsibleFilters, hideMatch, keepFilters, photoSave, onCount }) {
   const [activeBrands, setActiveBrands] = React.useState([]);
   const [filtersShown, setFiltersShown] = React.useState(false);
   const [activeTones, setActiveTones] = React.useState([]);
@@ -1051,6 +1051,7 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
 
   const shown = p => !hideDiscontinued || !p.discontinued;
   const filtered = matches.filter(p => passesExcept(p, null) && shown(p));
+  React.useEffect(() => { onCount?.(selectedColor ? filtered.length : null); }, [onCount, selectedColor?.hex, filtered.length]);
   const listRef = React.useRef(null);
   useResultsScroll(listRef, `${selectedColor?.id}|${selectedColor?.hex}`, filtered.length, DETAIL_SOURCES[selectedColor?.id] || 'wheel');
 
@@ -2694,14 +2695,67 @@ function p3ToSrgb([r, g, b]) {
   ];
 }
 
-function PhotoPicker({ sampledHex, onColor }) {
+// Zoom stops where one photo pixel is about two screen pixels wide: past that a few blurry
+// pixels look big enough to sample. side: the canvas's longest side; box: the frame's width.
+const PHOTO_ZOOMS = [1, 2, 3, 4, 6, 8];
+const photoMaxZoom = (side, box) => PHOTO_ZOOMS.filter(z => z === 1 || z <= 2 * side / box).pop();
+// The slider's sizes are in pixels of a photo 1200 on its longest side; a larger copy scales them up,
+// so a size covers the same part of the photo
+const sampleRadius = (radius, side) => radius * Math.max(1, side / 1200);
+
+// onSeeResults: on phones, shows a button to the results (matchCount of them) once a color is picked
+function PhotoPicker({ sampledHex, onColor, matchCount, onSeeResults }) {
   const [src, setSrc] = React.useState(null);
   const [point, setPoint] = React.useState(null); // {x,y} in image pixel space
-  const [radius, setRadius] = React.useState(8);
+  const [radius, setRadius] = React.useState(() => window.innerWidth <= 900 ? 4 : 8); // 8 looks too big on a phone
   const canvasRef = React.useRef(null);
   const imgRef = React.useRef(null);
   const fileInputRef = React.useRef(null);
   const containerRef = React.useRef(null);
+  // The canvas's size and how far this photo can zoom, set when it loads
+  const [photo, setPhoto] = React.useState({ w:1, h:1, max:1 });
+  // z: zoom; x, y: the frame's offset of the zoomed photo, in percent of the frame
+  const [view, setView] = React.useState({ z:1, x:0, y:0 });
+  const pan = React.useRef(null);
+  const panned = React.useRef(false);      // the last press moved the photo, so its click isn't a pick
+  const followPoint = React.useRef(false); // zoom around the picked spot until the photo is dragged
+  const side = Math.max(photo.w, photo.h);
+
+  // Keeps the photo's edges at or past the frame's; a side that doesn't fill the frame stays centered
+  function clampView({ z, x, y }) {
+    const axis = (v, len) => {
+      const size = len / side * 100, start = (100 - size) / 2;
+      if (size * z <= 100) return 50 - 50 * z;
+      return Math.min(-start * z, Math.max(100 - (start + size) * z, v));
+    };
+    return { z, x: axis(x, photo.w), y: axis(y, photo.h) };
+  }
+  function zoomBy(step) {
+    setView(v => {
+      const stops = PHOTO_ZOOMS.filter(s => s <= photo.max);
+      const z = stops[Math.max(0, Math.min(stops.length - 1, stops.indexOf(v.z) + step))];
+      const onPoint = followPoint.current && point;
+      const fx = onPoint ? point.left : (50 - v.x) / v.z, fy = onPoint ? point.top : (50 - v.y) / v.z;
+      return clampView({ z, x: 50 - fx * z, y: 50 - fy * z });
+    });
+  }
+  function onPanStart(e) {
+    if (!e.isPrimary) { pan.current = null; panned.current = true; return; }
+    panned.current = false;
+    if (view.z === 1 || e.button !== 0) return;
+    pan.current = { id: e.pointerId, px: e.clientX, py: e.clientY, x: view.x, y: view.y, box: containerRef.current.clientWidth };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function onPanMove(e) {
+    const p = pan.current; if (!p || p.id !== e.pointerId) return;
+    const dx = e.clientX - p.px, dy = e.clientY - p.py;
+    if (!panned.current && Math.hypot(dx, dy) < 6) return; // still a tap
+    panned.current = true; followPoint.current = false;
+    setView(v => clampView({ z: v.z, x: p.x + dx / p.box * 100, y: p.y + dy / p.box * 100 }));
+  }
+  function onPanEnd() { pan.current = null; }
+  function resetView() { setView({ z:1, x:0, y:0 }); followPoint.current = false; }
+
   const [dragOver, setDragOver] = React.useState(false);
   // Shown in the drop zone when a file is not a picture, or is one this browser cannot open (HEIC outside Safari)
   const [error, setError] = React.useState(false);
@@ -2711,7 +2765,7 @@ function PhotoPicker({ sampledHex, onColor }) {
     if (!file.type.startsWith('image/')) { window.gtag?.('event', 'photo_upload_error', { reason: 'not_image' }); return setError(true); }
     window.gtag?.('event', 'photo_uploaded');
     const reader = new FileReader();
-    reader.onload = e => { setError(false); setSrc(e.target.result); setPoint(null); onColor(null); };
+    reader.onload = e => { setError(false); setSrc(e.target.result); setPoint(null); resetView(); onColor(null); };
     reader.onerror = () => setError(true);
     reader.readAsDataURL(file);
   }
@@ -2728,7 +2782,7 @@ function PhotoPicker({ sampledHex, onColor }) {
   function sampleAt(px, py) {
     const canvas = canvasRef.current; if (!canvas) return;
     const ctx = canvas.getContext('2d', { colorSpace: 'display-p3', willReadFrequently:true });
-    const r = Math.max(1, Math.round(radius));
+    const r = Math.max(1, Math.round(sampleRadius(radius, Math.max(canvas.width, canvas.height))));
     const x0 = Math.max(0, Math.floor(px - r));
     const y0 = Math.max(0, Math.floor(py - r));
     const w  = Math.min(canvas.width  - x0, r * 2);
@@ -2756,6 +2810,7 @@ function PhotoPicker({ sampledHex, onColor }) {
   }
 
   function onImgClick(e) {
+    if (panned.current) { panned.current = false; return; }
     const img = imgRef.current; const canvas = canvasRef.current; if (!img || !canvas) return;
     const rect = img.getBoundingClientRect();
     // The photo is fitted inside the square box (objectFit: contain), so a tall or wide one
@@ -2766,6 +2821,8 @@ function PhotoPicker({ sampledHex, onColor }) {
     const px = x / scale, py = y / scale;
     if (px < 0 || py < 0 || px > canvas.width || py > canvas.height) return; // a tap on an empty band
     // The marker is placed in percent of the box so it stays on its spot when the box resizes
+    // (rect is the zoomed photo, so these are percents of the box at 1x)
+    followPoint.current = true;
     setPoint({ x: px, y: py, left: (e.clientX - rect.left) / rect.width * 100, top: (e.clientY - rect.top) / rect.height * 100 });
     sampleAt(px, py);
   }
@@ -2780,12 +2837,13 @@ function PhotoPicker({ sampledHex, onColor }) {
   function onImgLoad() {
     const img = imgRef.current; const canvas = canvasRef.current;
     if (!img || !canvas) return;
-    // Cap canvas size for performance
-    const MAX = 1200;
+    // Cap canvas size for performance, with enough detail left for the closest zoom
+    const MAX = 2400;
     const scale = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
     canvas.width  = Math.round(img.naturalWidth  * scale);
     canvas.height = Math.round(img.naturalHeight * scale);
     canvas.getContext('2d', { colorSpace: 'display-p3' }).drawImage(img, 0, 0, canvas.width, canvas.height);
+    setPhoto({ w: canvas.width, h: canvas.height, max: photoMaxZoom(Math.max(canvas.width, canvas.height), containerRef.current?.clientWidth || 380) });
   }
 
   if (!src) {
@@ -2842,31 +2900,58 @@ function PhotoPicker({ sampledHex, onColor }) {
           onLoad={onImgLoad}
           onError={onImgError}
           onClick={onImgClick}
+          onPointerDown={onPanStart} onPointerMove={onPanMove} onPointerUp={onPanEnd} onPointerCancel={onPanEnd}
+          draggable={false}
           alt="Uploaded"
-          style={{ display:'block', width:'100%', height:'100%', objectFit:'contain', cursor:'crosshair' }}
+          style={{
+            display:'block', width:'100%', height:'100%', objectFit:'contain', cursor:'crosshair',
+            transformOrigin:'0 0', transform:`translate(${view.x}%, ${view.y}%) scale(${view.z})`,
+            // Zoomed in, a swipe moves the photo; at 1x it scrolls the page
+            touchAction: view.z > 1 ? 'pinch-zoom' : 'auto', userSelect:'none', WebkitUserSelect:'none',
+          }}
         />
         <canvas ref={canvasRef} style={{ display:'none' }} />
+        {/* The inside of the ring is exactly the area sampled */}
         {point && (
-          <div style={{
-            position:'absolute',
-            left: `${point.left}%`, top: `${point.top}%`,
-            width: Math.max(12, radius * 1.6), height: Math.max(12, radius * 1.6),
-            transform:'translate(-50%, -50%)',
-            border:'2px solid #fff', borderRadius:'50%',
-            boxShadow:'0 0 0 1.5px rgba(42,26,20,0.6), 0 0 12px rgba(0,0,0,0.4)',
-            pointerEvents:'none',
-          }} />
+          // An SVG, since a small bordered box snaps to whole pixels and comes out oval
+          <svg data-photo-marker aria-hidden="true" width="100%" height="100%" style={{ position:'absolute', inset:0, pointerEvents:'none' }}>
+            {[[3.5, 'rgba(42,26,20,0.6)'], [2, '#fff']].map(([width, color]) => (
+              <circle key={color} cx={`${view.x + point.left * view.z}%`} cy={`${view.y + point.top * view.z}%`}
+                style={{ r: `calc(${sampleRadius(radius, side) / side * 100 * view.z}% + ${width / 2}px)` }} fill="none" stroke={color} strokeWidth={width} />
+            ))}
+          </svg>
         )}
+        {photo.max > 1 && (
+          <div style={{ position:'absolute', right:10, bottom:10, display:'flex', flexDirection:'column', borderRadius:22, overflow:'hidden', background:'#fff', boxShadow:'0 0 0 1px var(--border), 0 2px 8px rgba(42,26,20,0.25)' }}>
+            {[['+', 1, 'Zoom in', view.z >= photo.max], ['−', -1, 'Zoom out', view.z <= 1]].map(([sign, step, label, off]) => (
+              <button key={label} type="button" aria-label={label} title={label} aria-disabled={off}
+                onClick={() => { if (!off) zoomBy(step); }}
+                style={{
+                  width:44, height:44, padding:0, border:'none', background:'transparent', touchAction:'manipulation',
+                  fontFamily:'Hanken Grotesk', fontSize:24, lineHeight:1, color:'var(--espresso)',
+                  outlineOffset:-4, opacity: off ? 0.3 : 1, cursor: off ? 'default' : 'pointer',
+                }}>{sign}</button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="sample-row" style={{ display:'flex', alignItems:'center' }}>
+        <label style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', letterSpacing:'0.08em', textTransform:'uppercase', whiteSpace:'nowrap' }}>
+          Sample
+        </label>
+        <input
+          type="range" min={2} max={30} value={radius}
+          onChange={e => setRadius(parseInt(e.target.value))}
+          className="dainty-range" aria-label="Sample size"
+          style={{ flex:1, minWidth:0 }}
+        />
+        <span style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', minWidth:28, textAlign:'right' }}>{`${radius}px`}</span>
       </div>
       <div style={{ display:'flex', alignItems:'center', gap:12 }}>
         {sampledHex && (
           <>
-            <div style={{
-              width:36, height:36, borderRadius:'50%', background: sampledHex,
-              border:'2px solid #fff', boxShadow:`0 2px 8px ${sampledHex}66, 0 0 0 1px var(--border)`,
-              flexShrink:0,
-            }}/>
-            <div style={{ flex:1, minWidth:0 }}>
+            <div data-photo-swatch style={{ flex:1, height:36, borderRadius:10, background: sampledHex, boxShadow:'0 0 0 1px var(--border)' }}/>
+            <div style={{ flexShrink:0 }}>
               <div style={{ fontFamily:'Gloock', fontSize:15, color:'var(--espresso)' }}>
                 Sampled
               </div>
@@ -2882,30 +2967,15 @@ function PhotoPicker({ sampledHex, onColor }) {
           </div>
         )}
       </div>
-      <div style={{ display:'flex', alignItems:'center', gap:10, maxWidth:240, alignSelf:'flex-start' }}>
-        <label style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', letterSpacing:'0.08em', textTransform:'uppercase', whiteSpace:'nowrap' }}>
-          Sample
-        </label>
-        <input
-          type="range" min={2} max={30} value={radius}
-          onChange={e => setRadius(parseInt(e.target.value))}
-          className="dainty-range"
-          style={{ flex:1, accentColor:'var(--blush)', height:2 }}
-        />
-        <span style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', minWidth:28, textAlign:'right' }}>{`${radius}px`}</span>
-      </div>
-      <div style={{ display:'flex', gap:8 }}>
-        <button
-          onClick={() => { setSrc(null); setPoint(null); onColor(null); }}
-          style={{
-            flex:1, padding:'8px 12px', fontFamily:'Hanken Grotesk', fontSize:11,
-            letterSpacing:'0.08em', textTransform:'uppercase', fontWeight:500,
-            background:'var(--blush-deep)', color:'#fff',
-            border:'none', borderRadius:20, cursor:'pointer',
-          }}
-        >
+      <div className={`photo-actions${sampledHex && onSeeResults ? ' has-pick' : ''}`}>
+        <button type="button" className="photo-btn photo-upload" onClick={() => { setSrc(null); setPoint(null); resetView(); onColor(null); }}>
           Upload new photo
         </button>
+        {sampledHex && onSeeResults && (
+          <button type="button" className="photo-btn photo-see" onClick={onSeeResults}>
+            {matchCount == null ? 'See matches' : `See ${matchCount} ${matchCount === 1 ? 'match' : 'matches'}`}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -4692,6 +4762,7 @@ function App() {
     catch { return 'landing'; }
   });
   const [photoHex, setPhotoHex] = useState(null);
+  const [photoCount, setPhotoCount] = useState(null); // matches listed for the photo's color, for the button under the photo
   // Photo match: the color saved from the current pick (its brand, 'photo:<id>') and the name typed for it.
   // A new pick starts over; the saved one stays in My Favorites.
   const [photoSaveId, setPhotoSaveId] = useState(null);
@@ -5027,6 +5098,8 @@ function App() {
     if (window.innerWidth > 900 || mode === 'hex') return;
     // A pick made for the visitor on opening From Favorites leaves the saved shades in view
     if (effectiveColor.auto) return;
+    // On a photo people tap around before they're happy: its "See matches" button goes to the results
+    if (mode === 'photo') return;
     const timer = setTimeout(() => {
       resultsRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 80);
@@ -5110,6 +5183,7 @@ function App() {
 
   // Custom color shows its pick on the card above the results, so they skip their own color header
   const resultsEl = selectedColor && !dataReady ? <CatalogueLoading /> : <ResultsTable selectedColor={effectiveColor} matches={matches} totalProducts={REAL_PRODUCTS.length} pinnedItems={pinnedItems} togglePin={togglePin} wishlist={wishlist} toggleWishlist={toggleWishlist} toneRamp={toneRamp} toneIdx={toneIdx} setToneIdx={handleToneIdxChange} initialFilterParams={filterParams} presetFilters={dupePickFilters} onFiltersChange={setFilterParams} hideHeader={mode === 'hex'} collapsibleFilters={mode === 'hex'} hideMatch={mode === 'wheel'} keepFilters={mode === 'wheel'}
+    onCount={mode === 'photo' ? setPhotoCount : null}
     photoSave={mode === 'photo' && photoHex && onAnchor ? { saved: wishlist.some(p => p.brand === photoSaveId), name: photoName, onToggle: togglePhotoSave, onName: namePhotoSave } : null} />;
 
   return (
@@ -5280,7 +5354,8 @@ function App() {
               />
             </div>
           ) : mode === 'photo' ? (
-            <PhotoPicker sampledHex={photoHex} onColor={setPhotoHex} />
+            <PhotoPicker sampledHex={photoHex} onColor={setPhotoHex} matchCount={photoCount}
+              onSeeResults={() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
           ) : mode === 'hex' ? (
             <>
               <div className="shade-picker">
