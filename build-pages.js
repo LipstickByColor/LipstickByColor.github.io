@@ -113,7 +113,7 @@ const PAGES = [
     <h3>Is my photo uploaded anywhere?</h3>
     <p>No. The image is read by your browser. It is never uploaded or stored. See the <a href="/privacy/">privacy page</a>.</p>
     <h3>How do I get a better match?</h3>
-    <p>Lighting, filters, and screens all shift color in a photo. Tap a part of the lip in even light, away from glossy highlights and shadows. Zoom in if the lips are small. Bigger circle sizes work better than very small ones, because they average the color over a larger area. Lips are rarely one even color, so take up to 3 samples. When they are close in color, the results also include lipsticks that fall between them.</p>
+    <p>Lighting, filters, and screens all shift color in a photo. Tap a part of the lip in even light, away from glossy highlights and shadows. Zoom in if the lips are small. A bigger circle takes in more of the shades on the lips, so it can find more matches. Lips are rarely one even color, so take up to 3 samples. When they are close in color, the results also include lipsticks that fall between them.</p>
     <h3>Does it include lip liner, gloss, and liquid lipstick?</h3>
     <p>Yes. Results cover bullet and liquid lipsticks, crayons, glosses, balms, stains and tints, liners and pencils, and lip oils. After picking a color, filter by price, brand, format, undertone, or finish: cream, glossy, matte, satin, semi-matte, sheer or shimmer.</p>
     <h3>Already know which lipstick it is?</h3>
