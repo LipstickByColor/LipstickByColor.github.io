@@ -134,7 +134,7 @@ const PAGES = [
     <p>Search 520+ brands by color or hex code, including MAC, Maybelline, L'Oréal, Chanel, NARS and Clinique.</p>
     <p><strong>If you know the color family:</strong> start with red, pink, rose-brown, mauve, berry, coral, brown, purple, blue, or black under "Or browse", then adjust the tone and depth.</p>
     <p><strong>If you know the exact color you want:</strong> enter a hex color code to find lipsticks with the closest measured colors.</p>
-    <p><strong>If you have a lipstick or a photo:</strong> search the lipstick by name, or use the camera button to pick a color from a photo, and the chart moves to that color.</p>
+    <p><strong>If you have a lipstick or a photo:</strong> search the lipstick by name, or use the camera button to pick a color from a photo of a swatch or a product, and the chart moves to that color. For a color on lips, use <a href="/photo-match/">photo match</a>.</p>
     <p><strong>If you want a lighter or darker shade:</strong> keep the hue and move the depth bar to compare lighter and deeper lipsticks.</p>
     <p><strong>If you want a softer or brighter shade:</strong> keep the hue and depth and move the vividness bar between muted and vivid.</p>
     <p><strong>If you are choosing between similar shades:</strong> use "Explore nearby shades" to zoom in and compare colors that differ only slightly.</p>

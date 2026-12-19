@@ -246,6 +246,22 @@
     .chart-photo-dialog { align-items: flex-end; padding: 0; }
     .chart-photo-panel { max-width: none; border-radius: 22px 22px 0 0; max-height: 94vh; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
   }
+  /* The color chart's photo card. With a photo open it runs edge to edge, as large as leaves the controls on screen */
+  .chart-photo-card { max-width: 480px; padding: 24px; gap: 20px; }
+  .chart-photo-card.has-photo { display: block; padding: 0; }
+  .chart-photo-frame { position: relative; margin: 0 auto; aspect-ratio: 1/1; width: min(100%, 420px, calc(92vh - 270px)); width: min(100%, 420px, calc(92dvh - 270px)); }
+  .chart-photo-frame svg { overflow: visible; }
+  .chart-photo-controls { display: flex; flex-direction: column; gap: 10px; padding: 14px 24px 24px; }
+  .photo-float { position: absolute; top: 12px; height: 44px; border: none; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px var(--border), 0 2px 8px rgba(42,26,20,0.2); font-family: 'Hanken Grotesk'; font-size: 15px; font-weight: 600; color: var(--espresso); cursor: pointer; }
+  .photo-choice { display: flex; flex-direction: column; padding: 0; overflow: hidden; border: 1.5px solid var(--border); border-radius: 16px; background: #fff; font: inherit; text-align: left; cursor: pointer; }
+  .photo-choice > span { width: 100%; }
+  .photo-choice:hover { border-color: var(--espresso); }
+  .chart-photo-use { width: 100%; min-height: 48px; border: none; border-radius: 24px; background: var(--espresso); color: #fff; font-family: 'Hanken Grotesk'; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .chart-photo-use:disabled { background: #857a73; cursor: default; }
+  @media (max-width: 900px) {
+    .chart-photo-card { max-width: none; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); }
+    .chart-photo-controls { padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); }
+  }
   .popular-pick:hover .popular-pick-shade { text-decoration: underline; text-underline-offset: 3px; }
 
   @media (max-width: 900px) {
@@ -451,7 +467,7 @@
     <p>Search 520+ brands by color or hex code, including MAC, Maybelline, L'Oréal, Chanel, NARS and Clinique.</p>
     <p><strong>If you know the color family:</strong> start with red, pink, rose-brown, mauve, berry, coral, brown, purple, blue, or black under "Or browse", then adjust the tone and depth.</p>
     <p><strong>If you know the exact color you want:</strong> enter a hex color code to find lipsticks with the closest measured colors.</p>
-    <p><strong>If you have a lipstick or a photo:</strong> search the lipstick by name, or use the camera button to pick a color from a photo, and the chart moves to that color.</p>
+    <p><strong>If you have a lipstick or a photo:</strong> search the lipstick by name, or use the camera button to pick a color from a photo of a swatch or a product, and the chart moves to that color. For a color on lips, use <a href="/photo-match/">photo match</a>.</p>
     <p><strong>If you want a lighter or darker shade:</strong> keep the hue and move the depth bar to compare lighter and deeper lipsticks.</p>
     <p><strong>If you want a softer or brighter shade:</strong> keep the hue and depth and move the vividness bar between muted and vivid.</p>
     <p><strong>If you are choosing between similar shades:</strong> use "Explore nearby shades" to zoom in and compare colors that differ only slightly.</p>

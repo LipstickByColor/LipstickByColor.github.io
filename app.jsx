@@ -2828,10 +2828,13 @@ function WhereToTapDialog({ onClose }) {
 // samples: the colors picked so far, one entry per sample ({ hex, saved }, or null while it's empty). With more
 // than one entry there is a slot for each under the photo; active is the one a tap on the photo fills or moves.
 // onSeeResults: on phones, shows a button to the results (matchCount of them) once a color is picked
-function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave, onName, matchCount, onSeeResults }) {
+// initialSrc: a photo already chosen on the color chart; onPhoto: told which photo is open (null when there is none);
+// panel: set by the color chart's card, which has its own layout (one sample, the photo edge to edge): { onUse, onPhotoMatch, onClose }
+function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave, onName, matchCount, onSeeResults, initialSrc = null, onPhoto, panel }) {
   const slots = samples.length > 1;
   const sampledHex = samples[active]?.hex;
-  const [src, setSrc] = React.useState(null);
+  const [src, setSrc] = React.useState(initialSrc);
+  useEffect(() => { onPhoto?.(src); }, [src]);
   // Each sample's spot: {x,y} in image pixel space, {left,top} in percent of the frame, and the size it was taken at
   const [points, setPoints] = React.useState([]);
   // The sample just taken stays the one the slider resizes and the zoom follows once the next empty slot is chosen
@@ -2972,6 +2975,7 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
     // The marker is placed in percent of the box so it stays on its spot when the box resizes
     // (rect is the zoomed photo, so these are percents of the box at 1x)
     if (!sampleAt(active, px, py, radius)) return;
+    setError(false);
     followPoint.current = true;
     setLast(active); setSaving(null);
     setPoint(active, { x: px, y: py, left: (e.clientX - rect.left) / rect.width * 100, top: (e.clientY - rect.top) / rect.height * 100, radius });
@@ -3000,23 +3004,50 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
     if (slots && window.innerWidth <= 900) containerRef.current?.scrollIntoView({ block:'start', behavior:'instant' });
   }
 
+  const fileInput = (
+    <input ref={fileInputRef} type="file" accept="image/*" style={{ display:'none' }}
+      onChange={e => { handleFile(e.target.files?.[0]); e.target.value = ''; }}
+    />
+  );
+  const pickFile = () => fileInputRef.current?.click();
+
+  if (!src && panel) return (
+    <div onDragOver={e => { e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)} onDrop={onDrop}
+      style={{ display:'flex', flexDirection:'column', gap:16, fontFamily:'Hanken Grotesk', fontSize:15, lineHeight:1.45 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(2, minmax(0, 1fr))', gap:12 }}>
+        {[[SWATCH_PICTURE, '#F3ECE6', 'A swatch or product', 'Find its color on the chart', pickFile, dragOver],
+          [LIPS_PICTURE, '#E9BFA8', 'Lips', 'Take up to 3 samples in Photo match', () => panel.onPhotoMatch(null), false]].map(([picture, bg, title, text, go, over]) => (
+          <button key={title} type="button" className="photo-choice" onClick={go} style={over ? { borderColor:'var(--espresso)' } : null}>
+            <span style={{ display:'flex', alignItems:'center', justifyContent:'center', height:150, background:bg }}>{picture}</span>
+            <span style={{ display:'flex', flexDirection:'column', gap:4, padding:'14px 16px 18px' }}>
+              <span style={{ fontWeight:600, color:'var(--espresso)' }}>{title}</span>
+              <span style={{ color:'var(--espresso-mid)' }}>{text}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {error
+        ? <p role="alert" style={{ fontWeight:600, color:'var(--blush-deep)' }}>We couldn't open that file. Try a JPG or PNG, or take a screenshot of it and upload that.</p>
+        : <p style={{ color:'var(--espresso-mid)' }}>Your photo stays on your device.</p>}
+      {fileInput}
+    </div>
+  );
   if (!src) {
     const box = (
       <div
         onDragOver={e => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
-        onClick={() => fileInputRef.current?.click()}
+        onClick={pickFile}
         role="button" tabIndex={0} aria-label="Upload a photo or screenshot"
         onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fileInputRef.current?.click(); } }}
         style={{
           width:'100%', maxWidth:380, outlineOffset:4,
-          // Shorter with slots, so the picture under it shows without scrolling
-          ...(slots ? { minHeight:216 } : { aspectRatio:'1/1' }),
+          minHeight:216, // short enough for the picture under it to show without scrolling
           border:`2px dashed ${dragOver ? 'var(--blush)' : 'var(--border)'}`,
           borderRadius:16, background: dragOver ? 'rgba(200,120,144,0.06)' : '#fff',
           display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
-          cursor:'pointer', gap: slots ? 10 : 14, padding: slots ? 20 : 24, textAlign:'center',
+          cursor:'pointer', gap:10, padding:20, textAlign:'center',
           transition:'all 0.15s ease',
         }}
       >
@@ -3027,25 +3058,18 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
         <div style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', letterSpacing:'0.04em' }}>
           or click to upload · JPG, PNG, HEIC
         </div>
-        {error ? (
+        {error && (
           <div role="alert" style={{ fontFamily:'Hanken Grotesk', fontSize:13, fontWeight:500, color:'var(--blush-deep)', maxWidth:280, marginTop:8, lineHeight:1.5 }}>
             We couldn't open that file. Try a JPG or PNG, or take a screenshot of it and upload that.
           </div>
-        ) : !slots && (
-          <div style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', maxWidth:260, marginTop:8, lineHeight:1.5 }}>
-            Tap anywhere on the photo to pick a shade.
-          </div>
         )}
-        <div style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', maxWidth:260, marginTop: slots ? 4 : 14, lineHeight:1.5, display:'flex', alignItems:'center', gap:6 }}>
+        <div style={{ fontFamily:'Hanken Grotesk', fontSize:12, color:'var(--text-muted)', maxWidth:260, marginTop:4, lineHeight:1.5, display:'flex', alignItems:'center', gap:6 }}>
           <span style={{ fontSize:11, fontStyle:'normal' }}>🔒</span>
           <span>Your photo stays on your device — we never upload or store it.</span>
         </div>
-        <input ref={fileInputRef} type="file" accept="image/*" style={{ display:'none' }}
-          onChange={e => { handleFile(e.target.files?.[0]); e.target.value = ''; }}
-        />
+        {fileInput}
       </div>
     );
-    if (!slots) return box;
     return (
       <div style={{ width:'100%', maxWidth:380, display:'flex', flexDirection:'column', gap:12 }}>
         {box}
@@ -3058,49 +3082,89 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
   const hint = samples[active] ? `Tap again to move Sample ${active + 1}.`
     : samples.some(Boolean) ? `Tap another well-lit part for Sample ${active + 1}.` : 'Tap a well-lit part of the lips.';
 
+  const picture = (<>
+    <img
+      ref={imgRef}
+      src={src}
+      onLoad={onImgLoad}
+      onError={onImgError}
+      onClick={onImgClick}
+      onPointerDown={onPanStart} onPointerMove={onPanMove} onPointerUp={onPanEnd} onPointerCancel={onPanEnd}
+      draggable={false}
+      alt="Uploaded"
+      style={{
+        display:'block', width:'100%', height:'100%', objectFit:'contain', cursor:'crosshair',
+        transformOrigin:'0 0', transform:`translate(${view.x}%, ${view.y}%) scale(${view.z})`,
+        // Zoomed in, a swipe moves the photo; at 1x it scrolls the page
+        touchAction: view.z > 1 ? 'pinch-zoom' : 'auto', userSelect:'none', WebkitUserSelect:'none',
+      }}
+    />
+    <canvas ref={canvasRef} style={{ display:'none' }} />
+    {/* The inside of the ring is exactly the area sampled. The chosen slot's ring is much thicker, to tell which it is */}
+    {points.some(Boolean) && (
+      // An SVG, since a small bordered box snaps to whole pixels and comes out oval
+      <svg data-photo-marker aria-hidden="true" width="100%" height="100%" style={{ position:'absolute', inset:0, pointerEvents:'none' }}>
+        {points.map((p, i) => p && (slots && i === active ? [[7, 'rgba(42,26,20,0.75)'], [4.5, '#fff']] : slots ? [[2.5, 'rgba(42,26,20,0.45)'], [1.25, '#fff']] : [[3.5, 'rgba(42,26,20,0.6)'], [2, '#fff']]).map(([width, color]) => (
+          <circle key={i + color} cx={`${view.x + p.left * view.z}%`} cy={`${view.y + p.top * view.z}%`}
+            style={{ r: `calc(${sampleRadius(p.radius, side) / side * 100 * view.z}% + ${width / 2}px)` }} fill="none" stroke={color} strokeWidth={width} />
+        )))}
+      </svg>
+    )}
+  </>);
+  const zoomButtons = photo.max > 1 && (
+    <div style={{ position:'absolute', right:10, bottom:10, display:'flex', flexDirection:'column', borderRadius:22, overflow:'hidden', background:'#fff', boxShadow:'0 0 0 1px var(--border), 0 2px 8px rgba(42,26,20,0.25)' }}>
+      {[['+', 1, 'Zoom in', view.z >= photo.max], ['−', -1, 'Zoom out', view.z <= 1]].map(([sign, step, label, off]) => (
+        <button key={label} type="button" aria-label={label} title={label} aria-disabled={off}
+          onClick={() => { if (!off) zoomBy(step); }}
+          style={{
+            width:44, height:44, padding:0, border:'none', background:'transparent', touchAction:'manipulation',
+            fontFamily:'Hanken Grotesk', fontSize:24, lineHeight:1, color:'var(--espresso)',
+            outlineOffset:-4, opacity: off ? 0.3 : 1, cursor: off ? 'default' : 'pointer',
+          }}>{sign}</button>
+      ))}
+    </div>
+  );
+
+  if (panel) return (
+    <div style={{ fontFamily:'Hanken Grotesk', fontSize:15, lineHeight:1.45, color:'var(--espresso-mid)' }}>
+      {/* The square the photo is fitted in sits in a band across the card; zoomed in, the photo fills the band */}
+      <div style={{ position:'relative', overflow:'hidden', background:'var(--cream-dark)' }}>
+        <div ref={containerRef} className="chart-photo-frame">
+          {picture}
+        </div>
+        <button type="button" onClick={pickFile} className="photo-float" style={{ left:12, padding:'0 16px' }}>Change photo</button>
+        <button type="button" onClick={panel.onClose} aria-label="Close" className="photo-float" style={{ right:12, width:44, fontSize:20 }}>×</button>
+        {zoomButtons}
+        {fileInput}
+      </div>
+      <div className="chart-photo-controls">
+        {/* One height with and without a color, so the photo stays put under the finger */}
+        <div aria-live="polite" style={{ display:'flex', alignItems:'center', gap:16, minHeight:82 }}>
+          {sampledHex && <span data-photo-swatch style={{ flex:'none', width:72, height:72, borderRadius:16, background:sampledHex, boxShadow:'inset 0 0 0 1px rgba(42,26,20,0.08)' }} />}
+          <div style={{ minWidth:0 }}>
+            <h2 id="chart-photo-title" style={{ fontFamily:'Gloock', fontWeight:400, fontSize:24, lineHeight:1.2, color:'var(--espresso)' }}>{sampledHex ? describeColor(...hexToLab(sampledHex)) : 'Tap the color you want'}</h2>
+            {error ? <p role="alert" style={{ fontWeight:600, color:'var(--blush-deep)' }}>We couldn't open that file. Try a JPG or PNG.</p>
+              : sampledHex ? <p><NoTr>{sampledHex.toUpperCase()}</NoTr></p> : (
+              <p>For a color on lips, use{' '}
+                <button type="button" onClick={() => panel.onPhotoMatch(src)} style={{ padding:'6px 0', margin:'-6px 0', border:'none', background:'none', font:'inherit', fontWeight:600, textDecoration:'underline', textUnderlineOffset:3, color:'var(--blush-deep)', cursor:'pointer' }}>Photo match</button>.
+              </p>
+            )}
+          </div>
+        </div>
+        <label style={{ display:'flex', alignItems:'center', gap:14, minHeight:44, whiteSpace:'nowrap' }}>
+          Circle size
+          <input type="range" min={2} max={30} value={radius} onChange={e => resize(parseInt(e.target.value))} className="dainty-range" style={{ flex:1, minWidth:0 }} />
+        </label>
+        <button type="button" className="chart-photo-use" disabled={!sampledHex} onClick={() => panel.onUse(sampledHex)}>Use on the chart</button>
+      </div>
+    </div>
+  );
+
   return (
     <div className={`photo-picker${slots ? ' has-slots' : ''}`} style={{ width:'100%', maxWidth:380, display:'flex', flexDirection:'column' }}>
       <div ref={containerRef} style={{ position:'relative', borderRadius:14, overflow:'hidden', border:'1px solid var(--border)', background:'var(--cream-dark)', width:'100%', aspectRatio:'1/1' }}>
-        <img
-          ref={imgRef}
-          src={src}
-          onLoad={onImgLoad}
-          onError={onImgError}
-          onClick={onImgClick}
-          onPointerDown={onPanStart} onPointerMove={onPanMove} onPointerUp={onPanEnd} onPointerCancel={onPanEnd}
-          draggable={false}
-          alt="Uploaded"
-          style={{
-            display:'block', width:'100%', height:'100%', objectFit:'contain', cursor:'crosshair',
-            transformOrigin:'0 0', transform:`translate(${view.x}%, ${view.y}%) scale(${view.z})`,
-            // Zoomed in, a swipe moves the photo; at 1x it scrolls the page
-            touchAction: view.z > 1 ? 'pinch-zoom' : 'auto', userSelect:'none', WebkitUserSelect:'none',
-          }}
-        />
-        <canvas ref={canvasRef} style={{ display:'none' }} />
-        {/* The inside of the ring is exactly the area sampled. The chosen slot's ring is much thicker, to tell which it is */}
-        {points.some(Boolean) && (
-          // An SVG, since a small bordered box snaps to whole pixels and comes out oval
-          <svg data-photo-marker aria-hidden="true" width="100%" height="100%" style={{ position:'absolute', inset:0, pointerEvents:'none' }}>
-            {points.map((p, i) => p && (slots && i === active ? [[7, 'rgba(42,26,20,0.75)'], [4.5, '#fff']] : slots ? [[2.5, 'rgba(42,26,20,0.45)'], [1.25, '#fff']] : [[3.5, 'rgba(42,26,20,0.6)'], [2, '#fff']]).map(([width, color]) => (
-              <circle key={i + color} cx={`${view.x + p.left * view.z}%`} cy={`${view.y + p.top * view.z}%`}
-                style={{ r: `calc(${sampleRadius(p.radius, side) / side * 100 * view.z}% + ${width / 2}px)` }} fill="none" stroke={color} strokeWidth={width} />
-            )))}
-          </svg>
-        )}
-        {photo.max > 1 && (
-          <div style={{ position:'absolute', right:10, bottom:10, display:'flex', flexDirection:'column', borderRadius:22, overflow:'hidden', background:'#fff', boxShadow:'0 0 0 1px var(--border), 0 2px 8px rgba(42,26,20,0.25)' }}>
-            {[['+', 1, 'Zoom in', view.z >= photo.max], ['−', -1, 'Zoom out', view.z <= 1]].map(([sign, step, label, off]) => (
-              <button key={label} type="button" aria-label={label} title={label} aria-disabled={off}
-                onClick={() => { if (!off) zoomBy(step); }}
-                style={{
-                  width:44, height:44, padding:0, border:'none', background:'transparent', touchAction:'manipulation',
-                  fontFamily:'Hanken Grotesk', fontSize:24, lineHeight:1, color:'var(--espresso)',
-                  outlineOffset:-4, opacity: off ? 0.3 : 1, cursor: off ? 'default' : 'pointer',
-                }}>{sign}</button>
-            ))}
-          </div>
-        )}
+        {picture}
+        {zoomButtons}
       </div>
       {slots && (
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, minHeight:44 }}>
@@ -3128,7 +3192,7 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
           style={{ flex:1, minWidth:0 }}
         />
       </div>
-      {slots ? (
+      {slots && (
         <div role="group" aria-label="Samples" style={{ display:'flex', gap:8 }}>
           {samples.map((x, i) => (
             <div key={i} style={{ position:'relative', flex:'1 1 0', minWidth:0, display:'flex' }}>
@@ -3151,27 +3215,6 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
             </div>
           ))}
         </div>
-      ) : (
-      <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-        {sampledHex && (
-          <>
-            <div data-photo-swatch style={{ flex:1, height:36, borderRadius:10, background: sampledHex, boxShadow:'0 0 0 1px var(--border)' }}/>
-            <div style={{ flexShrink:0 }}>
-              <div style={{ fontFamily:'Gloock', fontSize:15, color:'var(--espresso)' }}>
-                Sampled
-              </div>
-              <div style={{ fontFamily:'Hanken Grotesk', fontSize:11, color:'var(--text-muted)', letterSpacing:'0.06em' }}>
-                <NoTr>{sampledHex.toUpperCase()}</NoTr>
-              </div>
-            </div>
-          </>
-        )}
-        {!sampledHex && (
-          <div style={{ flex:1, fontSize:13, color:'var(--text-muted)' }}>
-            Click anywhere on the photo to sample a color.
-          </div>
-        )}
-      </div>
       )}
       {slots && (
         // Holds its space while there is nothing to clear, so the buttons under it stay put
@@ -3466,7 +3509,7 @@ function trackExplore(action, params, once) {
   window.gtag?.('event', 'shade_explore', { action, ...params });
 }
 
-function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pinned, onDraft, onStep, onCommit, onJump, linkHex, onHex, wishlist, dataReady }) {
+function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pinned, onDraft, onStep, onCommit, onJump, linkHex, onHex, onPhotoMatch, wishlist, dataReady }) {
   const { LMIN, LMAX, SPAN, ZOOM, GRID } = EXPLORER, TYPE = EXPLORER_TYPE;
   const [stacked, setStacked] = useState(() => window.innerWidth <= 900);
   const [liveMsg, setLiveMsg] = useState('');
@@ -3726,7 +3769,7 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
       </p>
       <p aria-live="polite" style={{ position:'absolute', width:1, height:1, margin:-1, overflow:'hidden', clip:'rect(0 0 0 0)', whiteSpace:'nowrap' }}>{liveMsg}</p>
 
-      <ChartSearch stacked={stacked} linkHex={linkHex} wishlist={wishlist} colorHex={color.hex} dataReady={dataReady} onHex={hex => { setStart(null); onHex(hex); }} />
+      <ChartSearch stacked={stacked} linkHex={linkHex} wishlist={wishlist} colorHex={color.hex} dataReady={dataReady} onHex={hex => { setStart(null); onHex(hex); }} onPhotoMatch={onPhotoMatch} />
 
       {/* Or browse: a family, then (for most) its tone and depth */}
       <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
@@ -3859,7 +3902,7 @@ const CAMERA_ICON = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 
 const dotHexOf = hex => draftColor(draftFromLab(hexToLab(hex))).hex;
 let chartSearchIndex = null;
 
-function ChartSearch({ stacked, linkHex, wishlist, colorHex, dataReady, onHex }) {
+function ChartSearch({ stacked, linkHex, wishlist, colorHex, dataReady, onHex, onPhotoMatch }) {
   const TYPE = EXPLORER_TYPE;
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
@@ -3981,7 +4024,7 @@ function ChartSearch({ stacked, linkHex, wishlist, colorHex, dataReady, onHex })
           {!text && (<>
             <button type="button" style={{ ...row, borderBottom:'1px solid var(--border)' }} onClick={() => { trackExplore('search_photo'); setOpen(false); setPhotoOpen(true); }}>
               <span style={{ flex:'none', width:36, height:36, borderRadius:10, background:'var(--cream-dark)', display:'flex', alignItems:'center', justifyContent:'center' }}>{CAMERA_ICON}</span>
-              {lines('Use a photo', 'Tap the lips in the photo to get their color', true)}
+              {lines('Use a photo', 'Get the color of a swatch or a product', true)}
             </button>
             {favs.length > 0 && <p style={eyebrow}>From My Favorites</p>}
             {favs.map((p, i) => (
@@ -4024,32 +4067,48 @@ function ChartSearch({ stacked, linkHex, wishlist, colorHex, dataReady, onHex })
         </div>
       )}
 
-      {photoOpen && <ChartPhotoDialog onClose={() => setPhotoOpen(false)}
+      {photoOpen && <ChartPhotoDialog onClose={() => setPhotoOpen(false)} onPhotoMatch={src => { setPhotoOpen(false); onPhotoMatch(src); }}
         onUse={hex => { setPhotoOpen(false); pick(hex, { name: 'Your photo', sub: hex.toUpperCase() }, 'photo'); }} />}
     </div>
   );
 }
 
-// The camera button's sheet: the photo tab's picker, and a button that puts the sampled color on the chart
-function ChartPhotoDialog({ onClose, onUse }) {
+// The camera button's card, for reading one color off a swatch or a product and putting it on the chart. It opens on
+// two pictures, a swatch or lips; lips go to Photo match, with the photo if one is already open
+const SWATCH_PICTURE = (
+  <svg aria-hidden="true" viewBox="0 0 220 150" width="100%" height="150">
+    {[[20, '#A3172E', '#7E0F22', '#C8485B'], [82, '#BC6567', '#9C4C50', '#D99294'], [144, '#7D2349', '#5C1634', '#A34C70']].map(([x, color, dark, light]) => (
+      <g key={x} transform={`translate(${x} 18) scale(.6)`} fill="none" strokeLinecap="round">
+        <path d="M12 8 C30 -4 58 2 74 6 C88 10 84 34 82 60 C80 96 88 132 80 170 C76 192 60 188 44 192 C26 196 8 190 8 168 C6 132 14 98 8 62 C5 40 0 18 12 8 Z" fill={color} />
+        <path d="M24 14 C20 60 28 120 20 180 M40 10 C38 70 44 130 38 188" stroke={dark} strokeWidth="5" opacity=".55" />
+        <path d="M60 14 C66 60 56 120 64 176" stroke={light} strokeWidth="7" opacity=".6" />
+      </g>
+    ))}
+  </svg>
+);
+const LIPS_PICTURE = (
+  <svg aria-hidden="true" viewBox="34 110 298 180" width="84%" height="150">
+    <path d="M54 192 C98 164 138 136 163 138 C174 139 178 147 183 147 C188 147 192 139 203 138 C228 136 268 164 312 192 C262 188 216 195 183 196 C150 195 104 188 54 192 Z" fill="#8A2A3E" />
+    <path d="M54 192 C104 190 150 200 183 200 C216 200 262 190 312 192 C280 244 232 268 183 268 C134 268 86 244 54 192 Z" fill="#B5485D" />
+    <path d="M54 192 C104 188 150 197 183 198 C216 197 262 188 312 192 C262 192 216 203 183 203 C150 203 104 192 54 192 Z" fill="#3F0F1B" />
+    <path d="M128 236 C146 246 168 249 190 246 C174 258 142 254 128 236 Z" fill="#F6C9CF" />
+  </svg>
+);
+function ChartPhotoDialog({ onClose, onUse, onPhotoMatch }) {
   const [hex, setHex] = useState(null);
-  useEffect(() => {
-    const k = e => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', k);
-    const was = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = was; };
-  }, []);
+  const [src, setSrc] = useState(null);
+  const dialogRef = useDialog(onClose);
+  useBackToClose(onClose);
   return (
     <div className="chart-photo-dialog" role="dialog" aria-modal="true" aria-labelledby="chart-photo-title" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="chart-photo-panel">
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
-          <h2 id="chart-photo-title" style={{ fontFamily:'Gloock', fontWeight:400, fontSize:22, color:'var(--espresso)' }}>Pick a color from a photo</h2>
-          <button type="button" onClick={onClose} aria-label="Close" style={{ flex:'none', width:40, height:40, borderRadius:'50%', border:'none', background:'var(--cream-dark)', color:'var(--espresso)', fontSize:20, cursor:'pointer' }}>×</button>
-        </div>
-        <div style={{ display:'flex', justifyContent:'center' }}><PhotoPicker samples={[hex && { hex }]} onSample={(_, c) => setHex(c)} onClear={() => setHex(null)} /></div>
-        <button type="button" disabled={!hex} onClick={() => onUse(hex)} style={{ ...EXPLORER_CTA, minHeight:48, opacity: hex ? 1 : 0.4, cursor: hex ? 'pointer' : 'default' }}>
-          {hex ? <>Use <NoTr>{hex.toUpperCase()}</NoTr> on the chart</> : 'Tap the lips in your photo'}
-        </button>
+      <div ref={dialogRef} tabIndex={-1} className={`chart-photo-panel chart-photo-card${src ? ' has-photo' : ''}`}>
+        {!src && (
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
+            <h2 id="chart-photo-title" style={{ fontFamily:'Gloock', fontWeight:400, fontSize:24, lineHeight:1.2, color:'var(--espresso)' }}>Choose a photo of</h2>
+            <button type="button" onClick={onClose} aria-label="Close" style={{ flex:'none', width:44, height:44, borderRadius:'50%', border:'none', background:'var(--cream-dark)', color:'var(--espresso)', fontSize:20, cursor:'pointer' }}>×</button>
+          </div>
+        )}
+        <PhotoPicker samples={[hex && { hex }]} onSample={(_, c) => setHex(c)} onClear={() => setHex(null)} onPhoto={setSrc} panel={{ onUse, onPhotoMatch, onClose }} />
       </div>
     </div>
   );
@@ -4985,6 +5044,7 @@ function App() {
   const photoOne = photoAll ? null : photoTaken.find(x => x.i === photoView) || photoTaken[0];
   const photoKey = photoTaken.map(x => x.i + x.hex).join();
   const photoSaved = x => !!x?.saveId && wishlist.some(p => p.brand === x.saveId);
+  const carriedPhoto = React.useRef(null);             // a photo opened on the color chart, taken along to Photo match
   function clearPhoto() { setPhotoPicks(NO_PICKS); setPhotoSlot(0); setPhotoView('all'); }
   function takeSample(i, hex) {
     if (window.innerWidth <= 900) setPhotoView('all');
@@ -5039,7 +5099,8 @@ function App() {
     localStorage.setItem('lipstick-wishlist', JSON.stringify(wishlist));
   }, [wishlist]);
 
-  function switchMode(id, ui_source = 'tabs') {
+  function switchMode(id, ui_source = 'tabs', photo = null) {
+    carriedPhoto.current = photo;
     setMode(id);
     // Filters belong to the tab they were set on (the wheel keeps its own between colors)
     setFilterParams([]);
@@ -5387,6 +5448,7 @@ function App() {
       const next = e.state?.mode || Object.keys(MODE_PAGES).find(m => window.location.pathname.startsWith(MODE_PAGES[m].path)) || firstMode;
       if (next === urlMode.current) return;
       fromPop.current = true;
+      carriedPhoto.current = null;
       setMode(next); setSelectedColor(null); clearPhoto(); setHexHex(null); setDupeProduct(null); setFilterParams([]);
     };
     return () => { backNav.onTool = null; };
@@ -5622,7 +5684,7 @@ function App() {
               />
             </div>
           ) : mode === 'photo' ? (
-            <PhotoPicker samples={photoPicks.map(x => x && { hex: x.hex, saved: photoSaved(x), name: x.name })} active={photoSlot} onActive={chooseSlot}
+            <PhotoPicker initialSrc={carriedPhoto.current} samples={photoPicks.map(x => x && { hex: x.hex, saved: photoSaved(x), name: x.name })} active={photoSlot} onActive={chooseSlot}
               onSample={takeSample} onClear={clearPhoto} onSave={togglePhotoSave} onName={namePhotoSave} matchCount={photoCount}
               onSeeResults={() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
           ) : mode === 'hex' ? (
@@ -5630,7 +5692,10 @@ function App() {
               <div className="shade-picker">
                 <ShadeExplorer draft={hexDraft} color={draftCol} origin={hexOrigin} zoom={shadeZoom} onZoom={setShadeZoom} onStep={d => changeHexDraft(d, true)} info={shadeInfo} committed={!!hexHex} pinned={pinnedItems.length > 0}
                   onDraft={changeHexDraft} onCommit={() => setHexHex(draftCol.hex)} onJump={jumpToNearestShade}
-                  linkHex={initialLink?.type === 'color' && !initialWheelColor && !nearbyLink ? initialLink.hex : null} onHex={showHexResults} wishlist={wishlist} dataReady={dataReady} />
+                  linkHex={initialLink?.type === 'color' && !initialWheelColor && !nearbyLink ? initialLink.hex : null} onHex={showHexResults} wishlist={wishlist} dataReady={dataReady}
+                  onPhotoMatch={src => { switchMode('photo', 'chart_photo', src);
+                    // After the closed panel's history entry is gone, which puts the old scroll back. A photo scrolls to itself
+                    if (!src) setTimeout(() => window.scrollTo({ top: 0 }), 150); }} />
               </div>
               <div className="shade-side">
                 {/* Desktop only (the class hides it when the columns stack, where the bar under the map does this job) */}
