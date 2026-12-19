@@ -152,6 +152,15 @@ function shadeSearchIndex(products) {
   return { brands, brandCounts, brandKeys, shadeIndex, shadeNames };
 }
 
+// Shades several brands use that people search for meaning one brand's: that
+// brand is listed first. Other shared names go alphabetically by brand.
+const SHADE_FIRST_BRAND = { 'ruby woo': 'mac cosmetics' };
+// By shade name, then brand
+const byShade = (a, b) => {
+  const first = SHADE_FIRST_BRAND[a.shade];
+  return a.shade.localeCompare(b.shade) || (first ? (b.brand === first) - (a.brand === first) : 0) || a.brand.localeCompare(b.brand);
+};
+
 // Shades `q` is a typo or two away from, closest first
 function nearShades(q, items) {
   const max = typoLimit(q), near = [];
@@ -160,7 +169,7 @@ function nearShades(q, items) {
     const d = typoScore(q, tails, max);
     if (d <= max) near.push({ p, d });
   }
-  return near.sort((x, y) => x.d - y.d || x.p.shade.localeCompare(y.p.shade) || x.p.brand.localeCompare(y.p.brand))
+  return near.sort((x, y) => x.d - y.d || byShade(x.p, y.p))
     .slice(0, 40).map(x => x.p);
 }
 
@@ -236,7 +245,6 @@ function findOneShade(query, { brandKeys, brandCounts, shadeIndex }, brandMatche
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   // Brand found with no shade to match: as typed, and with typos allowed
   const missed = { exact: null, typos: null };
-  const byShade = (a, b) => a.shade.localeCompare(b.shade) || a.brand.localeCompare(b.brand);
   const brandShade = (typos, brandLast) => {
     for (let k = words.length - 1; k >= 1; k--) {
       const brandWords = brandLast ? words.slice(words.length - k) : words.slice(0, k);
@@ -404,11 +412,10 @@ function findShades(typedQuery, index, brandMatches) {
   const texts = first.map(fullOf);
   const missing = mentions.filter(m => m.name && !texts.some(t => m.name.split(' ').every(w => t.includes(` ${w} `))));
   if (!missing.length) return one;
-  const byName = (a, b) => a.shade.localeCompare(b.shade) || a.brand.localeCompare(b.brand);
   const groups = first.length ? [first] : [];
   for (const m of missing) {
     const own = m.items.filter(x => typedBrands.has(x.p.brand));
-    groups.push((own.length ? own : m.items).map(x => x.p).sort(byName));
+    groups.push((own.length ? own : m.items).map(x => x.p).sort(byShade));
   }
   // The first three of each, so every lipstick typed shows without scrolling
   const list = [...new Set([...groups.flatMap(g => g.slice(0, 3)), ...groups.flatMap(g => g.slice(3))])].slice(0, 40);

@@ -2,23 +2,28 @@
  "catalogue": "catalogue-20261111-24032.json",
  "results": {
   "velvet t": {
-   "route": "brand_shade",
+   "route": "shade",
    "brands": [
     "velvet concepts"
    ],
    "shades": [
-    "velvet concepts / noisette",
+    "mac cosmetics / velvet teddy",
+    "melixir / 3 red velvet (tinted)",
     "velvet concepts / tatin",
     "velvet concepts / tutu"
    ]
   },
   "velvet te": {
-   "route": "brand_shade",
+   "route": "shade",
    "brands": [
     "velvet concepts"
    ],
    "shades": [
-    "velvet concepts / noisette"
+    "mac cosmetics / velvet teddy",
+    "dear dahlia / 04 teddy",
+    "by terry / 1 lady bare",
+    "armani beauty / 200 terra",
+    "joocyee / 561 naked tea glossy rouge"
    ]
   },
   "velvet ted": {
@@ -52,11 +57,7 @@
     "velvet concepts"
    ],
    "shades": [
-    "velvet concepts / macaron",
-    "velvet concepts / noisette",
-    "velvet concepts / parisienne",
-    "velvet concepts / praline",
-    "velvet concepts / tatin"
+    "velvet concepts / noisette"
    ]
   },
   "velvet concepts t": {
@@ -65,7 +66,6 @@
     "velvet concepts"
    ],
    "shades": [
-    "velvet concepts / noisette",
     "velvet concepts / tatin",
     "velvet concepts / tutu"
    ]
@@ -97,8 +97,8 @@
    "brands": [],
    "shades": [
     "mac cosmetics / ruby whoa",
-    "bud k beauty / ruby woo",
     "mac cosmetics / ruby woo",
+    "bud k beauty / ruby woo",
     "mac cosmetics / ruby woo-la-la",
     "kaely / 01 ruby red"
    ]
@@ -107,8 +107,8 @@
    "route": "shade",
    "brands": [],
    "shades": [
-    "bud k beauty / ruby woo",
     "mac cosmetics / ruby woo",
+    "bud k beauty / ruby woo",
     "mac cosmetics / ruby woo-la-la"
    ]
   },
@@ -280,9 +280,9 @@
    "route": "several",
    "brands": [],
    "shades": [
-    "bud k beauty / ruby woo",
     "mac cosmetics / ruby woo",
     "charlotte tilbury / pillow talk",
+    "bud k beauty / ruby woo",
     "physicians formula / pillow talk"
    ]
   },
