@@ -353,6 +353,10 @@
     .dainty-range::-moz-range-track { height: 2px; background: var(--border); border-radius: 2px; }
     .dainty-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; background: var(--blush); margin-top: -9px; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(42,26,20,0.2); }
     .dainty-range::-moz-range-thumb { box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; background: var(--blush); border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(42,26,20,0.2); }
+    .photo-picker { gap: 14px; }
+    .photo-picker > div { scroll-margin-top: 6px; }
+    /* Phones: close enough together that the photo, the samples and the buttons fit one screen */
+    @media (max-width: 900px) { .photo-picker.has-slots { gap: 6px; } }
     .photo-actions { display: flex; gap: 10px; }
     .photo-btn { flex: 1; padding: 8px 12px; font-family: 'Hanken Grotesk'; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 500; background: var(--blush-deep); color: #fff; border: 1px solid var(--blush-deep); border-radius: 22px; cursor: pointer; }
     .photo-see { display: none; }

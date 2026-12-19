@@ -455,6 +455,22 @@ function wheelMatches(candidates, radius = WHEEL_RADIUS, min = WHEEL_MIN) {
   }
   return out;
 }
+// Photo samples together also show lipsticks that sit between two of them: up to REACH past a sample's own
+// cut-off, toward the other sample and within PATH of a color on the straight line between the two. Samples
+// closer than about 4 have nothing to add, since their matches already meet. Past MAX apart it's skipped:
+// one of them is likely shadow or shine, so what lies between isn't the lipstick's color.
+const BETWEEN = { REACH: 1.25, PATH: 1.25, MAX: 10, STEPS: 12 };
+// picks: each sample's { lab, wide }, wide being its closest lipsticks out to the extra reach
+function betweenMatches(picks) {
+  const found = new Set();
+  picks.forEach((a, i) => picks.forEach((b, j) => {
+    const apart = i === j ? 0 : deltaE(a.lab, b.lab);
+    if (!apart || apart > BETWEEN.MAX) return;
+    const path = Array.from({ length: BETWEEN.STEPS + 1 }, (_, k) => a.lab.map((v, c) => v + (b.lab[c] - v) * k / BETWEEN.STEPS));
+    a.wide.forEach(p => { if (deltaE(b.lab, p.lab) < apart && path.some(q => deltaE(q, p.lab) <= BETWEEN.PATH)) found.add(p); });
+  }));
+  return [...found];
+}
 // The dupe finder's margin past the closest lipstick
 const DUPE_DELTA_E = 4;
 // Every black lipstick, closest first: what a black pick on the chart or the wheel (Onyx) shows
@@ -2742,7 +2758,7 @@ const sampleRadius = (radius, side) => radius * Math.max(1, side / 1200);
 function WhereToTap() {
   return (<>
     <div style={{ borderRadius:14, overflow:'hidden', border:'1px solid var(--border)' }}>
-      <svg viewBox="28 92 310 214" role="img" aria-label="Lips partly in shadow. Three samples sit on the well-lit part. The shadow looks darker and the shine looks lighter." style={{ display:'block', width:'100%', height:'auto' }}>
+      <svg viewBox="28 92 310 214" role="img" aria-label="Lips partly in shadow. Three samples sit on the well-lit part, one on the top lip and two on the bottom. The shadow looks darker and the shine looks lighter." style={{ display:'block', width:'100%', height:'auto' }}>
       <defs>
       <linearGradient id="tap-skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#EBC3AC" /><stop offset="1" stopColor="#C98F77" /></linearGradient>
       <linearGradient id="tap-up" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9A3449" /><stop offset="1" stopColor="#6E1F31" /></linearGradient>
@@ -2765,25 +2781,26 @@ function WhereToTap() {
       <rect x="190" y="100" width="138" height="24" rx="6" fill="#fff" />
       <text x="259.0" y="116.5" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontSize="12.5" fontWeight="600" fill="#2A1A14">Shadow: looks darker</text>
       <path d="M254 208 L262 216 M262 208 L254 216" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="98.0" y1="217.0" x2="98" y2="274" stroke="#fff" strokeWidth="3.5" />
-      <line x1="98.0" y1="217.0" x2="98" y2="274" stroke="#2A1A14" strokeWidth="1.5" />
-      <circle cx="98" cy="208" r="9" fill="none" stroke="#2A1A14" strokeWidth="5" />
-      <circle cx="98" cy="208" r="9" fill="none" stroke="#fff" strokeWidth="3" />
       <rect x="38" y="274" width="118" height="24" rx="6" fill="#fff" />
       <text x="97.0" y="290.5" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontSize="12.5" fontWeight="600" fill="#2A1A14">Well lit: tap here</text>
-      <line x1="177.4" y1="253.1" x2="208" y2="274" stroke="#fff" strokeWidth="3.5" />
-      <line x1="177.4" y1="253.1" x2="208" y2="274" stroke="#2A1A14" strokeWidth="1.5" />
-      <circle cx="170" cy="248" r="9" fill="none" stroke="#2A1A14" strokeWidth="5" />
-      <circle cx="170" cy="248" r="9" fill="none" stroke="#fff" strokeWidth="3" />
+      <line x1="160" y1="250" x2="208" y2="274" stroke="#fff" strokeWidth="3.5" />
+      <line x1="160" y1="250" x2="208" y2="274" stroke="#2A1A14" strokeWidth="1.5" />
+      <circle cx="152" cy="246" r="9" fill="none" stroke="#2A1A14" strokeWidth="5" />
+      <circle cx="152" cy="246" r="9" fill="none" stroke="#fff" strokeWidth="3" />
       <rect x="196" y="274" width="132" height="24" rx="6" fill="#fff" />
       <text x="262.0" y="290.5" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontSize="12.5" fontWeight="600" fill="#2A1A14">Shine: looks lighter</text>
-      <path d="M166 244 L174 252 M174 244 L166 252" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="98" cy="208" r="11" fill="#fff" stroke="#2A1A14" strokeWidth="1.5" />
-      <text x="98" y="212.5" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontSize="13" fontWeight="600" fill="#2A1A14">1</text>
-      <circle cx="134" cy="214" r="11" fill="#fff" stroke="#2A1A14" strokeWidth="1.5" />
-      <text x="134" y="218.5" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontSize="13" fontWeight="600" fill="#2A1A14">2</text>
-      <circle cx="170" cy="217" r="11" fill="#fff" stroke="#2A1A14" strokeWidth="1.5" />
-      <text x="170" y="221.5" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontSize="13" fontWeight="600" fill="#2A1A14">3</text>
+      <path d="M148 242 L156 250 M156 242 L148 250" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+        <line x1="108" y1="230" x2="108" y2="274" stroke="#fff" strokeWidth="3.5" />
+        <line x1="108" y1="230" x2="108" y2="274" stroke="#2A1A14" strokeWidth="1.5" />
+        {/* See-through, like the circle on a real photo, and generous: a bigger sample gives a steadier color.
+            Not all one size, to show that it can change */}
+        {[[108, 213, 15], [153, 169, 19], [181, 220, 15]].map(([x, y, r], i) => (
+          <g key={i}>
+            <circle cx={x} cy={y} r={r} fill="none" stroke="#2A1A14" strokeWidth="5" />
+            <circle cx={x} cy={y} r={r} fill="none" stroke="#fff" strokeWidth="3" />
+            <text x={x} y={y + 5} textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontSize="15" fontWeight="700" fill="#fff">{i + 1}</text>
+          </g>
+        ))}
       </svg>
     </div>
     <p style={{ fontFamily:'Hanken Grotesk', fontSize:14, lineHeight:1.45, color:'var(--espresso-mid)' }}>
@@ -2968,6 +2985,8 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
     canvas.height = Math.round(img.naturalHeight * scale);
     canvas.getContext('2d', { colorSpace: 'display-p3' }).drawImage(img, 0, 0, canvas.width, canvas.height);
     setPhoto({ w: canvas.width, h: canvas.height, max: photoMaxZoom(Math.max(canvas.width, canvas.height), containerRef.current?.clientWidth || 380) });
+    // Phones: start at the photo, so it, the samples and the buttons fill the screen instead of the menu
+    if (slots && window.innerWidth <= 900) containerRef.current?.scrollIntoView({ block:'start', behavior:'instant' });
   }
 
   if (!src) {
@@ -3029,7 +3048,7 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
     : samples.some(Boolean) ? `Tap another well-lit part for Sample ${active + 1}.` : 'Tap a well-lit part of the lips.';
 
   return (
-    <div style={{ width:'100%', maxWidth:380, display:'flex', flexDirection:'column', gap:14 }}>
+    <div className={`photo-picker${slots ? ' has-slots' : ''}`} style={{ width:'100%', maxWidth:380, display:'flex', flexDirection:'column' }}>
       <div ref={containerRef} style={{ position:'relative', borderRadius:14, overflow:'hidden', border:'1px solid var(--border)', background:'var(--cream-dark)', width:'100%', aspectRatio:'1/1' }}>
         <img
           ref={imgRef}
@@ -3048,11 +3067,11 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
           }}
         />
         <canvas ref={canvasRef} style={{ display:'none' }} />
-        {/* The inside of the ring is exactly the area sampled */}
+        {/* The inside of the ring is exactly the area sampled. The chosen slot's ring is much thicker, to tell which it is */}
         {points.some(Boolean) && (
           // An SVG, since a small bordered box snaps to whole pixels and comes out oval
           <svg data-photo-marker aria-hidden="true" width="100%" height="100%" style={{ position:'absolute', inset:0, pointerEvents:'none' }}>
-            {points.map((p, i) => p && (i === current ? [[3.5, 'rgba(42,26,20,0.6)'], [2, '#fff']] : [[2.5, 'rgba(42,26,20,0.45)'], [1.25, '#fff']]).map(([width, color]) => (
+            {points.map((p, i) => p && (slots && i === active ? [[7, 'rgba(42,26,20,0.75)'], [4.5, '#fff']] : slots ? [[2.5, 'rgba(42,26,20,0.45)'], [1.25, '#fff']] : [[3.5, 'rgba(42,26,20,0.6)'], [2, '#fff']]).map(([width, color]) => (
               <circle key={i + color} cx={`${view.x + p.left * view.z}%`} cy={`${view.y + p.top * view.z}%`}
                 style={{ r: `calc(${sampleRadius(p.radius, side) / side * 100 * view.z}% + ${width / 2}px)` }} fill="none" stroke={color} strokeWidth={width} />
             )))}
@@ -3147,7 +3166,7 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
       {slots && (
         // Holds its space while there is nothing to clear, so the buttons under it stay put
         <button type="button" onClick={() => { clearSamples(); window.gtag?.('event', 'photo_samples_clear'); }} style={{
-          alignSelf:'flex-end', minHeight:44, margin:'-10px 0', padding:0, border:'none', background:'none', cursor:'pointer', visibility: samples.some(Boolean) ? 'visible' : 'hidden',
+          alignSelf:'flex-end', minHeight:44, margin:'-12px 0', padding:0, border:'none', background:'none', cursor:'pointer', visibility: samples.some(Boolean) ? 'visible' : 'hidden',
           fontFamily:'Hanken Grotesk', fontSize:14, fontWeight:600, textDecoration:'underline', textUnderlineOffset:3, color:'var(--blush-deep)',
         }}>Clear samples</button>
       )}
@@ -4958,21 +4977,21 @@ function App() {
   const photoSaved = x => !!x?.saveId && wishlist.some(p => p.brand === x.saveId);
   function clearPhoto() { setPhotoPicks(NO_PICKS); setPhotoSlot(0); setPhotoView('all'); }
   function takeSample(i, hex) {
+    if (window.innerWidth <= 900) setPhotoView('all');
     if (photoPicks[i]?.hex === hex) return;
     window.gtag?.('event', 'select_color', { method: 'photo', hex });
     setPhotoPicks(prev => prev.map((x, k) => k === i ? { hex, saveId:null, name:'' } : x));
-    // A new sample joins the others' results; moving the one being looked at stays on it
-    if (!(photoPicks[i] && photoView === i)) setPhotoView('all');
     // The next tap fills the next empty one; a sample being moved stays chosen
     if (!photoPicks[i]) {
       const empty = [...photoPicks.keys()].filter(k => k !== i && !photoPicks[k]);
       if (empty.length) setPhotoSlot(empty.find(k => k > i) ?? empty[0]);
     }
   }
-  function showSample(i) {
-    if (i === 'all') return setPhotoView(i);
+  // The slots are only for the photo: results show all samples until one of the results' own buttons is used.
+  // On phones, where the results are out of sight below, going back to the photo puts them on all again.
+  function chooseSlot(i) {
     setPhotoSlot(i);
-    if (photoPicks[i]) setPhotoView(i);
+    if (window.innerWidth <= 900) setPhotoView('all');
   }
   // Custom color: hexDraft is where the dot sits on the map, hexHex the color whose matches were asked for
   const nearbyLink = initialLink?.type === 'color' && !initialWheelColor && initialLink.nearby ? initialLink.hex : null;
@@ -5364,19 +5383,25 @@ function App() {
   }, []);
 
   // Photo match: each sample's matches, and all of them in one list, each lipstick once (with the distance
-  // to the sample it's closest to), lightest to darkest. A sample's matches are kept while the others move.
+  // to the sample it's closest to) plus those between them, lightest to darkest. A sample's matches are kept while the others move.
   const sampleBands = React.useRef(new Map());
   const photoSets = React.useMemo(() => {
     if (mode !== 'photo' || !dataReady || photoTaken.length < 2) return null;
     const was = sampleBands.current, bands = new Map();
-    photoTaken.forEach(x => bands.set(x.hex, was.get(x.hex) || matchBand(getClosestColors(x.hex, 500), tweaks.maxDeltaE, null)));
+    photoTaken.forEach(x => {
+      if (was.has(x.hex)) return bands.set(x.hex, was.get(x.hex));
+      const close = getClosestColors(x.hex, 2000), reach = bandCut(close[0]?.distance ?? 0, tweaks.maxDeltaE, null) + BETWEEN.REACH;
+      bands.set(x.hex, { lab: hexToLab(x.hex), band: matchBand(close.slice(0, 500), tweaks.maxDeltaE, null), wide: close.filter(p => p.distance <= reach) });
+    });
     sampleBands.current = bands;
     const all = new Map();
-    photoTaken.forEach(x => bands.get(x.hex).forEach(p => {
+    const add = (p, i) => {
       const key = `${p.brand}|${p.product}|${p.shade}|${p.hex}`, had = all.get(key);
-      if (!had || p.distance < had.distance) all.set(key, { ...p, near: x.i });
-    }));
-    return { one: photoTaken.map(x => bands.get(x.hex)), all: [...all.values()].sort((a, b) => b.lab[0] - a.lab[0]) };
+      if (!had || p.distance < had.distance) all.set(key, { ...p, near: i });
+    };
+    photoTaken.forEach(x => bands.get(x.hex).band.forEach(p => add(p, x.i)));
+    betweenMatches([...bands.values()]).forEach(p => photoTaken.forEach(x => add({ ...p, distance: deltaE(bands.get(x.hex).lab, p.lab) }, x.i)));
+    return { one: photoTaken.map(x => bands.get(x.hex).band), all: [...all.values()].sort((a, b) => b.lab[0] - a.lab[0]) };
   }, [photoKey, mode, dataReady, tweaks.maxDeltaE]);
   const photoChips = photoSets && [
     { key:'all', label: photoTaken.length === 2 ? 'Both' : `All ${photoTaken.length}`, on: photoAll, matches: photoSets.all,
@@ -5417,7 +5442,7 @@ function App() {
   // Custom color shows its pick on the card above the results, so they skip their own color header
   const resultsEl = selectedColor && !dataReady ? <CatalogueLoading /> : <ResultsTable selectedColor={effectiveColor} matches={matches} totalProducts={REAL_PRODUCTS.length} pinnedItems={pinnedItems} togglePin={togglePin} wishlist={wishlist} toggleWishlist={toggleWishlist} toneRamp={toneRamp} toneIdx={toneIdx} setToneIdx={handleToneIdxChange} initialFilterParams={filterParams} presetFilters={dupePickFilters} onFiltersChange={setFilterParams} hideHeader={mode === 'hex' || mode === 'photo'} collapsibleFilters={mode === 'hex'} hideMatch={mode === 'wheel'} keepFilters={mode === 'wheel'}
     onCount={mode === 'photo' ? setPhotoCount : null}
-    photoChips={photoChips} onPhotoChip={k => { showSample(k); window.gtag?.('event', 'photo_results_view', { view: k === 'all' ? 'all' : `sample_${k + 1}` }); }} />;
+    photoChips={photoChips} onPhotoChip={k => { setPhotoView(k); window.gtag?.('event', 'photo_results_view', { view: k === 'all' ? 'all' : `sample_${k + 1}` }); }} />;
 
   return (
     <div style={{ minHeight:'100vh', display:'flex', flexDirection:'column', position:'relative', zIndex:1 }}>
@@ -5587,7 +5612,7 @@ function App() {
               />
             </div>
           ) : mode === 'photo' ? (
-            <PhotoPicker samples={photoPicks.map(x => x && { hex: x.hex, saved: photoSaved(x), name: x.name })} active={photoSlot} onActive={showSample}
+            <PhotoPicker samples={photoPicks.map(x => x && { hex: x.hex, saved: photoSaved(x), name: x.name })} active={photoSlot} onActive={chooseSlot}
               onSample={takeSample} onClear={clearPhoto} onSave={togglePhotoSave} onName={namePhotoSave} matchCount={photoCount}
               onSeeResults={() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
           ) : mode === 'hex' ? (
