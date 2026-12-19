@@ -6302,6 +6302,8 @@ function ShadeExplorer({
   linkHex,
   onHex,
   onPhotoMatch,
+  onKeepPhoto,
+  onRemovePhoto,
   wishlist,
   dataReady
 }) {
@@ -6801,7 +6803,9 @@ function ShadeExplorer({
       setStart(null);
       onHex(hex);
     },
-    onPhotoMatch: onPhotoMatch
+    onPhotoMatch: onPhotoMatch,
+    onKeepPhoto: onKeepPhoto,
+    onRemovePhoto: onRemovePhoto
   }), /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
@@ -7132,7 +7136,9 @@ function ChartSearch({
   colorHex,
   dataReady,
   onHex,
-  onPhotoMatch
+  onPhotoMatch,
+  onKeepPhoto,
+  onRemovePhoto
 }) {
   const TYPE = EXPLORER_TYPE;
   const [q, setQ] = useState('');
@@ -7143,6 +7149,9 @@ function ChartSearch({
     name: linkHex.toUpperCase()
   } : null);
   const [photoOpen, setPhotoOpen] = useState(false);
+  // The photo color just saved to My Favorites, { id, hex, existed }. Its line stays when the dot moves (unlike the
+  // tag), so the map doesn't shift mid-drag
+  const [kept, setKept] = useState(null);
   const [copied, setCopied] = useState(false);
   const boxRef = React.useRef(null),
     inputRef = React.useRef(null);
@@ -7196,6 +7205,7 @@ function ChartSearch({
     setQ('');
     setOpen(false);
     setCopied(false);
+    setKept(null);
     inputRef.current?.blur();
     onHex(hex);
   }
@@ -7478,7 +7488,42 @@ function ChartSearch({
       color: 'var(--espresso)',
       cursor: 'pointer'
     }
-  }, copied ? 'Copied' : 'Copy hex')), open && /*#__PURE__*/React.createElement("div", {
+  }, copied ? 'Copied' : 'Copy hex')), kept && wishlist.some(p => p.brand === kept.id) && /*#__PURE__*/React.createElement("p", {
+    role: "status",
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '0 12px',
+      fontSize: TYPE.body,
+      color: 'var(--espresso-mid)'
+    }
+  }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement("strong", {
+    style: {
+      fontWeight: 600,
+      color: 'var(--espresso)'
+    }
+  }, /*#__PURE__*/React.createElement(NoTr, null, kept.hex.toUpperCase())), " ", kept.existed ? 'is in My Favorites' : 'saved in My Favorites'), !kept.existed && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => {
+      onRemovePhoto(kept.id);
+      setKept(null);
+    },
+    "aria-label": `Remove ${kept.hex.toUpperCase()} from My Favorites`,
+    style: {
+      minHeight: stacked ? 44 : 32,
+      padding: '0 4px',
+      border: 'none',
+      background: 'none',
+      fontFamily: 'Hanken Grotesk',
+      fontSize: TYPE.body,
+      fontWeight: 600,
+      textDecoration: 'underline',
+      textUnderlineOffset: 3,
+      color: 'var(--blush-deep)',
+      cursor: 'pointer'
+    }
+  }, "Remove")), open && /*#__PURE__*/React.createElement("div", {
     style: {
       position: 'absolute',
       top: 58,
@@ -7626,6 +7671,7 @@ function ChartSearch({
         name: 'Your photo',
         sub: hex.toUpperCase()
       }, 'photo');
+      setKept(onKeepPhoto(hex));
     }
   }));
 }
@@ -10183,22 +10229,9 @@ function App() {
       setDupeProduct(null);
     }
   }
-  function togglePhotoSave(i) {
-    const pick = photoPicks[i];
-    const change = to => setPhotoPicks(prev => prev.map((x, k) => k === i ? {
-      ...x,
-      ...to
-    } : x));
-    if (photoSaved(pick)) {
-      setWishlist(prev => prev.filter(p => p.brand !== pick.saveId));
-      change({
-        saveId: null,
-        name: ''
-      });
-      window.gtag?.('event', 'photo_color_unsave');
-      return;
-    }
-    // Saved straight away with a dated name, so naming it is optional
+
+  // Saved straight away with a dated name, so naming it is optional. Returns the saved color's id
+  function savePhotoColor(hex, ui_source) {
     const id = `photo:${Date.now().toString(36)}`;
     const dated = `Photo color, ${new Date().toLocaleDateString('en-US', {
       month: 'short',
@@ -10210,14 +10243,51 @@ function App() {
       product: '',
       shade: dated,
       dated,
-      hex: pick.hex
+      hex
     }]);
-    change({
-      saveId: id,
-      name: ''
-    });
     window.gtag?.('event', 'photo_color_save', {
-      hex: pick.hex
+      hex,
+      ui_source
+    });
+    return id;
+  }
+  function removePhotoColor(id, ui_source) {
+    setWishlist(prev => prev.filter(p => p.brand !== id));
+    window.gtag?.('event', 'photo_color_unsave', {
+      ui_source
+    });
+  }
+  // A color read off a photo on the color chart is saved without asking: the photo isn't kept, so losing the
+  // color would mean uploading it again. One already saved from a photo isn't added twice.
+  function keepChartPhoto(hex) {
+    const had = wishlist.find(p => p.photo && p.hex === hex);
+    return had ? {
+      id: had.brand,
+      hex,
+      existed: true
+    } : {
+      id: savePhotoColor(hex, 'chart_photo'),
+      hex,
+      existed: false
+    };
+  }
+  function togglePhotoSave(i) {
+    const pick = photoPicks[i];
+    const change = to => setPhotoPicks(prev => prev.map((x, k) => k === i ? {
+      ...x,
+      ...to
+    } : x));
+    if (photoSaved(pick)) {
+      removePhotoColor(pick.saveId, 'photo_match');
+      change({
+        saveId: null,
+        name: ''
+      });
+      return;
+    }
+    change({
+      saveId: savePhotoColor(pick.hex, 'photo_match'),
+      name: ''
     });
   }
   function namePhotoSave(i, text) {
@@ -11141,6 +11211,8 @@ function App() {
     onHex: showHexResults,
     wishlist: wishlist,
     dataReady: dataReady,
+    onKeepPhoto: keepChartPhoto,
+    onRemovePhoto: id => removePhotoColor(id, 'chart_photo'),
     onPhotoMatch: src => {
       switchMode('photo', 'chart_photo', src);
       // After the closed panel's history entry is gone, which puts the old scroll back: the top, or on phones the photo

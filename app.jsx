@@ -3584,7 +3584,7 @@ function trackExplore(action, params, once) {
   window.gtag?.('event', 'shade_explore', { action, ...params });
 }
 
-function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pinned, onDraft, onStep, onCommit, onJump, linkHex, onHex, onPhotoMatch, wishlist, dataReady }) {
+function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pinned, onDraft, onStep, onCommit, onJump, linkHex, onHex, onPhotoMatch, onKeepPhoto, onRemovePhoto, wishlist, dataReady }) {
   const { LMIN, LMAX, SPAN, ZOOM, GRID } = EXPLORER, TYPE = EXPLORER_TYPE;
   const [stacked, setStacked] = useState(() => window.innerWidth <= 900);
   const [liveMsg, setLiveMsg] = useState('');
@@ -3844,7 +3844,7 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
       </p>
       <p aria-live="polite" style={{ position:'absolute', width:1, height:1, margin:-1, overflow:'hidden', clip:'rect(0 0 0 0)', whiteSpace:'nowrap' }}>{liveMsg}</p>
 
-      <ChartSearch stacked={stacked} linkHex={linkHex} wishlist={wishlist} colorHex={color.hex} dataReady={dataReady} onHex={hex => { setStart(null); onHex(hex); }} onPhotoMatch={onPhotoMatch} />
+      <ChartSearch stacked={stacked} linkHex={linkHex} wishlist={wishlist} colorHex={color.hex} dataReady={dataReady} onHex={hex => { setStart(null); onHex(hex); }} onPhotoMatch={onPhotoMatch} onKeepPhoto={onKeepPhoto} onRemovePhoto={onRemovePhoto} />
 
       {/* Or browse: a family, then (for most) its tone and depth */}
       <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
@@ -3977,12 +3977,15 @@ const CAMERA_ICON = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 
 const dotHexOf = hex => draftColor(draftFromLab(hexToLab(hex))).hex;
 let chartSearchIndex = null;
 
-function ChartSearch({ stacked, linkHex, wishlist, colorHex, dataReady, onHex, onPhotoMatch }) {
+function ChartSearch({ stacked, linkHex, wishlist, colorHex, dataReady, onHex, onPhotoMatch, onKeepPhoto, onRemovePhoto }) {
   const TYPE = EXPLORER_TYPE;
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [tag, setTag] = useState(() => linkHex ? { hex: linkHex, dotHex: dotHexOf(linkHex), name: linkHex.toUpperCase() } : null);
   const [photoOpen, setPhotoOpen] = useState(false);
+  // The photo color just saved to My Favorites, { id, hex, existed }. Its line stays when the dot moves (unlike the
+  // tag), so the map doesn't shift mid-drag
+  const [kept, setKept] = useState(null);
   const [copied, setCopied] = useState(false);
   const boxRef = React.useRef(null), inputRef = React.useRef(null);
 
@@ -4017,7 +4020,7 @@ function ChartSearch({ stacked, linkHex, wishlist, colorHex, dataReady, onHex, o
   function pick(hex, info, source) {
     trackExplore('search_pick', { source, hex });
     setTag({ ...info, hex, dotHex: dotHexOf(hex) });
-    setQ(''); setOpen(false); setCopied(false); inputRef.current?.blur();
+    setQ(''); setOpen(false); setCopied(false); setKept(null); inputRef.current?.blur();
     onHex(hex);
   }
   const pickProduct = (p, source) => pick(p.hex, { name: `${brandName(p.brand)} ${titleCase(p.shade)}`, sub: titleCase(p.product || ''), lipstick: true }, source);
@@ -4086,6 +4089,17 @@ function ChartSearch({ stacked, linkHex, wishlist, colorHex, dataReady, onHex, o
         </p>
       )}
 
+      {kept && wishlist.some(p => p.brand === kept.id) && (
+        <p role="status" style={{ display:'flex', alignItems:'center', flexWrap:'wrap', gap:'0 12px', fontSize:TYPE.body, color:'var(--espresso-mid)' }}>
+          <span><strong style={{ fontWeight:600, color:'var(--espresso)' }}><NoTr>{kept.hex.toUpperCase()}</NoTr></strong> {kept.existed ? 'is in My Favorites' : 'saved in My Favorites'}</span>
+          {!kept.existed && (
+            <button type="button" onClick={() => { onRemovePhoto(kept.id); setKept(null); }} aria-label={`Remove ${kept.hex.toUpperCase()} from My Favorites`} style={{
+              minHeight: stacked ? 44 : 32, padding:'0 4px', border:'none', background:'none', fontFamily:'Hanken Grotesk', fontSize:TYPE.body, fontWeight:600,
+              textDecoration:'underline', textUnderlineOffset:3, color:'var(--blush-deep)', cursor:'pointer' }}>Remove</button>
+          )}
+        </p>
+      )}
+
       {open && (
         <div style={{
           position:'absolute', top:58, left:0, right:0, zIndex:80, background:'#fff', border:'1px solid var(--border)', borderRadius:14,
@@ -4143,7 +4157,7 @@ function ChartSearch({ stacked, linkHex, wishlist, colorHex, dataReady, onHex, o
       )}
 
       {photoOpen && <ChartPhotoDialog onClose={() => setPhotoOpen(false)} onPhotoMatch={src => { setPhotoOpen(false); onPhotoMatch(src); }}
-        onUse={hex => { setPhotoOpen(false); pick(hex, { name: 'Your photo', sub: hex.toUpperCase() }, 'photo'); }} />}
+        onUse={hex => { setPhotoOpen(false); pick(hex, { name: 'Your photo', sub: hex.toUpperCase() }, 'photo'); setKept(onKeepPhoto(hex)); }} />}
     </div>
   );
 }
@@ -5198,21 +5212,33 @@ function App() {
     }
   }
 
+  // Saved straight away with a dated name, so naming it is optional. Returns the saved color's id
+  function savePhotoColor(hex, ui_source) {
+    const id = `photo:${Date.now().toString(36)}`;
+    const dated = `Photo color, ${new Date().toLocaleDateString('en-US', { month:'short', day:'numeric' })}`;
+    setWishlist(prev => [...prev, { photo:true, brand:id, product:'', shade: dated, dated, hex }]);
+    window.gtag?.('event', 'photo_color_save', { hex, ui_source });
+    return id;
+  }
+  function removePhotoColor(id, ui_source) {
+    setWishlist(prev => prev.filter(p => p.brand !== id));
+    window.gtag?.('event', 'photo_color_unsave', { ui_source });
+  }
+  // A color read off a photo on the color chart is saved without asking: the photo isn't kept, so losing the
+  // color would mean uploading it again. One already saved from a photo isn't added twice.
+  function keepChartPhoto(hex) {
+    const had = wishlist.find(p => p.photo && p.hex === hex);
+    return had ? { id: had.brand, hex, existed: true } : { id: savePhotoColor(hex, 'chart_photo'), hex, existed: false };
+  }
   function togglePhotoSave(i) {
     const pick = photoPicks[i];
     const change = to => setPhotoPicks(prev => prev.map((x, k) => k === i ? { ...x, ...to } : x));
     if (photoSaved(pick)) {
-      setWishlist(prev => prev.filter(p => p.brand !== pick.saveId));
+      removePhotoColor(pick.saveId, 'photo_match');
       change({ saveId:null, name:'' });
-      window.gtag?.('event', 'photo_color_unsave');
       return;
     }
-    // Saved straight away with a dated name, so naming it is optional
-    const id = `photo:${Date.now().toString(36)}`;
-    const dated = `Photo color, ${new Date().toLocaleDateString('en-US', { month:'short', day:'numeric' })}`;
-    setWishlist(prev => [...prev, { photo:true, brand:id, product:'', shade: dated, dated, hex:pick.hex }]);
-    change({ saveId:id, name:'' });
-    window.gtag?.('event', 'photo_color_save', { hex: pick.hex });
+    change({ saveId: savePhotoColor(pick.hex, 'photo_match'), name:'' });
   }
   function namePhotoSave(i, text) {
     setPhotoPicks(prev => prev.map((x, k) => k === i ? { ...x, name: text } : x));
@@ -5775,6 +5801,7 @@ function App() {
                 <ShadeExplorer draft={hexDraft} color={draftCol} origin={hexOrigin} zoom={shadeZoom} onZoom={setShadeZoom} onStep={d => changeHexDraft(d, true)} info={shadeInfo} committed={!!hexHex} pinned={pinnedItems.length > 0}
                   onDraft={changeHexDraft} onCommit={() => setHexHex(draftCol.hex)} onJump={jumpToNearestShade}
                   linkHex={initialLink?.type === 'color' && !initialWheelColor && !nearbyLink ? initialLink.hex : null} onHex={showHexResults} wishlist={wishlist} dataReady={dataReady}
+                  onKeepPhoto={keepChartPhoto} onRemovePhoto={id => removePhotoColor(id, 'chart_photo')}
                   onPhotoMatch={src => { switchMode('photo', 'chart_photo', src);
                     // After the closed panel's history entry is gone, which puts the old scroll back: the top, or on phones the photo
                     setTimeout(() => window.innerWidth > 900 ? window.scrollTo({ top: 0 }) : document.querySelector('.photo-picker > div')?.scrollIntoView({ block:'start', behavior:'instant' }), 150); }} />
