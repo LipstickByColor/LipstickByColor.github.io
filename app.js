@@ -424,7 +424,7 @@ const DETAIL_SOURCES = {
   __dupe__: 'dupe'
 };
 function detailSourceLabel(source) {
-  if (source.id === '__photo__') return 'Your photo';
+  if (source.id === '__photo__') return source.label || 'Your photo';
   if (source.id === '__hex__') return 'Your color';
   const key = source.sourceKey || '';
   return titleCase(key.slice(key.indexOf('|') + 1)) || 'Your shade';
@@ -1537,6 +1537,33 @@ const finishMenuLabel = f => f === 'Shimmer' ? 'Shimmer & Metallic' : f;
 function filterParamsFrom(search) {
   return [...new URLSearchParams(search)].filter(([k]) => FILTER_PARAMS.includes(k));
 }
+
+// Samples side by side in one swatch
+const stripes = xs => `linear-gradient(90deg, ${xs.map((x, i) => `${x.hex} ${i / xs.length * 100}% ${(i + 1) / xs.length * 100}%`).join(', ')})`;
+const NO_PICKS = [null, null, null];
+// All samples together: how many lipsticks show before "See all". Each sample's closest ones, so the
+// first screen holds no loose matches, one per brand where there are enough
+const PHOTO_QUICK = 12;
+function closestPerSample(list, samples) {
+  if (list.length <= PHOTO_QUICK) return list;
+  const each = Math.floor(PHOTO_QUICK / samples.length),
+    picked = new Set(),
+    brands = new Set();
+  const ranked = [...list].sort((a, b) => a.distance - b.distance);
+  const take = (pool, n, anyBrand) => {
+    for (const p of pool) {
+      if (n <= 0) break;
+      if (picked.has(p) || !anyBrand && brands.has(p.brand)) continue;
+      picked.add(p);
+      brands.add(p.brand);
+      n--;
+    }
+  };
+  samples.forEach(x => take(ranked.filter(p => p.near === x.i), each));
+  take(ranked, PHOTO_QUICK - picked.size);
+  take(ranked, PHOTO_QUICK - picked.size, true);
+  return list.filter(p => picked.has(p));
+}
 function ResultsTable({
   selectedColor,
   matches,
@@ -1555,9 +1582,13 @@ function ResultsTable({
   collapsibleFilters,
   hideMatch,
   keepFilters,
-  photoSave,
-  onCount
+  onCount,
+  photoChips,
+  onPhotoChip
 }) {
+  const samples = selectedColor?.samples; // set when a photo's samples are shown together
+  const uiSource = samples ? 'photo_all' : DETAIL_SOURCES[selectedColor?.id] || 'wheel';
+  const sampleKey = samples?.map(x => x.hex).join();
   const [activeBrands, setActiveBrands] = React.useState([]);
   const [filtersShown, setFiltersShown] = React.useState(false);
   const [activeTones, setActiveTones] = React.useState([]);
@@ -1576,14 +1607,14 @@ function ResultsTable({
   const [openProduct, setOpenProduct] = React.useState(null);
   React.useEffect(() => {
     setOpenProduct(null);
-  }, [selectedColor?.id, selectedColor?.hex]);
+  }, [selectedColor?.id, selectedColor?.hex, sampleKey]);
   // position: the card's place in the list as shown (1 = closest), so we can see whether only the top few are opened
   function openDetail(p, position) {
     window.gtag?.('event', 'view_match_detail', {
       brand: p.brand,
       shade: p.shade,
       position,
-      ui_source: DETAIL_SOURCES[selectedColor?.id] || 'wheel'
+      ui_source: uiSource
     });
     setOpenProduct(p);
   }
@@ -1691,11 +1722,16 @@ function ResultsTable({
   const passesExcept = (p, skip) => onGroups.every(g => g === skip || g.pass(p));
   const shown = p => !hideDiscontinued || !p.discontinued;
   const filtered = matches.filter(p => passesExcept(p, null) && shown(p));
+  const [seeAll, setSeeAll] = React.useState(false);
+  React.useEffect(() => {
+    setSeeAll(false);
+  }, [sampleKey]);
+  const listed = samples && !seeAll ? closestPerSample(filtered, samples) : filtered;
   React.useEffect(() => {
     onCount?.(selectedColor ? filtered.length : null);
   }, [onCount, selectedColor?.hex, filtered.length]);
   const listRef = React.useRef(null);
-  useResultsScroll(listRef, `${selectedColor?.id}|${selectedColor?.hex}`, filtered.length, DETAIL_SOURCES[selectedColor?.id] || 'wheel');
+  useResultsScroll(listRef, `${selectedColor?.id}|${selectedColor?.hex}|${sampleKey}|${seeAll}`, listed.length, uiSource);
 
   // Each menu lists the options that still have matches once the other filters (and hidden
   // discontinued shades) are applied, so picking one never empties the list. A filter that's on
@@ -1742,7 +1778,7 @@ function ResultsTable({
       format: activeFormats.join(','),
       long_lasting: longLasting,
       still_made: hideDiscontinued,
-      ui_source: DETAIL_SOURCES[selectedColor?.id] || 'wheel',
+      ui_source: uiSource,
       hex: selectedColor?.hex || '',
       relax_filter: relaxGroup?.key || ''
     });
@@ -1750,7 +1786,7 @@ function ResultsTable({
   function relaxFilter() {
     window.gtag?.('event', 'relax_filter', {
       filter_type: relaxGroup.key,
-      ui_source: DETAIL_SOURCES[selectedColor?.id] || 'wheel'
+      ui_source: uiSource
     });
     relaxGroup.clear();
   }
@@ -1861,7 +1897,59 @@ function ResultsTable({
       flexDirection: 'column',
       minHeight: 0
     }
-  }, !hideHeader && /*#__PURE__*/React.createElement("div", {
+  }, photoChips && /*#__PURE__*/React.createElement("div", {
+    role: "group",
+    "aria-label": "Results to show",
+    style: {
+      display: 'flex',
+      gap: 6,
+      marginBottom: 12
+    }
+  }, photoChips.map(c => /*#__PURE__*/React.createElement("button", {
+    key: c.key,
+    type: "button",
+    "data-photo-chip": true,
+    "aria-pressed": c.on,
+    onClick: () => onPhotoChip(c.key),
+    style: {
+      flex: '1 1 0',
+      minWidth: 0,
+      padding: '5px 5px 7px',
+      borderRadius: 12,
+      background: '#fff',
+      cursor: 'pointer',
+      touchAction: 'manipulation',
+      border: `2px solid ${c.on ? 'var(--espresso)' : 'var(--border)'}`,
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 13,
+      color: 'var(--espresso)'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'block',
+      height: 30,
+      borderRadius: 7,
+      marginBottom: 5,
+      background: c.bg
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'block',
+      fontWeight: 600
+    }
+  }, c.label), /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'block',
+      color: 'var(--text-muted)'
+    }
+  }, c.matches.filter(p => passesExcept(p, null) && shown(p)).length)))), selectedColor.id === '__photo__' && !photoChips && /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 14,
+      color: 'var(--espresso)',
+      marginBottom: 12
+    }
+  }, `${filtered.length} match${filtered.length !== 1 ? 'es' : ''}`), !hideHeader && /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       alignItems: 'center',
@@ -1888,36 +1976,7 @@ function ResultsTable({
       flex: '1 1 180px',
       minWidth: 0
     }
-  }, photoSave?.saved ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("input", {
-    value: photoSave.name,
-    onChange: e => photoSave.onName(e.target.value),
-    autoFocus: true,
-    onBlur: () => photoSave.name.trim() && window.gtag?.('event', 'photo_color_named'),
-    placeholder: "Name this color",
-    "aria-label": "Name this color",
-    maxLength: 60,
-    className: "photo-name",
-    style: {
-      fontFamily: 'Gloock',
-      fontSize: 16,
-      fontWeight: 400,
-      lineHeight: 1.15,
-      color: 'var(--espresso)',
-      width: '100%',
-      padding: '0 0 2px',
-      background: 'transparent',
-      border: 'none',
-      borderBottom: '1.5px solid var(--espresso)',
-      borderRadius: 0
-    }
-  }), /*#__PURE__*/React.createElement("p", {
-    style: {
-      fontSize: 12,
-      color: 'var(--text-muted)',
-      marginTop: 4,
-      fontFamily: 'Hanken Grotesk'
-    }
-  }, "Type a name so you remember it")) : /*#__PURE__*/React.createElement("p", {
+  }, /*#__PURE__*/React.createElement("p", {
     style: {
       fontFamily: 'Gloock',
       fontSize: 16,
@@ -1937,33 +1996,7 @@ function ResultsTable({
       ...RED_LABEL_STYLE,
       marginTop: 6
     }
-  }, redName)), photoSave && /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    onClick: photoSave.onToggle,
-    "aria-pressed": photoSave.saved,
-    style: {
-      marginLeft: 'auto',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 6,
-      minHeight: 40,
-      padding: '6px 14px 6px 12px',
-      fontFamily: 'Hanken Grotesk',
-      fontSize: 13,
-      color: 'var(--espresso)',
-      background: '#fff',
-      cursor: 'pointer',
-      borderRadius: 20,
-      border: `1.5px solid ${photoSave.saved ? 'var(--blush-deep)' : 'var(--border)'}`
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    "aria-hidden": "true",
-    style: {
-      color: 'var(--blush-deep)',
-      fontSize: 16,
-      lineHeight: 1
-    }
-  }, photoSave.saved ? HEART : '♡'), /*#__PURE__*/React.createElement("span", null, photoSave.saved ? 'Saved' : 'Save color'))), toneRamp && toneRamp.ramp.length > 1 && /*#__PURE__*/React.createElement("div", {
+  }, redName))), toneRamp && toneRamp.ramp.length > 1 && /*#__PURE__*/React.createElement("div", {
     style: {
       marginBottom: 12,
       padding: '9px 12px 10px',
@@ -2488,9 +2521,9 @@ function ResultsTable({
   }, relaxGroup.label), otherFilters > 0 && !(relaxGroup && onGroups.length === 1) && /*#__PURE__*/React.createElement("button", {
     onClick: clearFilters,
     style: emptyBtn
-  }, "Clear filters"))) : /*#__PURE__*/React.createElement("ul", {
+  }, "Clear filters"))) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("ul", {
     ref: listRef,
-    "aria-label": `${filtered.length} closest lipstick matches, ordered by closeness`,
+    "aria-label": samples ? `${listed.length} lipstick matches, lightest to darkest` : `${filtered.length} closest lipstick matches, ordered by closeness`,
     style: {
       listStyle: 'none',
       margin: 0,
@@ -2499,7 +2532,7 @@ function ResultsTable({
       gridTemplateColumns: 'repeat(auto-fill, minmax(158px, 1fr))',
       gap: 10
     }
-  }, filtered.map((p, i) => /*#__PURE__*/React.createElement("li", {
+  }, listed.map((p, i) => /*#__PURE__*/React.createElement("li", {
     key: i
   }, /*#__PURE__*/React.createElement(MatchCard, {
     p: p,
@@ -2509,9 +2542,29 @@ function ResultsTable({
     togglePin: togglePin,
     onOpen: () => openDetail(p, i + 1),
     hideMatch: hideMatch
-  }))))), openProduct && /*#__PURE__*/React.createElement(MatchDetail, {
-    p: openProduct,
-    source: DETAIL_SOURCES[selectedColor?.id] ? selectedColor : null,
+  })))), listed.length < filtered.length &&
+  /*#__PURE__*/
+  // The full list is sorted again from its lightest, so go back to its top
+  React.createElement("button", {
+    type: "button",
+    className: "photo-all",
+    onClick: () => {
+      setSeeAll(true);
+      window.gtag?.('event', 'photo_see_all', {
+        result_count: filtered.length
+      });
+      requestAnimationFrame(() => listRef.current?.scrollIntoView({
+        block: 'start'
+      }));
+    }
+  }, `See all ${filtered.length}`))), openProduct && /*#__PURE__*/React.createElement(MatchDetail, {
+    p: openProduct
+    // Samples shown together: compared with the sample it's closest to
+    ,
+    source: samples ? {
+      ...selectedColor,
+      ...samples.find(x => x.i === openProduct.near)
+    } : DETAIL_SOURCES[selectedColor?.id] ? selectedColor : null,
     onClose: () => setOpenProduct(null),
     wishlist: wishlist,
     toggleWishlist: toggleWishlist,
@@ -4415,16 +4468,379 @@ const photoMaxZoom = (side, box) => PHOTO_ZOOMS.filter(z => z === 1 || z <= 2 * 
 // so a size covers the same part of the photo
 const sampleRadius = (radius, side) => radius * Math.max(1, side / 1200);
 
+// Where on the lips to sample: shown under the upload box, and again from "Where to tap" beside the photo
+function WhereToTap() {
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      borderRadius: 14,
+      overflow: 'hidden',
+      border: '1px solid var(--border)'
+    }
+  }, /*#__PURE__*/React.createElement("svg", {
+    viewBox: "28 92 310 214",
+    role: "img",
+    "aria-label": "Lips partly in shadow. Three samples sit on the well-lit part. The shadow looks darker and the shine looks lighter.",
+    style: {
+      display: 'block',
+      width: '100%',
+      height: 'auto'
+    }
+  }, /*#__PURE__*/React.createElement("defs", null, /*#__PURE__*/React.createElement("linearGradient", {
+    id: "tap-skin",
+    x1: "0",
+    y1: "0",
+    x2: "1",
+    y2: "1"
+  }, /*#__PURE__*/React.createElement("stop", {
+    offset: "0",
+    stopColor: "#EBC3AC"
+  }), /*#__PURE__*/React.createElement("stop", {
+    offset: "1",
+    stopColor: "#C98F77"
+  })), /*#__PURE__*/React.createElement("linearGradient", {
+    id: "tap-up",
+    x1: "0",
+    y1: "0",
+    x2: "0",
+    y2: "1"
+  }, /*#__PURE__*/React.createElement("stop", {
+    offset: "0",
+    stopColor: "#9A3449"
+  }), /*#__PURE__*/React.createElement("stop", {
+    offset: "1",
+    stopColor: "#6E1F31"
+  })), /*#__PURE__*/React.createElement("linearGradient", {
+    id: "tap-low",
+    x1: "0",
+    y1: "0",
+    x2: "0",
+    y2: "1"
+  }, /*#__PURE__*/React.createElement("stop", {
+    offset: "0",
+    stopColor: "#9C364B"
+  }), /*#__PURE__*/React.createElement("stop", {
+    offset: "0.42",
+    stopColor: "#BC4D62"
+  }), /*#__PURE__*/React.createElement("stop", {
+    offset: "1",
+    stopColor: "#8E2E42"
+  }))), /*#__PURE__*/React.createElement("rect", {
+    width: "366",
+    height: "366",
+    fill: "url(#tap-skin)"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M118 0 C120 46 146 62 183 62 C220 62 246 46 248 0 Z",
+    fill: "#D9A48B"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M140 40 C150 34 162 40 166 50 C156 54 146 50 140 40 Z M226 40 C216 34 204 40 200 50 C210 54 220 50 226 40 Z",
+    fill: "#9A5F4C"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M172 70 C170 100 168 118 162 136 L204 136 C198 118 196 100 194 70 Z",
+    fill: "#CF977F",
+    opacity: "0.6"
+  }), /*#__PURE__*/React.createElement("ellipse", {
+    cx: "183",
+    cy: "280",
+    rx: "84",
+    ry: "16",
+    fill: "#B67A63",
+    opacity: "0.6"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M54 192 C98 164 138 136 163 138 C174 139 178 147 183 147 C188 147 192 139 203 138 C228 136 268 164 312 192 C262 188 216 195 183 196 C150 195 104 188 54 192 Z",
+    fill: "url(#tap-up)"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M54 192 C104 190 150 200 183 200 C216 200 262 190 312 192 C280 244 232 268 183 268 C134 268 86 244 54 192 Z",
+    fill: "url(#tap-low)"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M54 192 C104 188 150 197 183 198 C216 197 262 188 312 192 C262 192 216 203 183 203 C150 203 104 192 54 192 Z",
+    fill: "#3F0F1B"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M128 236 C146 246 168 249 190 246 C174 258 142 254 128 236 Z",
+    fill: "#F6C9CF",
+    opacity: "0.95"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M262 0 L366 0 L366 366 L186 366 Z",
+    fill: "#2A0F10",
+    opacity: "0.58"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "258.0",
+    y1: "203.0",
+    x2: "258",
+    y2: "124",
+    stroke: "#fff",
+    strokeWidth: "3.5"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "258.0",
+    y1: "203.0",
+    x2: "258",
+    y2: "124",
+    stroke: "#2A1A14",
+    strokeWidth: "1.5"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "258",
+    cy: "212",
+    r: "9",
+    fill: "none",
+    stroke: "#2A1A14",
+    strokeWidth: "5"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "258",
+    cy: "212",
+    r: "9",
+    fill: "none",
+    stroke: "#fff",
+    strokeWidth: "3"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "190",
+    y: "100",
+    width: "138",
+    height: "24",
+    rx: "6",
+    fill: "#fff"
+  }), /*#__PURE__*/React.createElement("text", {
+    x: "259.0",
+    y: "116.5",
+    textAnchor: "middle",
+    fontFamily: "Hanken Grotesk, sans-serif",
+    fontSize: "12.5",
+    fontWeight: "600",
+    fill: "#2A1A14"
+  }, "Shadow: looks darker"), /*#__PURE__*/React.createElement("path", {
+    d: "M254 208 L262 216 M262 208 L254 216",
+    stroke: "#fff",
+    strokeWidth: "2.5",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "98.0",
+    y1: "217.0",
+    x2: "98",
+    y2: "274",
+    stroke: "#fff",
+    strokeWidth: "3.5"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "98.0",
+    y1: "217.0",
+    x2: "98",
+    y2: "274",
+    stroke: "#2A1A14",
+    strokeWidth: "1.5"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "98",
+    cy: "208",
+    r: "9",
+    fill: "none",
+    stroke: "#2A1A14",
+    strokeWidth: "5"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "98",
+    cy: "208",
+    r: "9",
+    fill: "none",
+    stroke: "#fff",
+    strokeWidth: "3"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "38",
+    y: "274",
+    width: "118",
+    height: "24",
+    rx: "6",
+    fill: "#fff"
+  }), /*#__PURE__*/React.createElement("text", {
+    x: "97.0",
+    y: "290.5",
+    textAnchor: "middle",
+    fontFamily: "Hanken Grotesk, sans-serif",
+    fontSize: "12.5",
+    fontWeight: "600",
+    fill: "#2A1A14"
+  }, "Well lit: tap here"), /*#__PURE__*/React.createElement("line", {
+    x1: "177.4",
+    y1: "253.1",
+    x2: "208",
+    y2: "274",
+    stroke: "#fff",
+    strokeWidth: "3.5"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "177.4",
+    y1: "253.1",
+    x2: "208",
+    y2: "274",
+    stroke: "#2A1A14",
+    strokeWidth: "1.5"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "170",
+    cy: "248",
+    r: "9",
+    fill: "none",
+    stroke: "#2A1A14",
+    strokeWidth: "5"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "170",
+    cy: "248",
+    r: "9",
+    fill: "none",
+    stroke: "#fff",
+    strokeWidth: "3"
+  }), /*#__PURE__*/React.createElement("rect", {
+    x: "196",
+    y: "274",
+    width: "132",
+    height: "24",
+    rx: "6",
+    fill: "#fff"
+  }), /*#__PURE__*/React.createElement("text", {
+    x: "262.0",
+    y: "290.5",
+    textAnchor: "middle",
+    fontFamily: "Hanken Grotesk, sans-serif",
+    fontSize: "12.5",
+    fontWeight: "600",
+    fill: "#2A1A14"
+  }, "Shine: looks lighter"), /*#__PURE__*/React.createElement("path", {
+    d: "M166 244 L174 252 M174 244 L166 252",
+    stroke: "#fff",
+    strokeWidth: "2.5",
+    strokeLinecap: "round"
+  }), /*#__PURE__*/React.createElement("circle", {
+    cx: "98",
+    cy: "208",
+    r: "11",
+    fill: "#fff",
+    stroke: "#2A1A14",
+    strokeWidth: "1.5"
+  }), /*#__PURE__*/React.createElement("text", {
+    x: "98",
+    y: "212.5",
+    textAnchor: "middle",
+    fontFamily: "Hanken Grotesk, sans-serif",
+    fontSize: "13",
+    fontWeight: "600",
+    fill: "#2A1A14"
+  }, "1"), /*#__PURE__*/React.createElement("circle", {
+    cx: "134",
+    cy: "214",
+    r: "11",
+    fill: "#fff",
+    stroke: "#2A1A14",
+    strokeWidth: "1.5"
+  }), /*#__PURE__*/React.createElement("text", {
+    x: "134",
+    y: "218.5",
+    textAnchor: "middle",
+    fontFamily: "Hanken Grotesk, sans-serif",
+    fontSize: "13",
+    fontWeight: "600",
+    fill: "#2A1A14"
+  }, "2"), /*#__PURE__*/React.createElement("circle", {
+    cx: "170",
+    cy: "217",
+    r: "11",
+    fill: "#fff",
+    stroke: "#2A1A14",
+    strokeWidth: "1.5"
+  }), /*#__PURE__*/React.createElement("text", {
+    x: "170",
+    y: "221.5",
+    textAnchor: "middle",
+    fontFamily: "Hanken Grotesk, sans-serif",
+    fontSize: "13",
+    fontWeight: "600",
+    fill: "#2A1A14"
+  }, "3"))), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 14,
+      lineHeight: 1.45,
+      color: 'var(--espresso-mid)'
+    }
+  }, "Take up to 3 samples from well-lit parts of the lips. If you want the darker shade, tap the shadow."));
+}
+function WhereToTapDialog({
+  onClose
+}) {
+  const dialogRef = useDialog(onClose);
+  useBackToClose(onClose);
+  return ReactDOM.createPortal(/*#__PURE__*/React.createElement("div", {
+    className: "chart-photo-dialog",
+    onClick: e => {
+      if (e.target === e.currentTarget) onClose();
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    ref: dialogRef,
+    tabIndex: -1,
+    className: "chart-photo-panel",
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-labelledby": "where-to-tap-title",
+    style: {
+      maxWidth: 440
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12
+    }
+  }, /*#__PURE__*/React.createElement("h2", {
+    id: "where-to-tap-title",
+    style: {
+      fontFamily: 'Gloock',
+      fontWeight: 400,
+      fontSize: 22,
+      color: 'var(--espresso)'
+    }
+  }, "Where to tap"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: onClose,
+    "aria-label": "Close",
+    style: {
+      flex: 'none',
+      width: 44,
+      height: 44,
+      borderRadius: '50%',
+      border: 'none',
+      background: 'var(--cream-dark)',
+      color: 'var(--espresso)',
+      fontSize: 20,
+      cursor: 'pointer'
+    }
+  }, "\xD7")), /*#__PURE__*/React.createElement(WhereToTap, null))), document.body);
+}
+
+// samples: the colors picked so far, one entry per sample ({ hex, saved }, or null while it's empty). With more
+// than one entry there is a slot for each under the photo; active is the one a tap on the photo fills or moves.
 // onSeeResults: on phones, shows a button to the results (matchCount of them) once a color is picked
 function PhotoPicker({
-  sampledHex,
-  onColor,
+  samples,
+  active = 0,
+  onActive,
+  onSample,
+  onClear,
+  onSave,
+  onName,
   matchCount,
   onSeeResults
 }) {
+  const slots = samples.length > 1;
+  const sampledHex = samples[active]?.hex;
   const [src, setSrc] = React.useState(null);
-  const [point, setPoint] = React.useState(null); // {x,y} in image pixel space
-  const [radius, setRadius] = React.useState(() => window.innerWidth <= 900 ? 4 : 8); // 8 looks too big on a phone
+  // Each sample's spot: {x,y} in image pixel space, {left,top} in percent of the frame, and the size it was taken at
+  const [points, setPoints] = React.useState([]);
+  // The sample just taken stays the one the slider resizes and the zoom follows once the next empty slot is chosen
+  const [last, setLast] = React.useState(0);
+  const [saving, setSaving] = React.useState(null); // the sample whose heart was just tapped, to name it
+  const current = points[active] ? active : last;
+  const point = points[current];
+  const naming = samples[saving]?.saved ? saving : samples[active]?.saved ? active : null;
+  const [help, setHelp] = React.useState(false);
+  const [newRadius, setRadius] = React.useState(() => window.innerWidth <= 900 ? 4 : 8); // 8 looks too big on a phone
+  const radius = point?.radius ?? newRadius;
+  const setPoint = (i, p) => setPoints(prev => {
+    const next = [...prev];
+    next[i] = p;
+    return next;
+  });
   const canvasRef = React.useRef(null);
   const imgRef = React.useRef(null);
   const fileInputRef = React.useRef(null);
@@ -4513,6 +4929,16 @@ function PhotoPicker({
   function onPanEnd() {
     pan.current = null;
   }
+  function clearSamples() {
+    setPoints([]);
+    setLast(0);
+    setSaving(null);
+    onClear();
+  }
+  function startOver() {
+    clearSamples();
+    resetView();
+  }
   function resetView() {
     setView({
       z: 1,
@@ -4537,9 +4963,7 @@ function PhotoPicker({
     reader.onload = e => {
       setError(false);
       setSrc(e.target.result);
-      setPoint(null);
-      resetView();
-      onColor(null);
+      startOver();
     };
     reader.onerror = () => setError(true);
     reader.readAsDataURL(file);
@@ -4549,8 +4973,7 @@ function PhotoPicker({
       reason: 'cannot_open'
     });
     setSrc(null);
-    setPoint(null);
-    onColor(null);
+    startOver();
     setError(true);
   }
   function onDrop(e) {
@@ -4558,7 +4981,7 @@ function PhotoPicker({
     setDragOver(false);
     handleFile(e.dataTransfer.files?.[0]);
   }
-  function sampleAt(px, py) {
+  function sampleAt(i, px, py, radius) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d', {
@@ -4581,8 +5004,8 @@ function PhotoPicker({
       const dx = x0 + x + 0.5 - px,
         dy = y0 + y + 0.5 - py;
       if (dx * dx + dy * dy > r * r) continue;
-      const i = (y * w + x) * 4;
-      const hex = '#' + p3ToSrgb([data[i], data[i + 1], data[i + 2]]).map(v => v.toString(16).padStart(2, '0')).join('');
+      const k = (y * w + x) * 4;
+      const hex = '#' + p3ToSrgb([data[k], data[k + 1], data[k + 2]]).map(v => v.toString(16).padStart(2, '0')).join('');
       labs.push(hexToLab(hex));
     }
     if (!labs.length) return;
@@ -4594,7 +5017,7 @@ function PhotoPicker({
       const m = v.length >> 1;
       return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
     };
-    onColor(labToHex(median(0), median(1), median(2)));
+    onSample(i, labToHex(median(0), median(1), median(2)));
   }
   function onImgClick(e) {
     if (panned.current) {
@@ -4616,20 +5039,28 @@ function PhotoPicker({
     // The marker is placed in percent of the box so it stays on its spot when the box resizes
     // (rect is the zoomed photo, so these are percents of the box at 1x)
     followPoint.current = true;
-    setPoint({
+    setLast(active);
+    setSaving(null);
+    setPoint(active, {
       x: px,
       y: py,
       left: (e.clientX - rect.left) / rect.width * 100,
-      top: (e.clientY - rect.top) / rect.height * 100
+      top: (e.clientY - rect.top) / rect.height * 100,
+      radius
     });
-    sampleAt(px, py);
+    sampleAt(active, px, py, radius);
   }
 
-  // Resample when radius changes
-  React.useEffect(() => {
-    if (point) sampleAt(point.x, point.y);
-    // eslint-disable-next-line
-  }, [radius]);
+  // The size belongs to the sample it's changed on; the next ones start at the last size set
+  function resize(size) {
+    setRadius(size);
+    if (!point) return;
+    setPoint(current, {
+      ...point,
+      radius: size
+    });
+    sampleAt(current, point.x, point.y, size);
+  }
 
   // Draw uploaded image to canvas (offscreen) for pixel sampling
   function onImgLoad() {
@@ -4651,7 +5082,7 @@ function PhotoPicker({
     });
   }
   if (!src) {
-    return /*#__PURE__*/React.createElement("div", {
+    const box = /*#__PURE__*/React.createElement("div", {
       onDragOver: e => {
         e.preventDefault();
         setDragOver(true);
@@ -4671,8 +5102,13 @@ function PhotoPicker({
       style: {
         width: '100%',
         maxWidth: 380,
-        aspectRatio: '1/1',
         outlineOffset: 4,
+        // Shorter with slots, so the picture under it shows without scrolling
+        ...(slots ? {
+          minHeight: 216
+        } : {
+          aspectRatio: '1/1'
+        }),
         border: `2px dashed ${dragOver ? 'var(--blush)' : 'var(--border)'}`,
         borderRadius: 16,
         background: dragOver ? 'rgba(200,120,144,0.06)' : '#fff',
@@ -4681,8 +5117,8 @@ function PhotoPicker({
         alignItems: 'center',
         justifyContent: 'center',
         cursor: 'pointer',
-        gap: 14,
-        padding: 24,
+        gap: slots ? 10 : 14,
+        padding: slots ? 20 : 24,
         textAlign: 'center',
         transition: 'all 0.15s ease'
       }
@@ -4716,7 +5152,7 @@ function PhotoPicker({
         marginTop: 8,
         lineHeight: 1.5
       }
-    }, "We couldn't open that file. Try a JPG or PNG, or take a screenshot of it and upload that.") : /*#__PURE__*/React.createElement("div", {
+    }, "We couldn't open that file. Try a JPG or PNG, or take a screenshot of it and upload that.") : !slots && /*#__PURE__*/React.createElement("div", {
       style: {
         fontFamily: 'Hanken Grotesk',
         fontSize: 12,
@@ -4731,7 +5167,7 @@ function PhotoPicker({
         fontSize: 12,
         color: 'var(--text-muted)',
         maxWidth: 260,
-        marginTop: 14,
+        marginTop: slots ? 4 : 14,
         lineHeight: 1.5,
         display: 'flex',
         alignItems: 'center',
@@ -4754,7 +5190,26 @@ function PhotoPicker({
         e.target.value = '';
       }
     }));
+    if (!slots) return box;
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        width: '100%',
+        maxWidth: 380,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12
+      }
+    }, box, /*#__PURE__*/React.createElement("h2", {
+      style: {
+        fontFamily: 'Gloock',
+        fontWeight: 400,
+        fontSize: 21,
+        color: 'var(--espresso)',
+        marginTop: 8
+      }
+    }, "Where to tap"), /*#__PURE__*/React.createElement(WhereToTap, null));
   }
+  const hint = samples[active] ? `Tap again to move Sample ${active + 1}.` : samples.some(Boolean) ? `Tap another well-lit part for Sample ${active + 1}.` : 'Tap a well-lit part of the lips.';
   return /*#__PURE__*/React.createElement("div", {
     style: {
       width: '100%',
@@ -4804,7 +5259,7 @@ function PhotoPicker({
     style: {
       display: 'none'
     }
-  }), point &&
+  }), points.some(Boolean) &&
   /*#__PURE__*/
   // An SVG, since a small bordered box snaps to whole pixels and comes out oval
   React.createElement("svg", {
@@ -4817,17 +5272,17 @@ function PhotoPicker({
       inset: 0,
       pointerEvents: 'none'
     }
-  }, [[3.5, 'rgba(42,26,20,0.6)'], [2, '#fff']].map(([width, color]) => /*#__PURE__*/React.createElement("circle", {
-    key: color,
-    cx: `${view.x + point.left * view.z}%`,
-    cy: `${view.y + point.top * view.z}%`,
+  }, points.map((p, i) => p && (i === current ? [[3.5, 'rgba(42,26,20,0.6)'], [2, '#fff']] : [[2.5, 'rgba(42,26,20,0.45)'], [1.25, '#fff']]).map(([width, color]) => /*#__PURE__*/React.createElement("circle", {
+    key: i + color,
+    cx: `${view.x + p.left * view.z}%`,
+    cy: `${view.y + p.top * view.z}%`,
     style: {
-      r: `calc(${sampleRadius(radius, side) / side * 100 * view.z}% + ${width / 2}px)`
+      r: `calc(${sampleRadius(p.radius, side) / side * 100 * view.z}% + ${width / 2}px)`
     },
     fill: "none",
     stroke: color,
     strokeWidth: width
-  }))), photo.max > 1 && /*#__PURE__*/React.createElement("div", {
+  })))), photo.max > 1 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: 'absolute',
       right: 10,
@@ -4863,7 +5318,70 @@ function PhotoPicker({
       opacity: off ? 0.3 : 1,
       cursor: off ? 'default' : 'pointer'
     }
-  }, sign)))), /*#__PURE__*/React.createElement("div", {
+  }, sign)))), slots && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+      minHeight: 44
+    }
+  }, naming != null ?
+  /*#__PURE__*/
+  // 16px keeps iOS from zooming the page on focus
+  React.createElement("input", {
+    key: naming,
+    value: samples[naming].name,
+    onChange: e => onName(naming, e.target.value),
+    maxLength: 60,
+    onBlur: () => samples[naming]?.name.trim() && window.gtag?.('event', 'photo_color_named'),
+    placeholder: `Saved. Name Sample ${naming + 1}`,
+    "aria-label": `Name Sample ${naming + 1} in My Favorites`,
+    className: "photo-name",
+    style: {
+      flex: 1,
+      minWidth: 0,
+      height: 36,
+      padding: 0,
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 16,
+      color: 'var(--espresso)',
+      background: 'transparent',
+      border: 'none',
+      borderBottom: '1.5px solid var(--espresso)',
+      borderRadius: 0
+    }
+  }) : /*#__PURE__*/React.createElement("p", {
+    "aria-live": "polite",
+    style: {
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 14,
+      lineHeight: 1.4,
+      color: 'var(--espresso-mid)'
+    }
+  }, hint), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => {
+      setHelp(true);
+      window.gtag?.('event', 'photo_tips_open');
+    },
+    style: {
+      flex: 'none',
+      minHeight: 44,
+      padding: 0,
+      border: 'none',
+      background: 'none',
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 14,
+      fontWeight: 600,
+      textDecoration: 'underline',
+      textUnderlineOffset: 3,
+      color: 'var(--blush-deep)',
+      cursor: 'pointer'
+    }
+  }, "Where to tap")), help && /*#__PURE__*/React.createElement(WhereToTapDialog, {
+    onClose: () => setHelp(false)
+  }), /*#__PURE__*/React.createElement("div", {
     className: "sample-row",
     style: {
       display: 'flex',
@@ -4883,7 +5401,7 @@ function PhotoPicker({
     min: 2,
     max: 30,
     value: radius,
-    onChange: e => setRadius(parseInt(e.target.value)),
+    onChange: e => resize(parseInt(e.target.value)),
     className: "dainty-range",
     "aria-label": "Sample size",
     style: {
@@ -4898,7 +5416,106 @@ function PhotoPicker({
       minWidth: 28,
       textAlign: 'right'
     }
-  }, `${radius}px`)), /*#__PURE__*/React.createElement("div", {
+  }, `${radius}px`)), slots ? /*#__PURE__*/React.createElement("div", {
+    role: "group",
+    "aria-label": "Samples",
+    style: {
+      display: 'flex',
+      gap: 8
+    }
+  }, samples.map((x, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    style: {
+      position: 'relative',
+      flex: '1 1 0',
+      minWidth: 0,
+      display: 'flex'
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    "data-photo-slot": true,
+    "aria-pressed": i === active,
+    onClick: () => {
+      setSaving(null);
+      onActive(i);
+    },
+    style: {
+      flex: 1,
+      minWidth: 0,
+      padding: '6px 6px 8px',
+      borderRadius: 12,
+      background: '#fff',
+      cursor: 'pointer',
+      touchAction: 'manipulation',
+      border: `2px solid ${i === active ? 'var(--espresso)' : 'var(--border)'}`,
+      fontFamily: 'Hanken Grotesk',
+      color: 'var(--espresso)'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      height: 44,
+      marginBottom: 6,
+      borderRadius: 7,
+      fontSize: 20,
+      color: 'var(--text-muted)',
+      background: x ? x.hex : '#fff',
+      border: x ? 'none' : '1px dashed var(--text-muted)'
+    }
+  }, x ? '' : /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true"
+  }, "+")), /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'block',
+      fontSize: 14,
+      fontWeight: 600
+    }
+  }, `Sample ${i + 1}`), /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'block',
+      fontSize: 13,
+      color: 'var(--text-muted)'
+    }
+  }, x ? /*#__PURE__*/React.createElement(NoTr, null, x.hex.toUpperCase()) : 'Empty')), x && onSave && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => {
+      setSaving(i);
+      onSave(i);
+    },
+    "aria-pressed": !!x.saved,
+    "aria-label": `${x.saved ? 'Remove' : 'Save'} Sample ${i + 1} ${x.saved ? 'from' : 'to'} My Favorites`,
+    style: {
+      position: 'absolute',
+      right: 2,
+      top: 2,
+      width: 44,
+      height: 44,
+      padding: 0,
+      border: 'none',
+      background: 'none',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      cursor: 'pointer',
+      touchAction: 'manipulation'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    style: {
+      width: 30,
+      height: 30,
+      borderRadius: '50%',
+      background: '#fff',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: 'var(--blush-deep)',
+      fontSize: 17,
+      lineHeight: 1
+    }
+  }, x.saved ? HEART : '♡'))))) : /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       alignItems: 'center',
@@ -4936,18 +5553,41 @@ function PhotoPicker({
       fontSize: 13,
       color: 'var(--text-muted)'
     }
-  }, "Click anywhere on the photo to sample a color.")), /*#__PURE__*/React.createElement("div", {
-    className: `photo-actions${sampledHex && onSeeResults ? ' has-pick' : ''}`
+  }, "Click anywhere on the photo to sample a color.")), slots &&
+  /*#__PURE__*/
+  // Holds its space while there is nothing to clear, so the buttons under it stay put
+  React.createElement("button", {
+    type: "button",
+    onClick: () => {
+      clearSamples();
+      window.gtag?.('event', 'photo_samples_clear');
+    },
+    style: {
+      alignSelf: 'flex-end',
+      minHeight: 44,
+      margin: '-10px 0',
+      padding: 0,
+      border: 'none',
+      background: 'none',
+      cursor: 'pointer',
+      visibility: samples.some(Boolean) ? 'visible' : 'hidden',
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 14,
+      fontWeight: 600,
+      textDecoration: 'underline',
+      textUnderlineOffset: 3,
+      color: 'var(--blush-deep)'
+    }
+  }, "Clear samples"), /*#__PURE__*/React.createElement("div", {
+    className: `photo-actions${samples.some(Boolean) && onSeeResults ? ' has-pick' : ''}`
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
     className: "photo-btn photo-upload",
     onClick: () => {
       setSrc(null);
-      setPoint(null);
-      resetView();
-      onColor(null);
+      startOver();
     }
-  }, "Upload new photo"), sampledHex && onSeeResults && /*#__PURE__*/React.createElement("button", {
+  }, "Upload new photo"), samples.some(Boolean) && onSeeResults && /*#__PURE__*/React.createElement("button", {
     type: "button",
     className: "photo-btn photo-see",
     onClick: onSeeResults
@@ -6799,8 +7439,11 @@ function ChartPhotoDialog({
       justifyContent: 'center'
     }
   }, /*#__PURE__*/React.createElement(PhotoPicker, {
-    sampledHex: hex,
-    onColor: setHex
+    samples: [hex && {
+      hex
+    }],
+    onSample: (_, c) => setHex(c),
+    onClear: () => setHex(null)
   })), /*#__PURE__*/React.createElement("button", {
     type: "button",
     disabled: !hex,
@@ -9113,16 +9756,50 @@ function App() {
       return 'landing';
     }
   });
-  const [photoHex, setPhotoHex] = useState(null);
-  const [photoCount, setPhotoCount] = useState(null); // matches listed for the photo's color, for the button under the photo
-  // Photo match: the color saved from the current pick (its brand, 'photo:<id>') and the name typed for it.
-  // A new pick starts over; the saved one stays in My Favorites.
-  const [photoSaveId, setPhotoSaveId] = useState(null);
-  const [photoName, setPhotoName] = useState('');
-  useEffect(() => {
-    setPhotoSaveId(null);
-    setPhotoName('');
-  }, [photoHex]);
+  // Photo match: up to 3 samples, each { hex, saveId, name } or null while empty. saveId is the color's brand
+  // ('photo:<id>') once saved; moving a sample starts it over, and the saved color stays in My Favorites.
+  const [photoPicks, setPhotoPicks] = useState(NO_PICKS);
+  const [photoSlot, setPhotoSlot] = useState(0); // the sample a tap on the photo fills or moves
+  const [photoView, setPhotoView] = useState('all'); // whose results show: 'all', or one sample's index
+  const [photoCount, setPhotoCount] = useState(null); // matches listed, for the button under the photo
+  const photoTaken = photoPicks.map((x, i) => x && {
+    ...x,
+    i,
+    label: `Sample ${i + 1}`
+  }).filter(Boolean);
+  const photoAll = photoTaken.length > 1 && (photoView === 'all' || !photoPicks[photoView]);
+  const photoOne = photoAll ? null : photoTaken.find(x => x.i === photoView) || photoTaken[0];
+  const photoKey = photoTaken.map(x => x.i + x.hex).join();
+  const photoSaved = x => !!x?.saveId && wishlist.some(p => p.brand === x.saveId);
+  function clearPhoto() {
+    setPhotoPicks(NO_PICKS);
+    setPhotoSlot(0);
+    setPhotoView('all');
+  }
+  function takeSample(i, hex) {
+    if (photoPicks[i]?.hex === hex) return;
+    window.gtag?.('event', 'select_color', {
+      method: 'photo',
+      hex
+    });
+    setPhotoPicks(prev => prev.map((x, k) => k === i ? {
+      hex,
+      saveId: null,
+      name: ''
+    } : x));
+    // A new sample joins the others' results; moving the one being looked at stays on it
+    if (!(photoPicks[i] && photoView === i)) setPhotoView('all');
+    // The next tap fills the next empty one; a sample being moved stays chosen
+    if (!photoPicks[i]) {
+      const empty = [...photoPicks.keys()].filter(k => k !== i && !photoPicks[k]);
+      if (empty.length) setPhotoSlot(empty.find(k => k > i) ?? empty[0]);
+    }
+  }
+  function showSample(i) {
+    if (i === 'all') return setPhotoView(i);
+    setPhotoSlot(i);
+    if (photoPicks[i]) setPhotoView(i);
+  }
   // Custom color: hexDraft is where the dot sits on the map, hexHex the color whose matches were asked for
   const nearbyLink = initialLink?.type === 'color' && !initialWheelColor && initialLink.nearby ? initialLink.hex : null;
   // Without a link the chart opens on CHART_OPENING with its results showing, where they sit beside the map
@@ -9183,7 +9860,7 @@ function App() {
     });
     if (id === 'wheel') {
       setSelectedColor(null);
-      setPhotoHex(null);
+      clearPhoto();
       setHexHex(null);
       setDupeProduct(null);
     } else if (id === 'photo') {
@@ -9192,11 +9869,11 @@ function App() {
       setDupeProduct(null);
     } else if (id === 'hex') {
       setSelectedColor(null);
-      setPhotoHex(null);
+      clearPhoto();
       setDupeProduct(null);
     } else if (id === 'dupe') {
       setSelectedColor(null);
-      setPhotoHex(null);
+      clearPhoto();
       setHexHex(null);
       setDupeProduct(null);
     } else {
@@ -9206,16 +9883,23 @@ function App() {
         ...listSeed(last),
         auto: true
       } : null);
-      setPhotoHex(null);
+      clearPhoto();
       setHexHex(null);
       setDupeProduct(null);
     }
   }
-  function togglePhotoSave() {
-    if (wishlist.some(p => p.brand === photoSaveId)) {
-      setWishlist(prev => prev.filter(p => p.brand !== photoSaveId));
-      setPhotoSaveId(null);
-      setPhotoName('');
+  function togglePhotoSave(i) {
+    const pick = photoPicks[i];
+    const change = to => setPhotoPicks(prev => prev.map((x, k) => k === i ? {
+      ...x,
+      ...to
+    } : x));
+    if (photoSaved(pick)) {
+      setWishlist(prev => prev.filter(p => p.brand !== pick.saveId));
+      change({
+        saveId: null,
+        name: ''
+      });
       window.gtag?.('event', 'photo_color_unsave');
       return;
     }
@@ -9229,18 +9913,24 @@ function App() {
       photo: true,
       brand: id,
       product: '',
-      shade: photoName.trim() || dated,
+      shade: dated,
       dated,
-      hex: photoHex
+      hex: pick.hex
     }]);
-    setPhotoSaveId(id);
+    change({
+      saveId: id,
+      name: ''
+    });
     window.gtag?.('event', 'photo_color_save', {
-      hex: photoHex
+      hex: pick.hex
     });
   }
-  function namePhotoSave(text) {
-    setPhotoName(text);
-    setWishlist(prev => prev.map(p => p.brand === photoSaveId ? {
+  function namePhotoSave(i, text) {
+    setPhotoPicks(prev => prev.map((x, k) => k === i ? {
+      ...x,
+      name: text
+    } : x));
+    setWishlist(prev => prev.map(p => p.brand === photoPicks[i].saveId ? {
       ...p,
       shade: text.trim() || p.dated
     } : p));
@@ -9322,20 +10012,26 @@ function App() {
   // Push photo-sampled color into selection so the table/filters/wishlist all just work
   React.useEffect(() => {
     if (mode !== 'photo') return;
-    if (photoHex) {
+    if (photoAll) {
+      const light = [...photoTaken].sort((a, b) => hexToLab(b.hex)[0] - hexToLab(a.hex)[0]);
       setSelectedColor({
         id: '__photo__',
-        name: 'Your photo',
-        hex: photoHex
+        name: light.length === 2 ? 'Both samples' : `All ${light.length} samples`,
+        hex: light[0].hex,
+        samples: light
       });
-      window.gtag?.('event', 'select_color', {
-        method: 'photo',
-        hex: photoHex
+    } else if (photoOne) {
+      const only = photoTaken.length === 1 ? 'Your photo' : photoOne.label;
+      setSelectedColor({
+        id: '__photo__',
+        name: only,
+        label: only,
+        hex: photoOne.hex
       });
     } else {
       setSelectedColor(null);
     }
-  }, [photoHex, mode]);
+  }, [photoKey, photoAll, photoOne?.i, mode]);
 
   // Same plumbing for the hex-picker mode
   // A ?color= link sets hexHex on load: ui_source tells those apart from presses of the results button
@@ -9573,7 +10269,7 @@ function App() {
   // Tonal strip — 5-step ramp (2 lighter, anchor, 2 deeper) for every entry point
   // except Custom color, which has its own depth bar.
   const toneRamp = React.useMemo(() => {
-    if (!selectedColor || mode === 'hex') return null;
+    if (!selectedColor || selectedColor.samples || mode === 'hex') return null;
     const base = generateToneSteps(selectedColor.hex, 2, 13, selectedColor.name || 'This shade');
     const ramp = base.ramp.map((step, i) => ({
       ...step,
@@ -9583,7 +10279,7 @@ function App() {
       ...base,
       ramp
     };
-  }, [selectedColor?.id, selectedColor?.hex, mode, dataReady]);
+  }, [selectedColor?.id, selectedColor?.hex, !!selectedColor?.samples, mode, dataReady]);
   // A wheel link's step is used once, after the catalogue loads (until then no step counts as having lipsticks)
   const linkStep = React.useRef(initialLink?.step || 0);
   React.useEffect(() => {
@@ -9646,7 +10342,7 @@ function App() {
       if (selectedColor?.item) q.set('pick', selectedColor.sourceKey);
     }
     // (the chart's opening results stay out of the URL until the visitor picks a color)
-    else if (mode !== 'dupe' && effectiveColor && (mode !== 'hex' || chartPicked)) q.set('color', effectiveColor.hex.slice(1).toLowerCase());else if (mode === 'hex' && chartPicked && chartLinkHex) q.set('color', chartLinkHex.slice(1).toLowerCase());
+    else if (mode !== 'dupe' && effectiveColor && !effectiveColor.samples && (mode !== 'hex' || chartPicked)) q.set('color', effectiveColor.hex.slice(1).toLowerCase());else if (mode === 'hex' && chartPicked && chartLinkHex) q.set('color', chartLinkHex.slice(1).toLowerCase());
     if (q.has('color') || q.has('dupe') || q.has('pick')) filterParams.forEach(([k, v]) => q.append(k, v));
     if (mode === 'hex' && CHART_WIDE && q.has('color')) q.set('range', 'wide');
     const search = q.toString() ? `?${q}` : '';
@@ -9669,7 +10365,7 @@ function App() {
     if (!newTool) write();else if (backNav.leaving || backNav.skip) backNav.afterLeave = push; // a panel closed by the same click goes first
     else push();
     document.title = MODE_PAGES[mode]?.title || HOME_TITLE;
-  }, [sharedListKeys, mode, dupeProduct, effectiveColor?.hex, selectedColor?.sourceKey, dataReady, filterParams, chartPicked, chartLinkHex]);
+  }, [sharedListKeys, mode, dupeProduct, effectiveColor?.hex, !!effectiveColor?.samples, selectedColor?.sourceKey, dataReady, filterParams, chartPicked, chartLinkHex]);
 
   // Back or Forward onto another tool's entry: show that tool, nothing picked
   const [firstMode] = useState(mode);
@@ -9682,7 +10378,7 @@ function App() {
       fromPop.current = true;
       setMode(next);
       setSelectedColor(null);
-      setPhotoHex(null);
+      clearPhoto();
       setHexHex(null);
       setDupeProduct(null);
       setFilterParams([]);
@@ -9691,8 +10387,46 @@ function App() {
       backNav.onTool = null;
     };
   }, []);
+
+  // Photo match: each sample's matches, and all of them in one list, each lipstick once (with the distance
+  // to the sample it's closest to), lightest to darkest. A sample's matches are kept while the others move.
+  const sampleBands = React.useRef(new Map());
+  const photoSets = React.useMemo(() => {
+    if (mode !== 'photo' || !dataReady || photoTaken.length < 2) return null;
+    const was = sampleBands.current,
+      bands = new Map();
+    photoTaken.forEach(x => bands.set(x.hex, was.get(x.hex) || matchBand(getClosestColors(x.hex, 500), tweaks.maxDeltaE, null)));
+    sampleBands.current = bands;
+    const all = new Map();
+    photoTaken.forEach(x => bands.get(x.hex).forEach(p => {
+      const key = `${p.brand}|${p.product}|${p.shade}|${p.hex}`,
+        had = all.get(key);
+      if (!had || p.distance < had.distance) all.set(key, {
+        ...p,
+        near: x.i
+      });
+    }));
+    return {
+      one: photoTaken.map(x => bands.get(x.hex)),
+      all: [...all.values()].sort((a, b) => b.lab[0] - a.lab[0])
+    };
+  }, [photoKey, mode, dataReady, tweaks.maxDeltaE]);
+  const photoChips = photoSets && [{
+    key: 'all',
+    label: photoTaken.length === 2 ? 'Both' : `All ${photoTaken.length}`,
+    on: photoAll,
+    matches: photoSets.all,
+    bg: stripes([...photoTaken].sort((a, b) => hexToLab(b.hex)[0] - hexToLab(a.hex)[0]))
+  }, ...photoTaken.map((x, k) => ({
+    key: x.i,
+    label: x.label,
+    on: photoOne?.i === x.i,
+    matches: photoSets.one[k],
+    bg: x.hex
+  }))];
   const matches = React.useMemo(() => {
     if (!selectedColor || !dataReady) return [];
+    if (selectedColor.samples) return photoSets?.all || [];
     const hex = toneRamp && toneIdx != null && !onAnchor ? toneRamp.ramp[toneIdx].hex : selectedColor.hex;
     // Custom color and the wheel (Onyx): every black lipstick answers a black pick, closest first
     if (mode === 'hex') return chartMatches(hex, tweaks.maxDeltaE);
@@ -9702,7 +10436,7 @@ function App() {
     if (mode === 'wheel') return wheelMatches(candidates, selectedColor.radius);
     if (mode === 'dupe') return matchBand(candidates, DUPE_DELTA_E, null);
     return matchBand(candidates, tweaks.maxDeltaE, null);
-  }, [selectedColor, toneRamp, toneIdx, tweaks.maxDeltaE, dataReady, mode]);
+  }, [selectedColor, toneRamp, toneIdx, tweaks.maxDeltaE, dataReady, mode, photoSets]);
   // matches: array of real products with .hex .brand .product .shade .finish .retailer .distance
   function togglePin(product) {
     setPinnedItems(prev => {
@@ -9737,17 +10471,18 @@ function App() {
     initialFilterParams: filterParams,
     presetFilters: dupePickFilters,
     onFiltersChange: setFilterParams,
-    hideHeader: mode === 'hex',
+    hideHeader: mode === 'hex' || mode === 'photo',
     collapsibleFilters: mode === 'hex',
     hideMatch: mode === 'wheel',
     keepFilters: mode === 'wheel',
     onCount: mode === 'photo' ? setPhotoCount : null,
-    photoSave: mode === 'photo' && photoHex && onAnchor ? {
-      saved: wishlist.some(p => p.brand === photoSaveId),
-      name: photoName,
-      onToggle: togglePhotoSave,
-      onName: namePhotoSave
-    } : null
+    photoChips: photoChips,
+    onPhotoChip: k => {
+      showSample(k);
+      window.gtag?.('event', 'photo_results_view', {
+        view: k === 'all' ? 'all' : `sample_${k + 1}`
+      });
+    }
   });
   return /*#__PURE__*/React.createElement("div", {
     style: {
@@ -10055,8 +10790,17 @@ function App() {
     hoveredId: hoveredId,
     onHover: setHoveredId
   })) : mode === 'photo' ? /*#__PURE__*/React.createElement(PhotoPicker, {
-    sampledHex: photoHex,
-    onColor: setPhotoHex,
+    samples: photoPicks.map(x => x && {
+      hex: x.hex,
+      saved: photoSaved(x),
+      name: x.name
+    }),
+    active: photoSlot,
+    onActive: showSample,
+    onSample: takeSample,
+    onClear: clearPhoto,
+    onSave: togglePhotoSave,
+    onName: namePhotoSave,
     matchCount: photoCount,
     onSeeResults: () => resultsRef.current?.scrollIntoView({
       behavior: 'smooth',
