@@ -59,7 +59,8 @@ warns and fills the gap with the closest unpicked match; rerun the picker to che
 ## Per-shade overrides (in `dupe-shades.js`)
 
 - `chartHex: '#rrggbb'` — the catalogue's color for the shade is wrong. The page ranks matches from this
-  color the way the color chart does, and its "Filter all" links open the color chart. Remove it once the
+  color the way the color chart does, and its hero button and question links open the color chart. The "See all" cards
+  open the dupe finder on every page, with the brand, shade and the page's finishes. Remove it once the
   dataset is fixed (Pillow Talk has one now).
 - `swatch: '/dupe-finder/assets/<name>.webp'` — a swatch photo shown beside the product in the hero. Save
   the user's image as WebP in `dupe-finder/assets/` with sharp; the cleanup step keeps it. Name it

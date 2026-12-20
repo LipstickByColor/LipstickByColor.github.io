@@ -3,7 +3,7 @@
 // brand and shade exactly as the catalogue has them (lowercase); name is how to print it and
 // short is the shade alone, for headings. product picks one line when a shade is sold in
 // several; brandSlug shortens the address. chartHex overrides the catalogue's color: the page
-// ranks matches from it the way the color chart does, and its "filter all" links open the chart.
+// ranks matches from it the way the color chart does, and its hero button and question links open the chart ("See all" still opens the dupe finder).
 // swatch is a photo of the shade swatched, shown beside the product in the page's hero;
 // swatchLip:true draws the lip in the shade's color over its bottom-right corner.
 // finishes lists the finishes the page's matches may have, in place of the usual similar ones

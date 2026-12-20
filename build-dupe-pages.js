@@ -77,7 +77,7 @@ const listOf = (names, word) => names.length > 1 ? `${names.slice(0, -1).join(',
 
 const finderUrl = (p, filters = []) => `/dupe-finder/?brand=${encodeURIComponent(p.brand)}&amp;dupe=${encodeURIComponent(p.shade)}`
   + filters.map(([k, v]) => `&amp;${k}=${encodeURIComponent(v)}`).join('');
-// Every match for the shade: the dupe finder, or the color chart at the shade's chartHex
+// Every match for the shade (the hero button and the questions' links): the dupe finder, or the color chart at the shade's chartHex
 const allUrl = (s, src, filters = []) => !s.chartHex ? finderUrl(src, filters)
   : `/lipstick-color-chart/?color=${s.chartHex.slice(1).toLowerCase()}` + filters.map(([k, v]) => `&amp;${k}=${encodeURIComponent(v)}`).join('');
 const fullName = p => `${brandName(p.brand)} ${titleCase(p.shade)} ${titleCase(p.product)}`.trim();
@@ -311,13 +311,16 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg, mainI
     ],
   }).replace(/</g, '\\u003c');
 
-  // The last card in each list: the rest in the Dupe Finder (the Color chart for a chartHex)
+  // The last card in each list: the rest in the Dupe Finder, always on the shade itself
+  // (even with a chartHex), in the finishes the page's lists allow. The finder reaches less far than the
+  // lists do, so the finishes are left off when it has nothing in them (sheer under $15 for Alone Time).
+  const finishFilters = found => found.some(p => finishOk(allowedFinishes(s, src), p)) ? (allowedFinishes(s, src) || []).map(f => ['finish', f]) : [];
   const moreCard = (base, title) => `
           <li><div class="card card-more">
-            <span class="more-eyebrow">${s.chartHex ? 'On the Color chart' : 'In the Dupe Finder'}</span>
-            <a class="more-title" href="${allUrl(s, src, base)}">${title}</a>
+            <span class="more-eyebrow">In the Dupe Finder</span>
+            <a class="more-title" href="${finderUrl(src, base)}">${title}</a>
             <p class="more-text">Filter by brand, format (e.g. liquid, pencil), finish (e.g. satin, matte), and more</p>
-            <a class="more-all" href="${allUrl(s, src, base)}">See all →</a>
+            <a class="more-all" href="${finderUrl(src, base)}">See all →</a>
           </div></li>`;
   // The box under the lists: each square of the ramp opens the color chart at that depth; the dots are
   // the lipsticks around the shade, spread to fill the box, the shade itself ringed
@@ -569,8 +572,8 @@ ${DETAIL_CSS}
   </section>
 
   <div class="in">
-${grid(`Closest shades to ${nt(esc(s.short))}`, `The 5 closest shades${finishNote(s, src)}, any brand, any price.`, top, moreCard([], `More ${nt(esc(s.short))} dupes`))}
-${grid(`Closest shades to ${nt(esc(s.short))} under $15`, finishNote(s, src).replace(/^ in/, 'In') + (finishNote(s, src) ? '.' : ''), budget, moreCard([['price', '1']], 'More under $15'))}
+${grid(`Closest shades to ${nt(esc(s.short))}`, `The 5 closest shades${finishNote(s, src)}, any brand, any price.`, top, moreCard(finishFilters(band), `More ${nt(esc(s.short))} dupes`))}
+${grid(`Closest shades to ${nt(esc(s.short))} under $15`, finishNote(s, src).replace(/^ in/, 'In') + (finishNote(s, src) ? '.' : ''), budget, moreCard([['price', '1'], ...finishFilters(band.filter(p => p.tier === '$'))], 'More under $15'))}
 
     <div class="cta-wrap"><section class="near">
       <div class="near-head"><span class="eyebrow">Not quite the one?</span><h2>Try a shade next to it</h2></div>
