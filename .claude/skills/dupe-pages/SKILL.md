@@ -90,4 +90,4 @@ If the filter links changed, open a few and make sure each shows results.
 ## Shipping
 
 Commit the pages, `dupe-finder/assets/` (new and deleted photos), `dupe-photos/` (uploaded photos), `dupe-picks.json`, `dupe-shades.js`,
-`sitemap.xml` (the build adds new pages and updates the pages' lastmod), `llms.txt` (the build adds new pages to its dupe list) and any script changes. Then follow the `ship` skill.
+`sitemap.xml` (the build adds new pages and updates the pages' lastmod), `llms.txt` (the build adds new pages to its dupe list), the brand pages (`dupe-finder/<brandSlug>/index.html`, from `BRAND_PAGES` in `dupe-shades.js`, rewritten when one of the brand's pages is added or changes) and any script changes. Then follow the `ship` skill.

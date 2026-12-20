@@ -31,9 +31,10 @@ const FILES = [
   'color-wheel/index.html', 'dupe-finder/index.html', 'photo-match/index.html', 'lipstick-color-chart/index.html',
   'app.jsx', 'build-pages.js', 'build-dupe-pages.js', 'build-shade-pages.js', 'feed.xml', 'README.md', 'llms.txt',
 ];
-// Per-shade dupe pages: dupe-finder/<brand>/<shade>/index.html
+// Per-shade dupe pages: dupe-finder/<brand>/<shade>/index.html, and brand pages: dupe-finder/<brand>/index.html
 const dupeRoot = path.join(ROOT, 'dupe-finder');
 for (const brand of fs.readdirSync(dupeRoot, { withFileTypes: true }).filter(d => d.isDirectory())) {
+  if (fs.existsSync(path.join(dupeRoot, brand.name, 'index.html'))) FILES.push(`dupe-finder/${brand.name}/index.html`);
   for (const shade of fs.readdirSync(path.join(dupeRoot, brand.name), { withFileTypes: true }).filter(d => d.isDirectory())) {
     FILES.push(`dupe-finder/${brand.name}/${shade.name}/index.html`);
   }

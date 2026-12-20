@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const sharp = require('sharp');
-const { SHADES, slug, pageUrl } = require('./dupe-shades');
+const { SHADES, BRAND_PAGES, slug, pageUrl, brandUrl, brandPageOf } = require('./dupe-shades');
 const { SITE, esc, nt, titleCase, brandName, FINISHES, TEXT_MID, contrast, pageColors, inkOn, readCatalogue, fetchImage, writeWebp, updateSitemap, FORMATS } = require('./page-utils');
 const { DETAIL_CSS, detailDialog, detailJson } = require('./detail-dialog');
 const { labToHex } = require('./shade-map');
@@ -220,6 +220,82 @@ img{position:absolute;right:0;top:0;width:630px;height:630px;object-fit:cover;ba
   return `/dupe-finder/assets/${shareName(s)}`;
 }
 
+// ── Shared by the shade pages and the brand pages ─────────────────────────────
+const pageHead = ({ title, description, url, shareImg, shareAlt, jsonLd }) => `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${url}">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${url}">
+<meta property="og:site_name" content="Lipstick Color Finder">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:image" content="${SITE}${shareImg}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(shareAlt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${SITE}${shareImg}">
+<script type="application/ld+json">${jsonLd}</script>
+<script src="/consent.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">`;
+const baseCss = colors => `*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#FAF6F1;color:#2A1A14;font-family:'Hanken Grotesk',system-ui,sans-serif;--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.accent}}
+a{color:#2A1A14;text-decoration:none}a:hover{color:#96455C}
+:focus-visible{outline:2px solid #2A1A14;outline-offset:3px;border-radius:4px}
+h1,h2,h3{margin:0;font-family:'Gloock',serif;font-weight:400}
+p{margin:0}
+.u{text-decoration:underline;text-decoration-color:#C87890;text-underline-offset:3px}
+.in{max-width:1200px;margin:0 auto;padding-left:56px;padding-right:56px}
+.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:500}
+[data-lip]{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+
+.tinted{background:var(--tint)}
+.site-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;padding-top:20px;padding-bottom:20px}
+.tinted:first-child{border-bottom:1px solid var(--tint-border)}
+.logo{font-size:13px;font-weight:500;letter-spacing:.16em;text-transform:uppercase}
+.site-nav{margin-left:auto;display:flex;gap:28px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.site-nav a{color:#5C3D30}.site-nav a:hover{color:#96455C}
+.site-nav a[aria-current]{color:#2A1A14;border-bottom:1.5px solid #2A1A14;padding-bottom:2px}`;
+const MORE_CSS = `.more{display:flex;flex-direction:column;gap:18px;padding-top:64px;padding-bottom:56px}
+.more-head{display:flex;align-items:center;gap:16px}
+.more-head .eyebrow{color:#8C6858;font-weight:400;white-space:nowrap}
+.more-head hr{flex:1;height:1px;border:0;margin:0;background:#E0D0C4}
+.more-head a{font-size:13px;white-space:nowrap}
+.shades{display:flex;flex-wrap:wrap;gap:10px}
+.shades a{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:30px;border:1.5px solid #E0D0C4;background:#fff;font-size:14px;transition:border-color .15s}
+.shades a:hover{color:#2A1A14;border-color:#C87890}
+.shades i{width:26px;height:26px;border-radius:50%}
+.site-foot{border-top:1px solid #E0D0C4}
+.site-foot .in{display:flex;flex-wrap:wrap;gap:8px 20px;padding-top:20px;padding-bottom:20px;font-size:13px;color:#5C3D30}
+.site-foot a{color:#5C3D30}.site-foot a:first-child{margin-right:auto}`;
+const SITE_HEAD = `<div class="tinted">
+  <header class="in site-head">
+    <a class="logo" href="/">Lipstick Color Finder</a>
+    <nav class="site-nav" aria-label="Main"><a href="/dupe-finder/" aria-current="true">Dupe finder</a><a href="/guides/">Guides</a><a href="/about/">How it works</a></nav>
+  </header>
+</div>`;
+const SITE_FOOT = `<footer class="site-foot">
+  <div class="in"><a href="/">Lipstick Color Finder</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Feedback &amp; requests</a><a href="/privacy/#contact" onclick="this.href='mailto:hello'+'@'+'lipstickcolorfinder.com'">Contact</a></div>
+</footer>`;
+// The links to the other dupe pages at the end of a page (keep says which)
+const otherShades = keep => `    <nav class="more" aria-label="Dupes for other cult shades">
+      <div class="more-head"><span class="eyebrow">Dupes for other cult shades</span><hr><a class="u" href="/dupe-finder/">Search any lipstick →</a><a class="u" href="/photo-match/">Match from a photo →</a></div>
+      <div class="shades">${SHADES.filter(keep).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })).map(o => `
+        <a href="${pageUrl(o)}"><i aria-hidden="true" style="background:${o.hex}"></i>${nt(esc(o.name))}</a>`).join('')}
+      </div>
+    </nav>`;
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 // A card links to the finder, but the page's script opens it in place as a detail view (like a
 // result card in the app); matchData is what that view shows, keyed by matchKey
@@ -303,7 +379,8 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg, mainI
         isPartOf: { '@type': 'WebSite', name: 'Lipstick Color Finder', url: `${SITE}/` },
         primaryImageOfPage: mainImg && { '@type': 'ImageObject', url: `${SITE}${mainImg.url}`, width: mainImg.width, height: mainImg.height, caption: fullName(src) } },
       { '@type': 'BreadcrumbList',
-        itemListElement: [['Lipstick Color Finder', `${SITE}/`], ['Dupe finder', `${SITE}/dupe-finder/`], [`${s.name} dupes`, url]]
+        itemListElement: [['Lipstick Color Finder', `${SITE}/`], ['Dupe finder', `${SITE}/dupe-finder/`],
+          ...(brandPageOf(s) ? [[`${brandPageOf(s).name} lipstick dupes`, `${SITE}${brandUrl(brandPageOf(s))}`]] : []), [`${s.name} dupes`, url]]
           .map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) },
       { '@type': 'ItemList', name: `Closest color matches to ${s.name}`, itemListOrder: 'https://schema.org/ItemListOrderAscending',
         itemListElement: listed.slice(0, 12).map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: fullName(p), url: `${SITE}${finderUrl(p).replace(/&amp;/g, '&')}` })) },
@@ -342,53 +419,9 @@ function page(s, src, srcImg, top, budget, listed, band, colors, shareImg, mainI
 <!-- Generated by build-dupe-pages.js. Do not edit. -->
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)}</title>
-<link rel="icon" href="/favicon.ico" sizes="48x48" />
-<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${url}">
-<meta name="robots" content="max-image-preview:large">
-<meta property="og:type" content="website">
-<meta property="og:url" content="${url}">
-<meta property="og:site_name" content="Lipstick Color Finder">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(description)}">
-<meta property="og:image" content="${SITE}${shareImg}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${esc(fullName(src))}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${esc(title)}">
-<meta name="twitter:description" content="${esc(description)}">
-<meta name="twitter:image" content="${SITE}${shareImg}">
-<script type="application/ld+json">${jsonLd}</script>
-<script src="/consent.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+${pageHead({ title, description, url, shareImg, shareAlt: fullName(src), jsonLd })}
 <style>
-*,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:#FAF6F1;color:#2A1A14;font-family:'Hanken Grotesk',system-ui,sans-serif;--tint:${colors.tint};--tint-border:${colors.border};--accent:${colors.accent}}
-a{color:#2A1A14;text-decoration:none}a:hover{color:#96455C}
-:focus-visible{outline:2px solid #2A1A14;outline-offset:3px;border-radius:4px}
-h1,h2,h3{margin:0;font-family:'Gloock',serif;font-weight:400}
-p{margin:0}
-.u{text-decoration:underline;text-decoration-color:#C87890;text-underline-offset:3px}
-.in{max-width:1200px;margin:0 auto;padding-left:56px;padding-right:56px}
-.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:500}
-[data-lip]{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%2070%22%3E%3Cpath%20d%3D%22M1%2034C8%2020%2020%203%2034%203C42%203%2046%209%2050%2012C54%209%2058%203%2066%203C80%203%2092%2020%2099%2034C82%2033%2066%2030%2050%2032C34%2030%2018%2033%201%2034Z%20M2%2037C18%2038%2034%2037%2050%2038C66%2037%2082%2038%2098%2037C90%2056%2072%2068%2050%2068C28%2068%2010%2056%202%2037Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
-
-.tinted{background:var(--tint)}
-.site-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;padding-top:20px;padding-bottom:20px}
-.tinted:first-child{border-bottom:1px solid var(--tint-border)}
-.logo{font-size:13px;font-weight:500;letter-spacing:.16em;text-transform:uppercase}
-.site-nav{margin-left:auto;display:flex;gap:28px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
-.site-nav a{color:#5C3D30}.site-nav a:hover{color:#96455C}
-.site-nav a[aria-current]{color:#2A1A14;border-bottom:1.5px solid #2A1A14;padding-bottom:2px}
+${baseCss(colors)}
 
 .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;align-items:center;padding-top:48px;padding-bottom:64px}
 .hero-text{display:flex;flex-direction:column;gap:22px}
@@ -489,18 +522,7 @@ a.tile:hover,.tile-link:has(.stretch:hover){background:#4A3329;color:#FAF6F1}
 .faq h3{font-weight:400;font-size:21px;line-height:1.15}
 .faq p{font-size:14px;line-height:1.6;color:#5C3D30;text-wrap:pretty}
 
-.more{display:flex;flex-direction:column;gap:18px;padding-top:64px;padding-bottom:56px}
-.more-head{display:flex;align-items:center;gap:16px}
-.more-head .eyebrow{color:#8C6858;font-weight:400;white-space:nowrap}
-.more-head hr{flex:1;height:1px;border:0;margin:0;background:#E0D0C4}
-.more-head a{font-size:13px;white-space:nowrap}
-.shades{display:flex;flex-wrap:wrap;gap:10px}
-.shades a{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:30px;border:1.5px solid #E0D0C4;background:#fff;font-size:14px;transition:border-color .15s}
-.shades a:hover{color:#2A1A14;border-color:#C87890}
-.shades i{width:26px;height:26px;border-radius:50%}
-.site-foot{border-top:1px solid #E0D0C4}
-.site-foot .in{display:flex;flex-wrap:wrap;gap:8px 20px;padding-top:20px;padding-bottom:20px;font-size:13px;color:#5C3D30}
-.site-foot a{color:#5C3D30}.site-foot a:first-child{margin-right:auto}
+${MORE_CSS}
 
 ${DETAIL_CSS}
 
@@ -529,17 +551,12 @@ ${DETAIL_CSS}
 </style>
 </head>
 <body>
-<div class="tinted">
-  <header class="in site-head">
-    <a class="logo" href="/">Lipstick Color Finder</a>
-    <nav class="site-nav" aria-label="Main"><a href="/dupe-finder/" aria-current="true">Dupe finder</a><a href="/guides/">Guides</a><a href="/about/">How it works</a></nav>
-  </header>
-</div>
+${SITE_HEAD}
 <main>
   <div class="tinted">
     <div class="in hero">
       <div class="hero-text">
-        <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/dupe-finder/">Dupe finder</a><span aria-hidden="true">/</span><span translate="no">${esc(brandName(src.brand))}</span><span aria-hidden="true">/</span><span aria-current="page" translate="no">${esc(s.short)}</span></nav>
+        <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/dupe-finder/">Dupe finder</a><span aria-hidden="true">/</span>${brandPageOf(s) ? `<a class="u" href="${brandUrl(brandPageOf(s))}" translate="no">${esc(brandPageOf(s).name)}</a>` : `<span translate="no">${esc(brandName(src.brand))}</span>`}<span aria-hidden="true">/</span><span aria-current="page" translate="no">${esc(s.short)}</span></nav>
         <h1>${nt(esc(s.name))} dupes</h1>
         <p class="lede">The lipsticks that look most like ${nt(esc(s.short))}, out of over 24,000 we've measured. Ranked by color alone, from drugstore to luxury.</p>
         <div class="hero-cta">
@@ -611,22 +628,192 @@ ${grid(`Closest shades to ${nt(esc(s.short))} under $15`, finishNote(s, src).rep
       </section>
     </div>
 
-    <nav class="more" aria-label="Dupes for other cult shades">
-      <div class="more-head"><span class="eyebrow">Dupes for other cult shades</span><hr><a class="u" href="/dupe-finder/">Search any lipstick →</a><a class="u" href="/photo-match/">Match from a photo →</a></div>
-      <div class="shades">${SHADES.filter(o => o !== s).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })).map(o => `
-        <a href="${pageUrl(o)}"><i aria-hidden="true" style="background:${o.hex}"></i>${nt(esc(o.name))}</a>`).join('')}
-      </div>
-    </nav>
+${otherShades(o => o !== s)}
   </div>
 </main>
-<footer class="site-foot">
-  <div class="in"><a href="/">Lipstick Color Finder</a><a href="/privacy/">Privacy</a><a href="https://www.pinterest.com/lipstickbycolor/" target="_blank" rel="noopener noreferrer">Pinterest</a><a href="https://www.instagram.com/lipstick.color.finder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://forms.gle/EeCaetrPGkz3TTxU8" target="_blank" rel="noopener noreferrer">Feedback &amp; requests</a><a href="/privacy/#contact" onclick="this.href='mailto:hello'+'@'+'lipstickcolorfinder.com'">Contact</a></div>
-</footer>
+${SITE_FOOT}
 
 ${detailDialog({ ref: { name: s.short, hex: src.hex }, data: matchData(dedupe([...top, ...budget])), uiSource: 'dupe_page' })}
 </body>
 </html>
 `;
+}
+
+// ── Brand pages ───────────────────────────────────────────────────────────────
+// /dupe-finder/<brandSlug>/ (BRAND_PAGES in dupe-shades.js): a card for each of the brand's dupe pages,
+// with the photo from the top of that page, then links that open other shades of the brand in the
+// Dupe Finder. Built from the pages as written, so it runs after them, and only rewritten (with its
+// share image) when its HTML changes.
+const brandShareName = b => `${b.brandSlug}-dupes-share.jpg`;
+// The photo at the top of a written dupe page, and the large one it names for Google
+function pagePhotos(s) {
+  const file = path.join(__dirname, pageUrl(s), 'index.html');
+  if (!fs.existsSync(file)) return {};
+  const html = fs.readFileSync(file, 'utf8');
+  const hero = (html.match(/<img src="([^"]+)"[^>]*fetchpriority="high">/) || [])[1];
+  const large = (html.match(/"primaryImageOfPage":\{[^}]*"url":"https:\/\/[^/"]+([^"]+)"/) || [])[1];
+  return { hero, large: large || hero };
+}
+
+// "Devoted to Chili": short words stay lowercase after the first
+const shadeTitle = shade => titleCase(shade).replace(/(?<=. )(To|Of|In|And|The|A|On)(?= )/g, w => w.toLowerCase());
+function brandPage(b, cards, others, shareImg, count) {
+  const url = `${SITE}${brandUrl(b)}`;
+  const named = cards.slice(0, 3).map(({ s }) => s.short);
+  const title = `${b.name} Lipstick Dupes: ${named.join(', ')} and More`;
+  const description = `Dupes for ${b.name} lipsticks like ${listOf(named, 'and')}: the closest color matches out of over 24,000 lipsticks, and the closest under $15.`;
+  const colors = pageColors(cards[0].src.hex);
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'CollectionPage', '@id': url, url, name: title, description, inLanguage: 'en',
+        isPartOf: { '@type': 'WebSite', name: 'Lipstick Color Finder', url: `${SITE}/` } },
+      { '@type': 'BreadcrumbList',
+        itemListElement: [['Lipstick Color Finder', `${SITE}/`], ['Dupe finder', `${SITE}/dupe-finder/`], [`${b.name} lipstick dupes`, url]]
+          .map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) },
+      { '@type': 'ItemList', name: `${b.name} lipstick dupes`,
+        itemListElement: cards.map(({ s }, i) => ({ '@type': 'ListItem', position: i + 1, name: `${s.name} dupes`, url: `${SITE}${pageUrl(s)}` })) },
+    ],
+  }).replace(/</g, '\\u003c');
+
+  return `<!DOCTYPE html>
+<!-- Generated by build-dupe-pages.js from BRAND_PAGES in dupe-shades.js. Do not edit. -->
+<html lang="en">
+<head>
+${pageHead({ title, description, url, shareImg, shareAlt: `${b.name} lipstick dupes`, jsonLd })}
+<style>
+${baseCss(colors)}
+.hero{display:flex;flex-direction:column;gap:20px;padding-top:48px;padding-bottom:56px}
+.crumbs{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:#5C3D30}
+.crumbs a{color:#5C3D30}.crumbs [aria-current]{color:#2A1A14}
+h1{font-size:64px;line-height:1;letter-spacing:-.01em;text-wrap:balance}
+.lede{font-size:17px;line-height:1.6;color:#5C3D30;max-width:680px;text-wrap:pretty}
+.block{display:flex;flex-direction:column;gap:20px;padding-top:56px}
+.block h2{font-size:36px;line-height:1.05}
+.sub{font-size:14px;line-height:1.6;color:#5C3D30;margin-top:-8px;max-width:640px}
+.bgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.bcard{display:flex;flex-direction:column;height:100%;background:#fff;border:1px solid #E0D0C4;border-radius:14px;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.bcard:hover{color:#2A1A14;border-color:#C87890;box-shadow:0 10px 28px rgba(42,26,20,.08)}
+.bcard-img{display:flex;align-items:center;justify-content:center;height:180px}
+.bcard-img img{height:150px;width:auto;display:block}
+.bcard-strip{height:12px}
+.bcard-body{display:flex;flex-direction:column;gap:4px;padding:14px 16px 16px;flex:1}
+.bcard-name{font-family:'Gloock',serif;font-size:22px;line-height:1.15}
+.bcard-meta{font-size:13px;color:#5C3D30}
+.bcard-go{margin-top:auto;padding-top:10px;font-size:13px;font-weight:600;color:#96455C}
+.bcard:hover .bcard-go{color:#2A1A14}
+.hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:4px}
+.button{background:#2A1A14;color:#FAF6F1;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:15px 26px;border-radius:40px;transition:background .15s}
+.button:hover{background:#96455C;color:#FAF6F1}
+.all{align-self:flex-start;margin-top:4px}
+${MORE_CSS}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:1100px){.bgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.hero{padding-top:32px;padding-bottom:44px}h1{font-size:40px}}
+@media (max-width:640px){.bgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@media (max-width:540px){
+  .in{padding-left:20px;padding-right:20px}
+  .site-head{gap:10px 20px}
+  .site-nav{margin-left:0;gap:20px}
+  .block h2{font-size:29px}
+  .bcard-img{height:140px}.bcard-img img{height:112px}
+  .bcard-body{padding:12px 12px 14px}
+  .bcard-name{font-size:19px}
+  .button{padding:15px 20px;letter-spacing:.05em}
+  .more-head{flex-wrap:wrap}.more-head hr{display:none}
+}
+</style>
+</head>
+<body>
+${SITE_HEAD}
+<main>
+  <div class="tinted">
+    <div class="in hero">
+      <nav class="crumbs" aria-label="Breadcrumb"><a class="u" href="/dupe-finder/">Dupe finder</a><span aria-hidden="true">/</span><span aria-current="page" translate="no">${esc(b.name)}</span></nav>
+      <h1>${nt(esc(b.name))} lipstick dupes</h1>
+      <p class="lede">We collected over 24,000 lip products and estimated the color from images. This way we can find which shades are similar to each other. We have ${count.toLocaleString('en-US')} ${nt(esc(b.name))} products, discontinued ones included, so you can find similar shades from other brands by price, finish, format and undertone.</p>
+      <div class="hero-cta">
+        <a class="button" href="/dupe-finder/">Open in the Dupe Finder&nbsp;→</a>
+      </div>
+    </div>
+  </div>
+  <div class="in">
+    <section class="block">
+      <h2>Popular ${nt(esc(b.name))} shades</h2>
+      <ul class="bgrid">${cards.map(({ s, src, hero }) => `
+        <li><a class="bcard" href="${pageUrl(s)}">
+          <span class="bcard-img"><img src="${hero}" alt="${esc(fullName(src))}" width="150" height="150" loading="lazy"></span>
+          <span class="bcard-strip" aria-hidden="true" style="background:${src.hex}"></span>
+          <span class="bcard-body"><span class="bcard-name" translate="no">${esc(s.short)}</span>${src.finish ? `<span class="bcard-meta">${esc(src.finish)}</span>` : ''}<span class="bcard-go">See dupes →</span></span>
+        </a></li>`).join('')}
+      </ul>
+    </section>
+${others.length ? `
+    <section class="block">
+      <h2>Other Popular ${nt(esc(b.name))} shades</h2>
+      <p class="sub">The Dupe Finder has the closest matches for any ${nt(esc(b.name))} lipstick, including:</p>
+      <div class="shades">${others.map(p => `
+        <a href="${finderUrl(p)}"><i aria-hidden="true" style="background:${p.hex}"></i><span translate="no">${esc(shadeTitle(p.shade))}</span></a>`).join('')}
+      </div>
+      <a class="button all" href="/dupe-finder/">Search any ${nt(esc(b.name))} shade in the Dupe Finder&nbsp;→</a>
+    </section>` : ''}
+
+${otherShades(o => brandPageOf(o) !== b)}
+  </div>
+</main>
+${SITE_FOOT}
+</body>
+</html>
+`;
+}
+
+// The share image: the brand and "lipstick dupes" on the left, the first four pages' photos on the right
+async function brandShare(b, cards, colors) {
+  const photos = cards.slice(0, 4).map(c => `data:image/webp;base64,${fs.readFileSync(path.join(__dirname, c.large)).toString('base64')}`);
+  const html = `<!DOCTYPE html><html><head><link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@500;600&display=block" rel="stylesheet"><style>
+*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;overflow:hidden;background:${colors.tint};font-family:'Hanken Grotesk',sans-serif;color:${TEXT_MID}}
+.g{position:absolute;right:0;top:0;width:630px;height:630px;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:${colors.tint}}
+.g img{width:100%;height:100%;object-fit:contain;background:#fff;padding:24px}
+.t{position:absolute;left:50px;top:0;width:490px;height:630px;display:flex;flex-direction:column;justify-content:center}
+.n{font:400 96px/1.02 Gloock,serif;color:#2A1A14}.n em{display:block;font-style:normal;font-size:76px;color:${colors.accent}}
+.d{margin-top:24px;font:500 28px/1.3 'Hanken Grotesk',sans-serif;color:#2A1A14;text-wrap:pretty}
+.s{margin-top:26px;font:600 44px/1.1 'Hanken Grotesk',sans-serif;letter-spacing:-.01em;color:${colors.accent};white-space:nowrap}
+</style></head><body><div class="t"><div class="n">${esc(b.name)}<em>lipstick dupes</em></div>
+<div class="d">We measured the color of 24,000+ lipsticks and found the closest matches</div><div class="s">Lipstick Color Finder</div></div>
+<div class="g">${photos.map(src => `<img src="${src}">`).join('')}</div></body></html>`;
+  shareBrowser ||= await require('playwright').chromium.launch();
+  const tab = await shareBrowser.newPage({ viewport: { width: 1200, height: 630 } });
+  await tab.setContent(html, { waitUntil: 'networkidle' });
+  await tab.evaluate(() => document.fonts.ready);
+  await tab.screenshot({ path: path.join(IMG_DIR, brandShareName(b)), type: 'jpeg', quality: 88 });
+  await tab.close();
+}
+
+async function writeBrandPages(shades) {
+  const written = [];
+  for (const b of BRAND_PAGES) {
+    const cards = shades.filter(({ s }) => brandPageOf(s) === b).map(({ s, src }) => ({ s, src, ...pagePhotos(s) })).filter(c => c.hero);
+    if (!cards.length) { console.warn(`${b.name}: none of its dupe pages are written yet, brand page skipped`); continue; }
+    const others = b.others.map(shade => {
+      const p = catalogue.find(p => p.brand === b.brand && p.shade === shade && !p.discontinued && p.hex && !SKIP_FORMATS.includes(p.format));
+      if (!p) console.warn(`${b.name} brand page: "${shade}" isn't on sale in the catalogue, left out`);
+      return p;
+    }).filter(Boolean);
+    const file = path.join(__dirname, brandUrl(b), 'index.html');
+    const shareImg = `/dupe-finder/assets/${brandShareName(b)}`;
+    const count = catalogue.filter(p => p.brand === b.brand).length; // what the Dupe Finder can look up
+    const html = brandPage(b, cards, others, shareImg, count);
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === html && fs.existsSync(path.join(__dirname, shareImg))) continue;
+    await brandShare(b, cards, pageColors(cards[0].src.hex));
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, html);
+    written.push(brandUrl(b));
+    console.log(`wrote ${brandUrl(b).slice(1)}index.html (${cards.length} pages, ${others.length} other shades)`);
+  }
+  if (shareBrowser) { await shareBrowser.close(); shareBrowser = null; }
+  if (written.length) updateSitemap(written);
+  updateLlms();
 }
 
 // ── Picks ─────────────────────────────────────────────────────────────────────
@@ -653,8 +840,9 @@ function choose(list, keys, where) {
 
 // ── Build ─────────────────────────────────────────────────────────────────────
 // Everything about each shade that doesn't depend on the picks
+let catalogue; // every product, for the brand pages' links
 async function prepare() {
-  const products = process.argv.includes('--live') ? await fetchCatalogue() : readCatalogue();
+  const products = catalogue = process.argv.includes('--live') ? await fetchCatalogue() : readCatalogue();
   const tidy = p => p.shade && p.shade.length <= 40 && !p.shade.includes('|') && p.hex
     && !SKIP_FORMATS.includes(p.format) && !SKIP.includes(`${p.brand}|${p.product}|${p.shade}`);
 
@@ -730,7 +918,7 @@ async function writePages(shades, picks) {
       for (const m of fs.readFileSync(file, 'utf8').matchAll(/\/dupe-finder\/assets\/([^"'\s)?#]+\.webp)/g)) used.add(m[1]);
     }
   }
-  const shares = new Set(SHADES.map(shareName));
+  const shares = new Set([...SHADES.map(shareName), ...BRAND_PAGES.map(brandShareName)]);
   SHADES.forEach(s => s.swatch && used.add(path.basename(s.swatch)));
   for (const f of fs.readdirSync(IMG_DIR)) {
     if ((f.endsWith('.webp') && !used.has(f)) || (/-share\.(png|jpg)$/.test(f) && !shares.has(f))) fs.unlinkSync(path.join(IMG_DIR, f));
@@ -741,15 +929,16 @@ async function writePages(shades, picks) {
   updateLlms();
 }
 
-// Adds any dupe page missing from llms.txt to the end of its "Lipstick dupe pages" list,
+// Adds any dupe page or brand page missing from llms.txt to the end of its "Lipstick dupe pages" list,
 // as "- [<name> dupes](<address>)". Lines already there are left as they are.
 function updateLlms() {
   const file = path.join(__dirname, 'llms.txt');
   const text = fs.readFileSync(file, 'utf8');
   const section = text.match(/## Lipstick dupe pages\n[\s\S]*?(?=\n## |$)/);
   if (!section) { console.warn('llms.txt: no "## Lipstick dupe pages" section, dupe pages not listed'); return; }
-  const missing = SHADES.filter(s => fs.existsSync(path.join(__dirname, pageUrl(s), 'index.html')) && !text.includes(`(${SITE}${pageUrl(s)})`))
-    .map(s => `- [${s.name} dupes](${SITE}${pageUrl(s)})`);
+  const lines = [...SHADES.map(s => [pageUrl(s), `${s.name} dupes`]), ...BRAND_PAGES.map(b => [brandUrl(b), `${b.name} lipstick dupes`])];
+  const missing = lines.filter(([u]) => fs.existsSync(path.join(__dirname, u, 'index.html')) && !text.includes(`(${SITE}${u})`))
+    .map(([u, name]) => `- [${name}](${SITE}${u})`);
   if (!missing.length) return;
   const body = section[0].replace(/\n+$/, ''), trail = section[0].slice(body.length);
   fs.writeFileSync(file, text.replace(section[0], `${body}\n${missing.join('\n')}${trail}`));
@@ -1004,7 +1193,7 @@ async function pickServer(shades) {
           const kept = new Set(Object.values(newPhotos).filter(v => v.startsWith('dupe-photos/')).map(v => path.basename(v)));
           for (const f of fs.readdirSync(PHOTO_DIR)) if (!kept.has(f)) fs.unlinkSync(path.join(PHOTO_DIR, f));
         }
-        if (changed.length) await writePages(changed, picks);
+        if (changed.length) { await writePages(changed, picks); await writeBrandPages(shades); }
         console.log(changed.length ? `rebuilt ${changed.map(({ s }) => s.name).join(', ')}` : 'nothing changed');
         json(200, { pages: changed.length });
       } catch (err) {
@@ -1041,5 +1230,6 @@ const pageSelection = s => {
       : shades.filter(sh => JSON.stringify(pageSelection(sh.s)) !== JSON.stringify(selection(sh, picks)));
     if (!todo.length) console.log('no page has a new selection (-- --all rewrites every page)');
     else await writePages(todo, picks);
+    await writeBrandPages(shades);
   }
 })().catch(err => { console.error(err); process.exit(1); });

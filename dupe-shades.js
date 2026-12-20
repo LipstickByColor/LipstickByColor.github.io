@@ -52,7 +52,18 @@ const SHADES = [
     finishes:['Cream', 'Satin', 'Sheer', 'Glossy', 'Unlisted'], noFinishNote:true },
 ];
 
+// Brand pages at /dupe-finder/<brandSlug>/: a card for each of the brand's pages above, then links
+// that open other shades of the brand in the Dupe Finder (others: shade names exactly as the
+// catalogue has them, each on sale as a lipstick). build-dupe-pages.js writes them.
+const BRAND_PAGES = [
+  { brand:'mac cosmetics', brandSlug:'mac', name:'MAC',
+    others:['whirl', 'mehr', 'taupe', 'lady danger', 'russian red', 'diva', 'marrakesh', 'kinda sexy', 'brave', 'candy yum yum', 'devoted to chili', 'del rio'] },
+];
+
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const pageUrl = s => `/dupe-finder/${s.brandSlug || slug(s.brand)}/${slug(s.shade)}/`;
+const brandUrl = b => `/dupe-finder/${b.brandSlug}/`;
+// The brand page a dupe page belongs to, if its brand has one
+const brandPageOf = s => BRAND_PAGES.find(b => b.brand === s.brand);
 
-module.exports = { SHADES, slug, pageUrl };
+module.exports = { SHADES, BRAND_PAGES, slug, pageUrl, brandUrl, brandPageOf };
