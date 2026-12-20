@@ -738,6 +738,22 @@ async function writePages(shades, picks) {
 
   // List the pages in the sitemap, with today as the date they last changed
   updateSitemap(written.map(pageUrl));
+  updateLlms();
+}
+
+// Adds any dupe page missing from llms.txt to the end of its "Lipstick dupe pages" list,
+// as "- [<name> dupes](<address>)". Lines already there are left as they are.
+function updateLlms() {
+  const file = path.join(__dirname, 'llms.txt');
+  const text = fs.readFileSync(file, 'utf8');
+  const section = text.match(/## Lipstick dupe pages\n[\s\S]*?(?=\n## |$)/);
+  if (!section) { console.warn('llms.txt: no "## Lipstick dupe pages" section, dupe pages not listed'); return; }
+  const missing = SHADES.filter(s => fs.existsSync(path.join(__dirname, pageUrl(s), 'index.html')) && !text.includes(`(${SITE}${pageUrl(s)})`))
+    .map(s => `- [${s.name} dupes](${SITE}${pageUrl(s)})`);
+  if (!missing.length) return;
+  const body = section[0].replace(/\n+$/, ''), trail = section[0].slice(body.length);
+  fs.writeFileSync(file, text.replace(section[0], `${body}\n${missing.join('\n')}${trail}`));
+  console.log(`llms.txt: added ${missing.join(', ')}`);
 }
 
 // ── Picker ────────────────────────────────────────────────────────────────────
