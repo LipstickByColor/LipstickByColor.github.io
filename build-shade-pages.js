@@ -12,7 +12,7 @@ const vm = require('vm');
 const sharp = require('sharp');
 const { PAGES, MOVED, pageUrl } = require('./shade-pages');
 const { shadeMap, labToHex } = require('./shade-map');
-const { slug, SHADES: DUPE_SHADES, pageUrl: dupePageUrl } = require('./dupe-shades');
+const { slug } = require('./dupe-shades');
 const { DETAIL_CSS, detailDialog, detailJson } = require('./detail-dialog');
 const { SITE, esc, nt, titleCase, brandName, FINISHES, FORMATS, CREAM, TEXT_MID, pageColors, inkOn,
   readCatalogue, fetchImage, writeWebp, updateSitemap } = require('./page-utils');
@@ -383,15 +383,12 @@ function byFamily(pages, first) {
 
 // ── Shade page ────────────────────────────────────────────────────────────────
 // A card opens in place as a detail view (detail-dialog.js, as on the dupe pages): the lipstick beside the
-// page color it's nearest, how close it is, and "See similar", which goes to its dupe page if it has one,
-// otherwise to the dupe finder
+// page color it's nearest, how close it is, and "See similar", which opens it in the dupe finder
+// (never its dupe page, even when it has one)
 const matchKey = p => slug(`${p.brand} ${p.shade}`);
 // How close, in the dupe pages' words (BANDS in build-dupe-pages.js)
 const closeness = d => d <= 1 ? 'Very close' : d <= 2 ? 'Close' : d <= 3.5 ? 'Similar' : 'Same family';
-const dupesUrl = p => {
-  const s = DUPE_SHADES.find(s => s.brand === p.brand && s.shade === p.shade && (!s.product || s.product === p.product));
-  return s && fs.existsSync(path.join(ROOT, dupePageUrl(s), 'index.html')) ? dupePageUrl(s) : finderUrl(p).replace(/&amp;/g, '&');
-};
+const dupesUrl = p => finderUrl(p).replace(/&amp;/g, '&');
 function matchData(pg, list) {
   const out = {};
   for (const p of list) {
@@ -748,7 +745,8 @@ ${HEAD(title, description, url, null, '', jsonLd)}
 <style>
 ${BASE_CSS}
 .hero{display:flex;flex-direction:column;gap:20px;padding-top:48px;padding-bottom:48px}
-.links{font-size:15px;line-height:1.6;color:#5C3D30;padding-top:40px;padding-bottom:56px}
+.links{font-size:15px;line-height:1.6;color:#5C3D30;max-width:640px;margin-top:-8px}
+.family:last-child{padding-bottom:56px}
 </style>
 </head>
 <body>
@@ -757,7 +755,8 @@ ${siteHead(true)}
   <div class="tinted">
     <div class="in hero">
       <h1>Lipstick shades</h1>
-      <p class="lede">Each shade lists the lipsticks nearest it in color, across brands and prices. Colors are measured from product photos.</p>
+      <p class="lede">Using their product photos, we measured the color of over 24,000 lipsticks from 520+ brands and grouped them by shade. Each shade lists the lipsticks nearest it in color, across brands and prices. <a class="u" href="/color-science/">How we measure color</a></p>
+      <p class="links">For any other color, use the <a class="u" href="/color-wheel/">color wheel</a> or the <a class="u" href="/lipstick-color-chart/">lipstick color chart</a>. For reds and pinks in depth, read the <a class="u" href="/guides/red-lipstick/">red</a> and <a class="u" href="/guides/pink-lipstick/">pink</a> lipstick guides.</p>
     </div>
   </div>
   <div class="in">${byFamily(pages).map(([f, list]) => `
@@ -767,7 +766,6 @@ ${siteHead(true)}
         ${shadeCard(pg, true)}`).join('')}
       </ul>
     </section>`).join('')}
-    <p class="links">For any other color, use the <a class="u" href="/color-wheel/">color wheel</a> or the <a class="u" href="/lipstick-color-chart/">lipstick color chart</a>. For reds and pinks in depth, read the <a class="u" href="/guides/red-lipstick/">red</a> and <a class="u" href="/guides/pink-lipstick/">pink</a> lipstick guides.</p>
   </div>
 </main>
 ${siteFoot}
