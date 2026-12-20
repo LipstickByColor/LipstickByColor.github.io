@@ -39,6 +39,7 @@ Each page lists the 5 closest color matches overall and the 5 closest under $15.
 - [MAC Alone Time dupes](https://lipstickcolorfinder.com/dupe-finder/mac/alone-time/)
 - [Clinique Black Honey dupes](https://lipstickcolorfinder.com/dupe-finder/clinique/black-honey/)
 - [MAC Chili dupes](https://lipstickcolorfinder.com/dupe-finder/mac/chili/)
+- [MAC lipstick dupes](https://lipstickcolorfinder.com/dupe-finder/mac/)
 
 ## Lipstick shade pages
 
