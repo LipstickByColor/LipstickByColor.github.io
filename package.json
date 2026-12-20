@@ -9,6 +9,7 @@
     "dupes:pick": "node build-dupe-pages.js --pick",
     "build:shades": "node build-shade-pages.js",
     "shades:pick": "node build-shade-pages.js --pick",
+    "build:main-images": "node build-main-images.js",
     "build:catalogue": "node build-catalogue.js",
     "indexnow": "node submit-indexnow.js",
     "links:check": "node check-links.js",

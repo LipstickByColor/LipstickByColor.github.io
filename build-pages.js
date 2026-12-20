@@ -44,6 +44,7 @@ const PAGES = [
   {
     dir: 'color-wheel',
     image: 'share-card-color-wheel.png',
+    mainImage: 'main-color-wheel.png',
     imageAlt: 'The color wheel: tap a shade on the wheel and see the lipsticks that look like it',
     name: 'Lipstick Color Wheel',
     title: 'Lipstick Color Wheel: Browse over 24,000 Lipsticks by Shade',
@@ -67,6 +68,7 @@ const PAGES = [
   {
     dir: 'dupe-finder',
     image: 'share-card-dupe-finder.png',
+    mainImage: 'main-dupe-finder.png',
     imageAlt: 'The dupe finder: two lipsticks side by side, yours and its twin',
     name: 'Lipstick Dupe Finder',
     title: 'Lipstick Dupe Finder: Find Similar Shades at Any Price',
@@ -94,6 +96,7 @@ const PAGES = [
   {
     dir: 'photo-match',
     image: 'share-card-photo-match.png',
+    mainImage: 'main-photo-match.png',
     imageAlt: 'Photo match: red lips in a camera frame, with a picker on the color',
     name: 'Lipstick Photo Match',
     title: 'Find a Lipstick Shade from a Picture: Lip Color Match',
@@ -122,6 +125,7 @@ const PAGES = [
   {
     dir: 'lipstick-color-chart',
     image: 'share-card-color-chart.png',
+    mainImage: 'main-color-chart.png',
     imageAlt: 'The color chart: hundreds of shades on one chart, with one picked',
     name: 'Lipstick Color Chart',
     title: 'Lipstick Color Chart: Find 24,000+ Lipsticks by Color',
@@ -278,6 +282,14 @@ for (const page of PAGES) {
     isPartOf: { '@type': 'WebSite', name: 'Lipstick Color Finder', url: `${SITE}/` },
   }, null, 2);
 
+  // The square picture for Google's search thumbnails (build-main-images.js)
+  const pageLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    url,
+    primaryImageOfPage: { '@type': 'ImageObject', url: `${SITE}/assets/${page.mainImage}`, width: 1200, height: 1200 },
+  });
+
   let html = template;
   html = swap(html, esc(HOME_TITLE), esc(page.title));
   html = swap(html, homeDescription, esc(page.description));
@@ -287,7 +299,7 @@ for (const page of PAGES) {
   html = swap(html, `${SITE}/assets/share-card.png`, `${SITE}/assets/${page.image}`);
   html = swap(html, homeImageAlt, esc(page.imageAlt));
   html = swapRe(html, /<script type="application\/ld\+json">[\s\S]*<\/script>\n(?=<\/head>)/,
-    `<script type="application/ld+json">\n${jsonLd}\n</script>\n${PAGE_CSS}\n`);
+    `<script type="application/ld+json">${pageLd}</script>\n<script type="application/ld+json">\n${jsonLd}\n</script>\n${PAGE_CSS}\n`);
   html = swapRe(html, /<h1>[\s\S]*?(?=\s*<div class="preload-spinner")/, `<h1>${page.h1}</h1>\n    <p>${page.intro}</p>`);
   html = swap(html, '</div>\n</body>',
     `</div>\n<section id="page-copy" class="page-copy">\n  <div class="page-copy-inner">${page.copy}\n  </div>\n</section>\n</body>`);
