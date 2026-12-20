@@ -105,11 +105,17 @@ const brandName = b => BRAND_NAMES[(b || '').toLowerCase()] || titleCase(b).repl
 // shouldn't match "lip color | bare it all").
 const normShade = s => foldSearch(s).replace(/[^a-z0-9]+/g, ' ').trim();
 // How close `q` comes to a name, given the name from each word on ("tilbury"
-// for "charlotte tilbury"); a match from a later word ranks after the start.
-const typoScore = (q, tails, max) => Math.min(...tails.map((t, i) => typoDistance(q, t, false, max) + (i ? 0.5 : 0)));
+// for "charlotte tilbury"); a match from a later word ranks after the start
+// and is allowed one slip ("dior mysti" for "737 mystere", but not "colorbar"
+// for "multi-colored reflects"). Infinity when none is within `max`.
+const typoScore = (q, tails, max) => Math.min(...tails.map((t, i) => {
+  const d = typoDistance(q, t, false, max);
+  return d <= (i ? Math.min(max, 1) : max) ? d + (i ? 0.5 : 0) : Infinity;
+}));
+// (not from a one-letter word: "it's personal" isn't "super" with a slip)
 const wordTails = s => {
   const words = s.split(/\s+/);
-  return words.map((_, i) => normSearch(words.slice(i).join(' '))).filter(Boolean);
+  return words.map((w, i) => i && w.length < 2 ? '' : normSearch(words.slice(i).join(' '))).filter(Boolean);
 };
 // Words people add around a shade name ("armani lip power in shade 104")
 const SHADE_FILLER = new Set(['lipstick', 'lip', 'in', 'shade', 'the', 'dupe']);
@@ -127,15 +133,15 @@ const wordsHit = (rest, full) => {
 
 // What the searches below read, built once per catalogue (products with brand,
 // product and shade). `heads` are the ways a brand can start a brand + shade
-// search: its first word (3+ letters), first two words and so on ("pat
-// mcgrath"), or an alias.
+// search: its first word (3+ letters, or the whole name: "w7"), first two
+// words and so on ("pat mcgrath"), or an alias.
 function shadeSearchIndex(products) {
   const brands = [...new Set(products.map(p => p.brand))].sort((a, b) => a.localeCompare(b));
   const brandCounts = {};
   for (const p of products) brandCounts[p.brand] = (brandCounts[p.brand] || 0) + 1;
   const brandKeys = brands.map(b => {
     const words = b.split(' '), aliases = brandAliases(b);
-    const heads = [...words.map((_, i) => normSearch(words.slice(0, i + 1).join(' '))).filter((h, i) => h && (i > 0 || h.length >= 3)), ...aliases];
+    const heads = [...words.map((_, i) => normSearch(words.slice(0, i + 1).join(' '))).filter((h, i) => h && (i > 0 || h.length >= 3 || words.length === 1)), ...aliases];
     return { b, key: normSearch(b), aliases, heads, tails: [...wordTails(b), ...aliases] };
   });
   const shadeIndex = products.map(p => ({ p, key: normShade(p.shade), full: normShade(`${p.product || ''} ${p.shade}`), tails: wordTails(normShade(p.shade)) }));
@@ -161,13 +167,25 @@ const byShade = (a, b) => {
   return a.shade.localeCompare(b.shade) || (first ? (b.brand === first) - (a.brand === first) : 0) || a.brand.localeCompare(b.brand);
 };
 
+// Shades in the order a search for `rest` names them: the whole name first
+// ("bare" before "almost bare"), then names that start with it, then the rest,
+// each by shade name. Numbers before a name don't count ("105 le nude" starts
+// with "le nude").
+const byTyped = rest => {
+  const rank = ({ key }) => {
+    const letters = key.replace(/^(\S*\d\S*\s)+/, '');
+    return key === rest || letters === rest ? 0 : key.startsWith(rest) || letters.startsWith(rest) ? 1 : 2;
+  };
+  return (a, b) => rank(a) - rank(b) || byShade(a.p, b.p);
+};
+
 // Shades `q` is a typo or two away from, closest first
 function nearShades(q, items) {
   const max = typoLimit(q), near = [];
   if (max < 0) return near;
   for (const { p, tails } of items) {
     const d = typoScore(q, tails, max);
-    if (d <= max) near.push({ p, d });
+    if (d < Infinity) near.push({ p, d });
   }
   return near.sort((x, y) => x.d - y.d || byShade(x.p, y.p))
     .slice(0, 40).map(x => x.p);
@@ -226,15 +244,16 @@ function matchBrands(query, { brandKeys, brandCounts }) {
   const near = [];
   for (const { b, tails } of brandKeys) {
     const d = typoScore(q, tails, max);
-    if (d <= max) near.push({ b, d });
+    if (d < Infinity) near.push({ b, d });
   }
   return near.sort((x, y) => x.d - y.d || brandCounts[y.b] - brandCounts[x.b]).slice(0, 5).map(x => x.b);
 }
 
 // Shades a search for one lipstick names: "mac ruby woo" (a brand, or its first word, then a
 // shade) lists that brand's shades; a shade name on its own ("pillow talk")
-// lists that shade across brands. The brand can also come last ("rebel mac")
-// when the whole search isn't a shade. When neither matches as typed and no
+// lists that shade across brands. The brand can also come last ("rebel mac"),
+// and may be cut short ("lilac revl"), listed after shades named by the whole
+// search. When neither matches as typed and no
 // brand does either (`brandMatches`, from matchBrands), typos are allowed in
 // both parts ("nars gols", "rimmel's 136 balistic"). The shade part can also
 // name the product line ("dior addict") or put the words in another order
@@ -254,6 +273,13 @@ function findOneShade(query, { brandKeys, brandCounts, shadeIndex }, brandMatche
       if (!rest) continue;
       const heads = brandKeys.filter(x => x.heads.includes(head));
       const hit = new Set(heads.map(x => x.b));
+      // A brand typed last may still be being typed ("lilac revl", "mulberry
+      // cover" for CoverGirl as well as Cover FX)
+      if (brandLast && !typos && head.length >= 3) {
+        for (const x of brandKeys) {
+          if (x.heads.some(n => n.startsWith(head)) || x.key.startsWith(head)) hit.add(x.b);
+        }
+      }
       // Only part of a brand's name typed ("velvet" for Velvet Concepts)
       const partial = !heads.some(x => x.key === head || x.aliases.includes(head));
       if (typos && !hit.size) {
@@ -270,8 +296,10 @@ function findOneShade(query, { brandKeys, brandCounts, shadeIndex }, brandMatche
       const inShade = wordStart.length || rest.length < 3 ? wordStart : items.filter(x => x.key.includes(rest));
       const shown = new Set(inShade);
       const inWords = items.filter(x => !shown.has(x) && wordsHit(rest, x.full));
-      let list = [...inShade.map(x => x.p).sort(byShade), ...inWords.map(x => x.p).sort(byShade)].slice(0, 40);
-      if (typos && !list.length) list = nearShades(normSearch(rest), items);
+      let list = [...inShade.sort(byTyped(rest)).map(x => x.p), ...inWords.map(x => x.p).sort(byShade)].slice(0, 40);
+      // (`guess`: the shade is only a typo or two from what was typed)
+      const guess = typos && !list.length;
+      if (guess) list = nearShades(normSearch(rest), items);
       // Part of a brand's name that also starts a shade name ("velvet te" is
       // Velvet Teddy as well as Velvet Concepts): those shades first
       if (list.length && partial && !typos && !brandLast) {
@@ -283,7 +311,7 @@ function findOneShade(query, { brandKeys, brandCounts, shadeIndex }, brandMatche
         }
         if (starts.length || within.length) return { route: 'shade', list: [...new Set([...starts.sort(byShade), ...within.sort(byShade), ...list])].slice(0, 40) };
       }
-      if (list.length) return { route: 'brand_shade', list };
+      if (list.length) return { route: 'brand_shade', list, ...(guess ? { guess } : {}) };
       const tier = typos ? 'typos' : 'exact';
       if (!missed[tier] && !brandLast) {
         const brand = [...hit].sort((a, b) => brandCounts[b] - brandCounts[a])[0];
@@ -321,11 +349,13 @@ function findOneShade(query, { brandKeys, brandCounts, shadeIndex }, brandMatche
   // (the words as typed, together, first: "kiss kiss" before "shoko kiss")
   const lineHits = q.includes(' ') || q.length >= 5 ? shadeIndex.filter(x => !named.has(x.p) && wordsHit(q, x.full)) : [];
   const phrase = lineHits.filter(x => ` ${x.full} `.includes(` ${q}`));
-  const line = [...phrase.map(x => x.p).sort(byShade), ...lineHits.filter(x => !phrase.includes(x)).map(x => x.p).sort(byShade)];
-  const list = [...starts.sort(byShade), ...incl.sort(byShade), ...line].slice(0, 40);
-  if (list.length) return { route: named.size ? 'shade' : 'line', list };
-  const last = brandShade(false, true);
-  if (last) return last;
+  // A shade then its brand ("rebel mac", "lilac revl") comes after the words
+  // as typed in a name and before words scattered through one ("force nat" is
+  // Natasha Denona's Force before Bobbi Brown's Force of Nature)
+  const last = brandShade(false, true)?.list || [];
+  const shown = [...starts.sort(byShade), ...incl.sort(byShade), ...phrase.map(x => x.p).sort(byShade)];
+  const list = [...new Set([...shown, ...last, ...lineHits.filter(x => !phrase.includes(x)).map(x => x.p).sort(byShade)])].slice(0, 40);
+  if (list.length) return { route: named.size ? 'shade' : shown.length || !last.length ? 'line' : 'brand_shade', list };
   // Shade numbers differ between markets and retailers ("174 nu insouciant" is
   // "nu insouciant" here): try again without words that have digits in them
   const noNumbers = words.filter(w => !/\d/.test(w));
@@ -343,7 +373,7 @@ function findOneShade(query, { brandKeys, brandCounts, shadeIndex }, brandMatche
   // typos ("pillow" for Mellow) comes after that guess.
   if (missed.exact) return missed.exact;
   const nearList = nearShades(normSearch(query), shadeIndex);
-  return nearList.length ? { route: 'shade', list: nearList } : missed.typos;
+  return nearList.length ? { route: 'shade', list: nearList, guess: true } : missed.typos;
 }
 
 // Words of a request rather than a lipstick ("lipstick like pillow talk"); each
@@ -405,18 +435,23 @@ function findShades(typedQuery, index, brandMatches) {
   const numbers = mentions.filter(m => m.number);
   const fullOf = p => ` ${normShade(`${p.product || ''} ${p.shade}`)} `;
   let first = one?.list || [];
-  if (brandLeft && numbers.length && !first.some(p => numbers.some(m => fullOf(p).includes(` ${m.name} `)))) first = [];
+  // (a number only has to start a word: "valentino 104" is its "104r rosa carezza")
+  if (brandLeft && numbers.length && !first.some(p => numbers.some(m => fullOf(p).includes(` ${m.name}`)))) first = [];
   // A guess that leaves out the brand typed ("pillow talk mac"): use the names as typed
   if (typedBrands.size && !first.some(p => typedBrands.has(p.brand))) first = [];
   // What the search for one lipstick already covers
   const texts = first.map(fullOf);
-  const missing = mentions.filter(m => m.name && !texts.some(t => m.name.split(' ').every(w => t.includes(` ${w} `))));
+  const missing = mentions.filter(m => m.name && !texts.some(t => m.name.split(' ').every(w => t.includes(m.number ? ` ${w}` : ` ${w} `))));
   if (!missing.length) return one;
-  const groups = first.length ? [first] : [];
+  const groups = [];
   for (const m of missing) {
     const own = m.items.filter(x => typedBrands.has(x.p.brand));
     groups.push((own.length ? own : m.items).map(x => x.p).sort(byShade));
   }
+  // When the brand typed doesn't make a shade by the name typed, other brands'
+  // shades of that name come before a typo guess among its own ("mac touch":
+  // other brands' Touch before MAC's Devoted to Chili)
+  if (first.length) one?.guess && typedBrands.size ? groups.push(first) : groups.unshift(first);
   // The first three of each, so every lipstick typed shows without scrolling
   const list = [...new Set([...groups.flatMap(g => g.slice(0, 3)), ...groups.flatMap(g => g.slice(3))])].slice(0, 40);
   const listed = new Set(list.map(p => p.brand));
