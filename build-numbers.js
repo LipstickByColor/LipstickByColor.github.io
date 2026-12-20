@@ -42,6 +42,7 @@ for (const brand of fs.readdirSync(dupeRoot, { withFileTypes: true }).filter(d =
 // Shade pages: shades/<slug>/index.html
 const shadeRoot = path.join(ROOT, 'shades');
 if (fs.existsSync(shadeRoot)) {
+  FILES.push('shades/index.html');
   for (const d of fs.readdirSync(shadeRoot, { withFileTypes: true }).filter(d => d.isDirectory() && d.name !== 'assets')) {
     FILES.push(`shades/${d.name}/index.html`);
   }
