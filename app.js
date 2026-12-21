@@ -2452,7 +2452,14 @@ function ResultsTable({
       fontWeight: 400,
       lineHeight: 1.15
     }
-  }, selectedColor.name), /*#__PURE__*/React.createElement("p", {
+  }, selectedColor.name, selectedColor.tag && /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontFamily: 'Hanken Grotesk',
+      fontSize: 13,
+      color: 'var(--text-muted)',
+      marginLeft: 8
+    }
+  }, selectedColor.tag)), /*#__PURE__*/React.createElement("p", {
     style: {
       fontSize: 11,
       color: 'var(--text-muted)',
@@ -2460,7 +2467,7 @@ function ResultsTable({
       fontFamily: 'Hanken Grotesk',
       letterSpacing: '0.05em'
     }
-  }, /*#__PURE__*/React.createElement(NoTr, null, selectedColor.hex.toUpperCase()), " ", /*#__PURE__*/React.createElement("span", null, `· ${filtered.length} match${filtered.length !== 1 ? 'es' : ''} ranked by color similarity`)), redName && /*#__PURE__*/React.createElement("p", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, selectedColor.hex.toUpperCase()), " ", /*#__PURE__*/React.createElement("span", null, `· ${filtered.length} match${filtered.length !== 1 ? 'es' : ''} ranked by color similarity`)), redName && !selectedColor.tag && /*#__PURE__*/React.createElement("p", {
     style: {
       ...RED_LABEL_STYLE,
       marginTop: 6

@@ -1430,12 +1430,14 @@ function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togg
         <div style={{ flex:'1 1 180px', minWidth:0 }}>
           <p style={{ fontFamily:'Gloock', fontSize:16, fontWeight:400, lineHeight:1.15 }}>
             {selectedColor.name}
+            {/* Wheel colors: the measured color under the wheel's own name, as the middle of the wheel shows it */}
+            {selectedColor.tag && <span style={{ fontFamily:'Hanken Grotesk', fontSize:13, color:'var(--text-muted)', marginLeft:8 }}>{selectedColor.tag}</span>}
           </p>
           <p style={{ fontSize:11, color:'var(--text-muted)', marginTop:2, fontFamily:'Hanken Grotesk', letterSpacing:'0.05em' }}>
             <NoTr>{selectedColor.hex.toUpperCase()}</NoTr> <span>{`· ${filtered.length} match${filtered.length !== 1 ? 'es' : ''} ranked by color similarity`}</span>
           </p>
           {/* Reds and pinks: tone and depth, by the red and pink guides' rules */}
-          {redName && <p style={{ ...RED_LABEL_STYLE, marginTop:6 }}>{redName}</p>}
+          {redName && !selectedColor.tag && <p style={{ ...RED_LABEL_STYLE, marginTop:6 }}>{redName}</p>}
         </div>
       </div>}
 
