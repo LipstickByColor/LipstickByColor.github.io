@@ -9122,7 +9122,10 @@ function DupeFinder({
   product,
   onSelect,
   onUsePhoto,
-  onUseWheel
+  onUseWheel,
+  wishlist,
+  toggleWishlist,
+  onNearby
 }) {
   const [brand, setBrand] = useState(product?.brand ?? null);
   const [brandQuery, setBrandQuery] = useState('');
@@ -9436,6 +9439,45 @@ function DupeFinder({
     onMouseEnter: e => e.currentTarget.style.background = 'var(--cream)',
     onMouseLeave: e => e.currentTarget.style.background = 'transparent'
   });
+
+  // The picked lipstick: what the back of a result card shows (MatchDetail), a heart, and its hex code as a
+  // link to the color chart's close-up of the shades around it
+  const liked = !!product && wishlist.some(x => x.brand === product.brand && x.shade === product.shade);
+  const pickedFacts = product ? [['Finish', (product.finish || '').trim() || 'Unlisted'], ['Type', product.format], ['Price', product.price_tier || '$$']].filter(f => f[1]) : [];
+  const pickedLabel = product && shadeLabel(product.hex);
+  const pickedHeart = product && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => toggleWishlist(product),
+    "aria-pressed": liked,
+    "aria-label": `${liked ? 'Remove' : 'Save'} ${product.brand} ${product.shade} ${liked ? 'from' : 'to'} My Favorites`,
+    title: liked ? 'Remove from My Favorites' : 'Save to My Favorites',
+    className: "match-card-action",
+    style: heartBtnStyle(liked)
+  }, liked ? HEART : '♡');
+  const nearbyHref = product && `${MODE_PAGES.hex.path}?color=${product.hex.slice(1).toLowerCase()}&view=nearby`;
+  const pickedHex = product && /*#__PURE__*/React.createElement("a", {
+    href: nearbyHref,
+    title: "See nearby shades on the color chart",
+    onClick: e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      window.gtag?.('event', 'dupe_nearby_chart', {
+        brand: product.brand,
+        shade: product.shade,
+        hex: product.hex
+      });
+      onNearby(product.hex);
+    },
+    style: {
+      fontFamily: 'Hanken Grotesk',
+      fontSize: TYPE.link,
+      letterSpacing: '0.04em',
+      color: 'var(--espresso)',
+      textDecoration: 'underline',
+      textUnderlineOffset: 3,
+      textDecorationColor: 'var(--border)'
+    }
+  }, /*#__PURE__*/React.createElement(NoTr, null, product.hex.toUpperCase()), " \xB7 See nearby shades");
   return /*#__PURE__*/React.createElement("div", {
     style: {
       width: '100%',
@@ -10004,10 +10046,18 @@ function DupeFinder({
     ring: false,
     tint: false,
     photoPx: 600
-  }))), /*#__PURE__*/React.createElement("div", {
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: 'absolute',
+      top: 10,
+      right: 10
+    }
+  }, pickedHeart)), /*#__PURE__*/React.createElement("div", {
     style: {
       padding: '16px 20px 18px',
-      borderTop: '1px solid var(--border)'
+      borderTop: '1px solid var(--border)',
+      display: 'flex',
+      flexDirection: 'column'
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -10031,15 +10081,58 @@ function DupeFinder({
       color: 'var(--text-muted)',
       marginTop: 4
     }
-  }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(product.product))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(product.product))), pickedLabel && /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...RED_LABEL_STYLE,
+      fontSize: TYPE.eyebrow,
+      marginTop: 6
+    }
+  }, pickedLabel), /*#__PURE__*/React.createElement("dl", {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: `repeat(${pickedFacts.length}, 1fr)`,
+      gap: 6,
+      margin: '12px 0 0'
+    }
+  }, pickedFacts.map(([label, value]) => /*#__PURE__*/React.createElement("div", {
+    key: label,
+    style: {
+      background: 'var(--cream)',
+      borderRadius: 10,
+      padding: '8px 10px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 2,
+      minWidth: 0
+    }
+  }, /*#__PURE__*/React.createElement("dt", {
     style: {
       fontFamily: 'Hanken Grotesk',
-      fontSize: TYPE.micro,
-      color: 'var(--text-muted)',
-      marginTop: 6,
-      letterSpacing: '0.04em'
+      fontSize: TYPE.eyebrow,
+      letterSpacing: '0.08em',
+      textTransform: 'uppercase',
+      color: 'var(--espresso-mid)'
     }
-  }, /*#__PURE__*/React.createElement(NoTr, null, product.hex.toUpperCase()), product.discontinued && /*#__PURE__*/React.createElement(DiscontinuedTag, null)))), /*#__PURE__*/React.createElement("div", {
+  }, label), /*#__PURE__*/React.createElement("dd", {
+    style: {
+      margin: 0,
+      fontFamily: 'Hanken Grotesk',
+      fontSize: TYPE.body,
+      fontWeight: 500,
+      color: 'var(--espresso)',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap'
+    }
+  }, value)))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '4px 8px',
+      marginTop: 12
+    }
+  }, pickedHex, product.discontinued && /*#__PURE__*/React.createElement(DiscontinuedTag, null)))), /*#__PURE__*/React.createElement("div", {
     className: "dupe-card-mobile",
     style: {
       alignItems: 'center',
@@ -10060,7 +10153,10 @@ function DupeFinder({
   }), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1,
-      minWidth: 0
+      minWidth: 0,
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 2
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -10079,12 +10175,28 @@ function DupeFinder({
   }, /*#__PURE__*/React.createElement(NoTr, null, titleCase(product.shade))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontFamily: 'Hanken Grotesk',
-      fontSize: 10,
+      fontSize: TYPE.micro,
       color: 'var(--text-muted)',
-      marginTop: 2,
-      letterSpacing: '0.04em'
+      lineHeight: 1.35
     }
-  }, /*#__PURE__*/React.createElement(NoTr, null, product.hex.toUpperCase()), product.discontinued && /*#__PURE__*/React.createElement(DiscontinuedTag, null)))), /*#__PURE__*/React.createElement("button", {
+  }, [product.product && titleCase(product.product), ...pickedFacts.filter(f => f[0] !== 'Type').map(f => f[1])].filter(Boolean).join(' · ')), pickedLabel && /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...RED_LABEL_STYLE,
+      fontSize: TYPE.eyebrow
+    }
+  }, pickedLabel), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '2px 8px',
+      marginTop: 2
+    }
+  }, pickedHex, product.discontinued && /*#__PURE__*/React.createElement(DiscontinuedTag, null))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      alignSelf: 'flex-start'
+    }
+  }, pickedHeart)), /*#__PURE__*/React.createElement("button", {
     onClick: () => onSelect(null),
     style: {
       alignSelf: 'flex-start',
@@ -11380,10 +11492,14 @@ function App() {
     }), 50);
   }
   // From Favorites → the color chart, zoomed into the shades around a saved one
-  function exploreOnChart(hex) {
+  // (and from the Dupe Finder's picked lipstick)
+  function exploreOnChart(hex, source = 'favorites_explore') {
     const d = draftFromLab(hexToLab(hex)),
       c = draftColor(d);
-    switchMode('hex', 'favorites_explore');
+    switchMode('hex', source);
+    // No results yet, as with the shade pages' "Nearby shades" link: on desktop the chart's opening results
+    // may still be loaded from when the page opened, and would show under the new color
+    setHexHex(null);
     setHexDraft(d);
     setHexOrigin(d);
     setShadeZoom({
@@ -12050,7 +12166,10 @@ function App() {
       setMode('photo');
       setDupeProduct(null);
     },
-    onUseWheel: () => switchMode('wheel', 'dupe_no_results')
+    onUseWheel: () => switchMode('wheel', 'dupe_no_results'),
+    wishlist: wishlist,
+    toggleWishlist: toggleWishlist,
+    onNearby: hex => exploreOnChart(hex, 'dupe_nearby')
   }) : /*#__PURE__*/React.createElement(ListPicker, {
     wishlist: wishlist,
     selectedKey: selectedColor?.sourceKey,
@@ -12062,7 +12181,7 @@ function App() {
         name: p.shade
       });
     }
-  }), selectedColor && mode !== 'hex' && mode !== 'list' && mode !== 'photo' && /*#__PURE__*/React.createElement("div", {
+  }), selectedColor && mode === 'wheel' && /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 28,
       display: 'flex',
@@ -12097,13 +12216,7 @@ function App() {
       letterSpacing: '0.06em'
     }
   }, /*#__PURE__*/React.createElement(NoTr, null, selectedColor.hex.toUpperCase()))), /*#__PURE__*/React.createElement("button", {
-    onClick: () => {
-      // In dupe mode, clearing the pill starts the search over (brand included)
-      if (mode === 'dupe') {
-        setDupeProduct(null);
-        setDupeResetKey(k => k + 1);
-      } else setSelectedColor(null);
-    },
+    onClick: () => setSelectedColor(null),
     style: {
       marginLeft: 4,
       background: 'none',

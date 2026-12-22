@@ -4711,7 +4711,7 @@ const POPULAR_DUPE_PICKS = [
   { brand: 'mac cosmetics', shade: 'paramount', product: 'm·a·cximal sleek satin lipstick', formats: ['Bullet Lipstick', 'Liquid Lipstick', 'Lip Stain & Tint'], finishes: ['Satin', 'Cream', 'Unlisted'] },
 ];
 
-function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
+function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel, wishlist, toggleWishlist, onNearby }) {
   const [brand, setBrand] = useState(product?.brand ?? null);
   const [brandQuery, setBrandQuery] = useState('');
   // A product set from outside (e.g. a shared dupe link) opens its brand too
@@ -4873,6 +4873,35 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
   const emptyNote = { fontSize:TYPE.body, color:'var(--text-muted)', textAlign:'center', padding:'8px 0' };
   const photoFallbackBtn = { marginTop:6, fontFamily:'Hanken Grotesk', fontSize:TYPE.link, letterSpacing:'0.06em', textTransform:'uppercase', color:'var(--blush-deep)', background:'transparent', border:'1px solid var(--blush-deep)', borderRadius:20, padding:'6px 14px', cursor:'pointer' };
   const hov = () => ({ onMouseEnter: e => e.currentTarget.style.background = 'var(--cream)', onMouseLeave: e => e.currentTarget.style.background = 'transparent' });
+
+  // The picked lipstick: what the back of a result card shows (MatchDetail), a heart, and its hex code as a
+  // link to the color chart's close-up of the shades around it
+  const liked = !!product && wishlist.some(x => x.brand === product.brand && x.shade === product.shade);
+  const pickedFacts = product ? [
+    ['Finish', (product.finish || '').trim() || 'Unlisted'],
+    ['Type', product.format],
+    ['Price', product.price_tier || '$$'],
+  ].filter(f => f[1]) : [];
+  const pickedLabel = product && shadeLabel(product.hex);
+  const pickedHeart = product && (
+    <button type="button" onClick={() => toggleWishlist(product)} aria-pressed={liked}
+      aria-label={`${liked ? 'Remove' : 'Save'} ${product.brand} ${product.shade} ${liked ? 'from' : 'to'} My Favorites`}
+      title={liked ? 'Remove from My Favorites' : 'Save to My Favorites'}
+      className="match-card-action" style={heartBtnStyle(liked)}>{liked ? HEART : '♡'}</button>
+  );
+  const nearbyHref = product && `${MODE_PAGES.hex.path}?color=${product.hex.slice(1).toLowerCase()}&view=nearby`;
+  const pickedHex = product && (
+    <a href={nearbyHref} title="See nearby shades on the color chart"
+      onClick={e => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+        e.preventDefault();
+        window.gtag?.('event', 'dupe_nearby_chart', { brand: product.brand, shade: product.shade, hex: product.hex });
+        onNearby(product.hex);
+      }}
+      style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.link, letterSpacing:'0.04em', color:'var(--espresso)', textDecoration:'underline', textUnderlineOffset:3, textDecorationColor:'var(--border)' }}>
+      <NoTr>{product.hex.toUpperCase()}</NoTr> · See nearby shades
+    </a>
+  );
 
   return (
     <div style={{ width:'100%', maxWidth:440, display:'flex', flexDirection:'column', gap:14, padding:'4px 0' }}>
@@ -5075,24 +5104,40 @@ function DupeFinder({ product, onSelect, onUsePhoto, onUseWheel }) {
                   <div style={{ position:'absolute', top:16, right:16, bottom:16, left:38 }}>
                     <ProductThumb product={product} width="100%" height="100%" fit="contain" radius={0} ring={false} tint={false} photoPx={600} />
                   </div>
+                  <div style={{ position:'absolute', top:10, right:10 }}>{pickedHeart}</div>
                 </div>
-                <div style={{ padding:'16px 20px 18px', borderTop:'1px solid var(--border)' }}>
+                <div style={{ padding:'16px 20px 18px', borderTop:'1px solid var(--border)', display:'flex', flexDirection:'column' }}>
                   <div style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.body, fontWeight:500, color:'var(--espresso)' }}><NoTr>{brandName(product.brand)}</NoTr></div>
                   <div style={{ fontFamily:'Gloock', fontSize:TYPE.name, color:'var(--espresso-mid)', lineHeight:1.2, marginTop:2 }}><NoTr>{titleCase(product.shade)}</NoTr></div>
                   {product.product && (
                     <div style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.body, color:'var(--text-muted)', marginTop:4 }}><NoTr>{titleCase(product.product)}</NoTr></div>
                   )}
-                  <div style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', marginTop:6, letterSpacing:'0.04em' }}><NoTr>{product.hex.toUpperCase()}</NoTr>{product.discontinued && <DiscontinuedTag />}</div>
+                  {pickedLabel && <div style={{ ...RED_LABEL_STYLE, fontSize:TYPE.eyebrow, marginTop:6 }}>{pickedLabel}</div>}
+                  <dl style={{ display:'grid', gridTemplateColumns:`repeat(${pickedFacts.length}, 1fr)`, gap:6, margin:'12px 0 0' }}>
+                    {pickedFacts.map(([label, value]) => (
+                      <div key={label} style={{ background:'var(--cream)', borderRadius:10, padding:'8px 10px', display:'flex', flexDirection:'column', gap:2, minWidth:0 }}>
+                        <dt style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.eyebrow, letterSpacing:'0.08em', textTransform:'uppercase', color:'var(--espresso-mid)' }}>{label}</dt>
+                        <dd style={{ margin:0, fontFamily:'Hanken Grotesk', fontSize:TYPE.body, fontWeight:500, color:'var(--espresso)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div style={{ display:'flex', alignItems:'center', flexWrap:'wrap', gap:'4px 8px', marginTop:12 }}>{pickedHex}{product.discontinued && <DiscontinuedTag />}</div>
                 </div>
               </div>
               <div className="dupe-card-mobile" style={{ alignItems:'center', gap:14, padding:'14px 16px', background:'#fff', borderRadius:16, border:'1px solid var(--border)', boxShadow:'0 2px 12px var(--shadow)' }}>
                 <ProductThumb product={product} size={56} />
                 <ShadeChip hex={product.hex} height={56} width={9} />
-                <div style={{ flex:1, minWidth:0 }}>
+                <div style={{ flex:1, minWidth:0, display:'flex', flexDirection:'column', gap:2 }}>
                   <div style={{ fontFamily:'Hanken Grotesk', fontSize:12, fontWeight:500, color:'var(--espresso)' }}><NoTr>{brandName(product.brand)}</NoTr></div>
                   <div style={{ fontFamily:'Gloock', fontSize:16, color:'var(--espresso-mid)', lineHeight:1.2 }}><NoTr>{titleCase(product.shade)}</NoTr></div>
-                  <div style={{ fontFamily:'Hanken Grotesk', fontSize:10, color:'var(--text-muted)', marginTop:2, letterSpacing:'0.04em' }}><NoTr>{product.hex.toUpperCase()}</NoTr>{product.discontinued && <DiscontinuedTag />}</div>
+                  <div style={{ fontFamily:'Hanken Grotesk', fontSize:TYPE.micro, color:'var(--text-muted)', lineHeight:1.35 }}>
+                    {/* No type here: the product line mostly says it, and the line would wrap */}
+                    {[product.product && titleCase(product.product), ...pickedFacts.filter(f => f[0] !== 'Type').map(f => f[1])].filter(Boolean).join(' · ')}
+                  </div>
+                  {pickedLabel && <div style={{ ...RED_LABEL_STYLE, fontSize:TYPE.eyebrow }}>{pickedLabel}</div>}
+                  <div style={{ display:'flex', alignItems:'center', flexWrap:'wrap', gap:'2px 8px', marginTop:2 }}>{pickedHex}{product.discontinued && <DiscontinuedTag />}</div>
                 </div>
+                <div style={{ alignSelf:'flex-start' }}>{pickedHeart}</div>
               </div>
               <button onClick={() => onSelect(null)} style={{
                 alignSelf:'flex-start', fontSize:11, fontFamily:'Hanken Grotesk',
@@ -5752,9 +5797,13 @@ function App() {
     setTimeout(() => document.getElementById('shade-bar-cta')?.focus({ preventScroll: true }), 50);
   }
   // From Favorites → the color chart, zoomed into the shades around a saved one
-  function exploreOnChart(hex) {
+  // (and from the Dupe Finder's picked lipstick)
+  function exploreOnChart(hex, source = 'favorites_explore') {
     const d = draftFromLab(hexToLab(hex)), c = draftColor(d);
-    switchMode('hex', 'favorites_explore');
+    switchMode('hex', source);
+    // No results yet, as with the shade pages' "Nearby shades" link: on desktop the chart's opening results
+    // may still be loaded from when the page opened, and would show under the new color
+    setHexHex(null);
     setHexDraft(d); setHexOrigin(d); setShadeZoom({ a: c.a, b: c.b }); setChartPicked(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -6135,6 +6184,8 @@ function App() {
               onSelect={(p, filters) => { dupePickFilters.current = p && filters || null; setDupeProduct(p); }}
               onUsePhoto={() => { setMode('photo'); setDupeProduct(null); }}
               onUseWheel={() => switchMode('wheel', 'dupe_no_results')}
+              wishlist={wishlist} toggleWishlist={toggleWishlist}
+              onNearby={hex => exploreOnChart(hex, 'dupe_nearby')}
             />
           ) : (
             <ListPicker
@@ -6147,8 +6198,9 @@ function App() {
             />
           )}
 
-          {/* Selected color pill (Custom color shows its pick on the card instead; Photo match has Change photo on the photo) */}
-          {selectedColor && mode !== 'hex' && mode !== 'list' && mode !== 'photo' && (
+          {/* Selected color pill, the color wheel's only (Custom color shows its pick on the card instead; Photo match has
+              Change photo on the photo; the Dupe Finder's card shows the lipstick, with "Pick another shade" under it) */}
+          {selectedColor && mode === 'wheel' && (
             <div style={{
               marginTop:28, display:'flex', alignItems:'center', gap:10,
               padding:'8px 16px 8px 10px',
@@ -6166,11 +6218,7 @@ function App() {
                 <div style={{ fontSize:12, fontWeight:500, color:'var(--espresso)', lineHeight:1.2 }}>{selectedColor.name}</div>
                 <div style={{ fontSize:10, color:'var(--text-muted)', letterSpacing:'0.06em' }}><NoTr>{selectedColor.hex.toUpperCase()}</NoTr></div>
               </div>
-              <button onClick={() => {
-                // In dupe mode, clearing the pill starts the search over (brand included)
-                if (mode === 'dupe') { setDupeProduct(null); setDupeResetKey(k => k + 1); }
-                else setSelectedColor(null);
-              }} style={{
+              <button onClick={() => setSelectedColor(null)} style={{
                 marginLeft:4, background:'none', border:'none', cursor:'pointer',
                 color:'var(--text-muted)', fontSize:16, lineHeight:1, padding:'2px 4px',
               }}>×</button>
