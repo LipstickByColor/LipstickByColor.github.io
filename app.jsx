@@ -3530,6 +3530,23 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
 // Results only load when the visitor asks for them, and appear underneath.
 // ZOOM: half-width of the close-up; GRID: spacing of its dots, wide enough apart that neighbors look different
 const EXPLORER = { LMIN: 8, LMAX: 95, SPAN: 80, ZOOM: 20, GRID: 5 };
+// The close-up's dots: a honeycomb on fixed positions (so they don't shift when the view moves) inside
+// a* ca±ha, b* cb±hb, within the map's square
+function closeupSeeds(ca, cb, ha, hb = ha) {
+  const { SPAN, GRID } = EXPLORER, row = GRID * 0.866, seeds = [];
+  for (let j = Math.ceil((cb - hb) / row); j * row <= cb + hb; j++) {
+    const off = j % 2 ? GRID / 2 : 0;
+    for (let i = Math.ceil((ca - ha - off) / GRID); i * GRID + off <= ca + ha; i++) seeds.push([i * GRID + off, j * row]);
+  }
+  return seeds.filter(([a, b]) => Math.abs(a) <= SPAN && Math.abs(b) <= SPAN);
+}
+// The close-up's arrows, which move the view half its width: [direction, a* step, b* step, where on the map]
+const CLOSEUP_PANS = [
+  ['yellower', 0, 1, { top:8, left:'50%', marginLeft:'var(--pan-m)' }],
+  ['bluer', 0, -1, { bottom:8, left:'50%', marginLeft:'var(--pan-m)' }],
+  ['greener', -1, 0, { left:8, top:'50%', marginTop:'var(--pan-m)' }],
+  ['redder', 1, 0, { right:8, top:'50%', marginTop:'var(--pan-m)' }],
+];
 // input: 16px keeps iOS from zooming the page on focus. title: the picked color's name on the card.
 // The muted end of the vividness bar: a little color left, so the bar keeps its hue
 const VIVID_MIN = 4;
@@ -3895,26 +3912,25 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
     const r = mapEl.current.getBoundingClientRect();
     moveTo(ca + ((x - r.left) / r.width * 2 - 1) * half, cb + (1 - (y - r.top) / r.height * 2) * half);
   }
-  // A pick that lands outside the close-up (a chip, a hex code, a change of depth) brings the close-up with it
+  // A pick that lands outside the close-up (a chip, a hex code, a change of depth) brings the close-up with it.
+  // Only when the pick changes: the arrows move the view away from the pick and it stays there.
+  const zoomRef = React.useRef(zoom); zoomRef.current = zoom;
   useEffect(() => {
-    if (zoom && (Math.abs(color.a - zoom.a) > ZOOM || Math.abs(color.b - zoom.b) > ZOOM)) onZoom({ a: color.a, b: color.b });
-  }, [color.a, color.b, zoom]);
+    const z = zoomRef.current;
+    if (z && (Math.abs(color.a - z.a) > ZOOM || Math.abs(color.b - z.b) > ZOOM)) onZoom({ a: color.a, b: color.b });
+  }, [color.a, color.b]);
   const isTap = e => drag.current.tap && Math.hypot(e.clientX - drag.current.tap.x, e.clientY - drag.current.tap.y) <= 10;
 
   const Lk = Math.round(draft.L);
   const dots = React.useMemo(() => {
-    let seeds = EXPLORER_SEEDS;
-    if (zoom) {
-      // Close-up: a honeycomb of large dots, on fixed positions so they don't shift when the view moves
-      const row = GRID * 0.866; seeds = [];
-      for (let j = Math.ceil((cb - half) / row); j * row <= cb + half; j++) {
-        const off = j % 2 ? GRID / 2 : 0;
-        for (let i = Math.ceil((ca - half - off) / GRID); i * GRID + off <= ca + half; i++) seeds.push([i * GRID + off, j * row]);
-      }
-      seeds = seeds.filter(([a, b]) => Math.abs(a) <= SPAN && Math.abs(b) <= SPAN);
-    }
+    // Close-up: a honeycomb of large dots
+    const seeds = zoom ? closeupSeeds(ca, cb, half) : EXPLORER_SEEDS;
     return seeds.filter(([a, b]) => labInGamut(Lk, a, b)).map(([a, b]) => ({ a, b, x: px(a), y: py(b), c: labToHex(Lk, a, b) }));
   }, [Lk, zoom]);
+  // An arrow shows where a step that way brings new colors into view: the strip just past that edge has a dot
+  const pans = React.useMemo(() => !zoom ? [] : CLOSEUP_PANS.filter(([, da, db]) =>
+    closeupSeeds(ca + da * (half + ZOOM / 2), cb + db * (half + ZOOM / 2), da ? ZOOM / 2 : half, db ? ZOOM / 2 : half)
+      .some(([a, b]) => (da ? da * (a - ca) > half : db * (b - cb) > half) && labInGamut(Lk, a, b))), [Lk, zoom]);
   const stops = [];
   for (let l = LMAX; l >= LMIN; l -= 6) {
     if (onRedPath) { stops.push(labToHex(...redPathLab(redPath.ti, l))); continue; }
@@ -4099,7 +4115,19 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
               aria-describedby="shade-map-help"
               onKeyDown={e => {
                 const s = zoom ? GRID : e.shiftKey ? 12 : 6, m = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[e.key];
-                if (m) { e.preventDefault(); moveTo(color.a + m[0], color.b + m[1]); }
+                if (!m) return;
+                e.preventDefault();
+                const a = color.a + m[0], b = color.b + m[1];
+                // Past the close-up's edge: the nearest dot there, and the view follows it
+                if (zoom && (Math.abs(a - ca) > half || Math.abs(b - cb) > half)) {
+                  const near = closeupSeeds(a, b, GRID).filter(([sa, sb]) => labInGamut(Lk, sa, sb));
+                  if (near.length) {
+                    const [ta, tb] = near.reduce((p, q) => Math.hypot(q[0] - a, q[1] - b) < Math.hypot(p[0] - a, p[1] - b) ? q : p);
+                    trackExplore('map_closeup', {}, true);
+                    return send({ L: draft.L, ta, tb });
+                  }
+                }
+                moveTo(a, b);
               }}
               onPointerDown={e => {
                 // Remember where on the marker it was grabbed, so the drag moves its center, not the fingertip's spot
@@ -4121,6 +4149,20 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
                 borderRadius:'50%', border:'3px solid #fff', background:color.hex,
                 boxShadow:'0 0 0 1.5px var(--espresso), 0 4px 14px rgba(42,26,20,0.35)', cursor:'grab', outlineOffset:4,
               }} />
+            {pans.map(([dir, da, db, at]) => (
+              <button key={dir} type="button" aria-label={`Show ${dir} shades`} title={`Show ${dir} shades`}
+                onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}
+                onClick={() => { trackExplore('map_pan', { name: dir }); onZoom({ a: ca + da * ZOOM, b: cb + db * ZOOM }); }}
+                style={{
+                  '--pan-m': stacked ? '-22px' : '-18px', position:'absolute', zIndex:2, ...at,
+                  width: stacked ? 44 : 36, height: stacked ? 44 : 36, padding:0, borderRadius:'50%',
+                  border:'1.5px solid var(--espresso)', background:'#fff', color:'var(--espresso)', cursor:'pointer',
+                  display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 2px 8px rgba(42,26,20,0.18)',
+                }}>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+                  style={{ transform:`rotate(${{ yellower: 0, redder: 90, bluer: 180, greener: 270 }[dir]}deg)` }}><path d="M6 15l6-6 6 6" /></svg>
+              </button>
+            ))}
           </div>
           <span aria-hidden="true" style={axisWord}>bluer</span>
         </div>
