@@ -98,6 +98,23 @@ if (!window.pintrk) {
     gtag('event', 'nav_link_click', { target: pageName(a.pathname), location: pageName(location.pathname) });
   });
 
+  // Text copied from the page, as copy_text { where: 'detail' | 'card' | 'page', length }. Never the text
+  // itself. Copies inside inputs and text boxes (the visitor's own typing) are skipped.
+  document.addEventListener('copy', function () {
+    var sel = window.getSelection && window.getSelection();
+    var text = sel ? sel.toString() : '';
+    if (!text) return;
+    var active = document.activeElement;
+    if (active && /^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
+    var n = sel.anchorNode;
+    var el = n && (n.nodeType === 1 ? n : n.parentElement);
+    var where = !el || !el.closest ? 'page'
+      : el.closest('.match-detail, .detail') ? 'detail' // the app's detail view, the shade and dupe pages' dialog
+      : el.closest('.match-card, .card') ? 'card'
+      : 'page';
+    gtag('event', 'copy_text', { where: where, length: text.length });
+  });
+
   // Problems visitors hit, as js_error { message, reason: 'file:line', page_translated }, and app_crash
   // when the error left the finder blank (React unmounts everything on an uncaught error).
   // page_translated is the language a browser translated the page into, or 'no': Google Translate
