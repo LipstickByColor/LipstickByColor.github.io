@@ -3548,9 +3548,11 @@ const CLOSEUP_PANS = [
   ['redder', 1, 0, { right:8, top:'50%', marginTop:'var(--pan-m)' }],
 ];
 // input: 16px keeps iOS from zooming the page on focus. title: the picked color's name on the card.
+// The words at the ends of the bars and the map's sides: a shade deeper than --espresso-mid, short of --espresso
+const EXPLORER_AXIS_INK = '#45291F';
 // The muted end of the vividness bar: a little color left, so the bar keeps its hue
 const VIVID_MIN = 4;
-const EXPLORER_TYPE = { eyebrow:11, micro:11, link:12, body:13, caption:14, input:16, name:19, title:27 };
+const EXPLORER_TYPE = { eyebrow:11, micro:11, axis:12, link:12, body:13, caption:14, input:16, name:19, title:27 };
 const EXPLORER_STARTS = [['Red', '#b5252c'], ['Pink', '#d66796'], ['Rose-brown', '#bc6567'], ['Mauve', '#9c6c7d'], ['Berry', '#7d2349'], ['Coral', '#d68867'], ['Brown', '#ab745e'], ['Purple', '#986da3'], ['Blue', '#004590'], ['Black', '#1f1f1f']];
 // Start-from families that open a Tone and a Depth row: hue (degrees) for [warm, neutral, cool], chroma,
 // and which depth a tap on the family opens on. The numbers are chosen so the card names each pick the
@@ -3970,7 +3972,7 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
     </div>
   );
 
-  const axisWord = { fontSize:TYPE.micro, color:'var(--espresso-mid)', lineHeight:1, textAlign:'center', pointerEvents:'none' };
+  const axisWord = { fontSize:TYPE.axis, color:EXPLORER_AXIS_INK, lineHeight:1, textAlign:'center', pointerEvents:'none' };
   // A gradient bar with the pick's marker and a range input over it: the depth bar and the vividness bar
   const [barFocus, setBarFocus] = useState('');
   // The bar follows the pointer itself instead of leaving it to the range input: iPhone Safari only drags a
@@ -4004,7 +4006,7 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
   };
   const gradientBar = (id, ends, stops, at, input) => (
     <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-      <div style={{ display:'flex', justifyContent:'space-between', fontSize:TYPE.micro, color:'var(--espresso-mid)', letterSpacing:'0.03em' }}>
+      <div style={{ display:'flex', justifyContent:'space-between', fontSize:TYPE.axis, color:EXPLORER_AXIS_INK, letterSpacing:'0.03em' }}>
         <span>{ends[0]}</span><span>{ends[1]}</span>
       </div>
       {/* The bar is drawn thin; the input over it reaches past it so it stays easy to grab on a phone */}

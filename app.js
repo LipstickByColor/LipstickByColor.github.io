@@ -6476,11 +6476,14 @@ const CLOSEUP_PANS = [['yellower', 0, 1, {
   marginTop: 'var(--pan-m)'
 }]];
 // input: 16px keeps iOS from zooming the page on focus. title: the picked color's name on the card.
+// The words at the ends of the bars and the map's sides: a shade deeper than --espresso-mid, short of --espresso
+const EXPLORER_AXIS_INK = '#45291F';
 // The muted end of the vividness bar: a little color left, so the bar keeps its hue
 const VIVID_MIN = 4;
 const EXPLORER_TYPE = {
   eyebrow: 11,
   micro: 11,
+  axis: 12,
   link: 12,
   body: 13,
   caption: 14,
@@ -7188,8 +7191,8 @@ function ShadeExplorer({
     }
   }, label), chips);
   const axisWord = {
-    fontSize: TYPE.micro,
-    color: 'var(--espresso-mid)',
+    fontSize: TYPE.axis,
+    color: EXPLORER_AXIS_INK,
     lineHeight: 1,
     textAlign: 'center',
     pointerEvents: 'none'
@@ -7255,8 +7258,8 @@ function ShadeExplorer({
     style: {
       display: 'flex',
       justifyContent: 'space-between',
-      fontSize: TYPE.micro,
-      color: 'var(--espresso-mid)',
+      fontSize: TYPE.axis,
+      color: EXPLORER_AXIS_INK,
       letterSpacing: '0.03em'
     }
   }, /*#__PURE__*/React.createElement("span", null, ends[0]), /*#__PURE__*/React.createElement("span", null, ends[1])), /*#__PURE__*/React.createElement("div", {
