@@ -93,9 +93,6 @@ const PAGES = [
     intro: 'Black and near-black lipsticks.' },
 ];
 
-// Pages that were renamed after going live: old slug → new. The old address gets a page that sends visitors on.
-const MOVED = { 'deep-cool-red': 'black-cherry', 'dark-red': 'deep-red', 'baby-pink': 'light-pink', 'dark-pink': 'deep-pink', 'nude-pink': 'lilac-pink', 'pale-blush': 'lilac-pink' };
-
 const pageUrl = p => `/shades/${p.slug}/`;
 // The page a wheel color is on, if any
 const shadePageFor = wheelName => PAGES.find(p => p.colors.includes(wheelName)) || null;
@@ -114,4 +111,4 @@ const shadePageFor = wheelName => PAGES.find(p => p.colors.includes(wheelName)) 
   }
 }
 
-module.exports = { PAGES, MOVED, pageUrl, shadePageFor };
+module.exports = { PAGES, pageUrl, shadePageFor };
