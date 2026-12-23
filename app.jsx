@@ -1171,6 +1171,7 @@ function closestPerSample(list, samples) {
   take(ranked, PHOTO_QUICK - picked.size, true);
   return list.filter(p => picked.has(p));
 }
+
 function ResultsTable({ selectedColor, matches, totalProducts, pinnedItems, togglePin, wishlist, toggleWishlist, toneRamp, toneIdx, setToneIdx, initialFilterParams, presetFilters, onFiltersChange, hideHeader, hideMatch, keepFilters, onCount, linkUrl, photoChips, onPhotoChip }) {
   const sheet = React.useContext(SheetContext); // the color chart's results sheet on phones, else null
   const samples = selectedColor?.samples; // set when a photo's samples are shown together
@@ -3788,6 +3789,21 @@ function shadeSummary(info) {
   return { n, text: `${n} ${word}`, cta: `See ${n} ${word} →` };
 }
 
+// The color chart says how many results are a step lighter and a step deeper (on the card on desktop, under
+// the results sheet's header on a phone), since visitors forget the depth bar finds more. A step is a change of 6 in lightness at
+// the same spot on the map: a little under twice CHART_RADIUS in CIEDE2000 at most depths, so a step's
+// lipsticks are mostly new and none in between are skipped. Counted as the button counts (shadeMatchInfo).
+const CHART_DEPTH_STEP = 6;
+function chartDepthSteps(hex, maxDeltaE) {
+  const [L, a, b] = hexToLab(hex);
+  return [['lighter', 1], ['deeper', -1]].map(([side, k]) => {
+    const L2 = L + k * CHART_DEPTH_STEP;
+    if (L2 < EXPLORER.LMIN || L2 > EXPLORER.LMAX) return null;
+    const c = draftColor({ L: L2, ta: a, tb: b }), info = shadeMatchInfo(c.hex, maxDeltaE);
+    return shadeSummary(info).noMatch ? null : { side, hex: c.hex, count: info.count };
+  }).filter(Boolean);
+}
+
 const EXPLORER_CTA = {
   fontFamily:'Hanken Grotesk', fontSize:EXPLORER_TYPE.link, fontWeight:500, letterSpacing:'0.08em', textTransform:'uppercase',
   background:'var(--espresso)', color:'var(--cream)', border:'none', borderRadius:40, cursor:'pointer',
@@ -4005,7 +4021,7 @@ function ShadeExplorer({ draft, color, origin, zoom, onZoom, info, committed, pi
     };
   };
   const gradientBar = (id, ends, stops, at, input) => (
-    <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+    <div id={`chart-bar-${id}`} style={{ display:'flex', flexDirection:'column', gap:8 }}>
       <div style={{ display:'flex', justifyContent:'space-between', fontSize:TYPE.axis, color:EXPLORER_AXIS_INK, letterSpacing:'0.03em' }}>
         <span>{ends[0]}</span><span>{ends[1]}</span>
       </div>
@@ -4537,7 +4553,7 @@ function ShadeZoomControl({ color, origin, zoom, onZoom, onDraft, row, wide }) {
 }
 
 // Desktop: the current pick, beside the map. Its matches appear right under it once asked for.
-function ShadeCard({ color, origin, zoom, onZoom, info, committed, onCommit, onJump, onDraft }) {
+function ShadeCard({ color, origin, zoom, onZoom, info, committed, onCommit, onJump, onDraft, depth }) {
   const TYPE = EXPLORER_TYPE, summary = shadeSummary(info);
   const before = origin && draftColor(origin), moved = !!before && before.hex !== color.hex;
   return (
@@ -4574,7 +4590,21 @@ function ShadeCard({ color, origin, zoom, onZoom, info, committed, onCommit, onJ
         )}
         <ShadeZoomControl color={color} origin={origin} zoom={zoom} onZoom={onZoom} onDraft={onDraft} wide={moved} />
       </div>
-      <p style={{ fontSize:TYPE.caption, lineHeight:1.4, color:'var(--espresso)' }}>{summary.text}</p>
+      {/* The counts a step lighter and deeper (chartDepthSteps) ride on the results line; each points to the depth bar */}
+      <p style={{ fontSize:TYPE.caption, lineHeight:1.4, color:'var(--espresso)' }}>
+        {/* The pick's own count in a pill, so it reads apart from the lighter and deeper counts after it */}
+        <span style={{ display:'inline-block', padding:'3px 10px', borderRadius:20, background:'var(--cream-dark)' }}>{summary.text}</span>
+        {depth && !summary.noMatch && !summary.loading && depth.steps.map(s => (
+          <React.Fragment key={s.side}>
+            <span aria-hidden="true"> · </span>
+            <button type="button" onClick={() => depth.onShowBar(s.side)}
+              title="Use the Lighter / Deeper bar to see them"
+              style={{ font:'inherit', color:'inherit', padding:0, border:'none', background:'none', cursor:'pointer', textDecoration:'underline', textUnderlineOffset:3 }}>
+              {`${s.count.toLocaleString('en-US')} a step ${s.side}`}
+            </button>
+          </React.Fragment>
+        ))}
+      </p>
       {summary.noMatch && (
         <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
           <div style={{ display:'flex', height:48, borderRadius:10, overflow:'hidden', boxShadow:'0 0 0 1px var(--border)' }}>
@@ -4605,7 +4635,7 @@ function ShadeCard({ color, origin, zoom, onZoom, info, committed, onCommit, onJ
 // height, swipe the header down, press × or Escape to close. The filters open as a panel over the raised sheet.
 // On desktop the header is hidden and the results sit under the card.
 const SHEET_MOVE_MS = 280; // the height transition in index.html
-function ShadeSheet({ color, info, pinned, pending, onClose, children }) {
+function ShadeSheet({ color, info, pinned, pending, depth, onClose, children }) {
   const TYPE = EXPLORER_TYPE, summary = shadeSummary(info);
   const [dy, setDy] = useState(0);
   const [tall, setTall] = useState(false);
@@ -4645,6 +4675,16 @@ function ShadeSheet({ color, info, pinned, pending, onClose, children }) {
     else if (dy > (tall ? 40 : 80)) { if (tall) lower(); else { onClose(); return; } }
     setDy(0);
   };
+  // The line under the header with how many results a step lighter and deeper have (depth, chartDepthSteps).
+  // The depth bar is behind the sheet, so a tap lowers the sheet and brings the bar into view above it to glow.
+  const showBar = () => {
+    const wait = tall ? SHEET_MOVE_MS + 40 : 0;
+    if (tall) lower();
+    setTimeout(() => depth.onShowBar('both', 'phone', document.querySelector('.shade-sheet')?.getBoundingClientRect().top ?? window.innerHeight), wait);
+  };
+  useEffect(() => {
+    if (isSheet && depth) window.gtag?.('event', 'chart_depth_more', { action: 'seen', layout: 'phone' });
+  }, [isSheet, !!depth, color.hex]);
   const context = React.useMemo(() => isSheet ? { button, panel, setCount, filtersOpen, setFiltersOpen: openFilters } : null, [isSheet, button, panel, filtersOpen, openFilters]);
   return (
     <section className={`shade-sheet${pinned ? ' tray-open' : ''}${tall || filtersOpen ? ' tall' : ''}`} role="region" aria-labelledby="shade-sheet-title"
@@ -4676,13 +4716,20 @@ function ShadeSheet({ color, info, pinned, pending, onClose, children }) {
             fontSize: color.name.length > 17 ? TYPE.input : TYPE.name, // the longest ("Deep muted warm berry") still fit beside Filters
             whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis',
           }}>{color.name}</h2>
-          <span style={{ fontSize:TYPE.body, lineHeight:1.3, color:'var(--espresso-mid)', whiteSpace:'nowrap' }}>
+          {/* In a pill, as on the desktop card, so it reads apart from the lighter and deeper line under it */}
+          <span style={{ fontSize:TYPE.body, lineHeight:1.3, color:'var(--espresso)', whiteSpace:'nowrap', alignSelf:'flex-start', marginTop:2, padding:'2px 10px', borderRadius:20, background:'var(--cream-dark)' }}>
             {!count ? summary.text : count.n !== count.of ? `${count.n} of ${count.of} results` : `${count.n} ${count.n === 1 ? 'result' : 'results'}`}
           </span>
         </div>
         <span ref={setButton} style={{ flex:'none', display:'flex' }} />
         <button ref={closeBtn} type="button" aria-label="Close results" onClick={onClose} style={sheetIcon}>×</button>
       </div>
+      {depth && (
+        <p className="shade-sheet-note">
+          {`${depth.steps.map(s => `${s.count.toLocaleString('en-US')} ${s.side}`).join(' and ')} on the `}
+          <button type="button" onClick={showBar}>Lighter / Deeper bar</button>
+        </p>
+      )}
       <div ref={body} className="shade-sheet-body" onScroll={onScroll}><SheetContext.Provider value={context}>{children}</SheetContext.Provider></div>
       <div ref={setPanel} style={{ display:'contents' }} />
     </section>
@@ -5761,6 +5808,31 @@ function App() {
     if (step !== true) setHexOrigin(next);
     if (hexHex && !chartWide()) { setHexHex(null); setFilterParams([]); }
   }
+  // How many results a step lighter and a step deeper than the dot have: on the card's results line on desktop,
+  // and under the phone's results sheet header (ShadeSheet). Counted once the dot stops, since each count goes
+  // through the catalogue as the button's does.
+  const [chartDepth, setChartDepth] = useState(null); // { hex, steps }
+  useEffect(() => {
+    if (mode !== 'hex' || !dataReady) return;
+    const hex = draftCol.hex;
+    const t = setTimeout(() => setChartDepth({ hex, steps: chartDepthSteps(hex, tweaks.maxDeltaE) }), 200);
+    return () => clearTimeout(t);
+  }, [draftCol.hex, mode, dataReady, tweaks.maxDeltaE]);
+  // The counts make the depth bar glow briefly (.bar-nudge in index.html), bringing it into view if it's away:
+  // into the window on desktop, and on a phone into the part above the results sheet (bottom, its top edge)
+  function showDepthBar(side, layout = 'desktop', bottom = window.innerHeight) {
+    const el = document.getElementById('chart-bar-depth');
+    if (!el) return;
+    window.gtag?.('event', 'chart_depth_more', { action: 'show_bar', side, layout });
+    // A jump, not a smooth scroll, so the glow isn't over before the bar arrives
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > bottom) window.scrollBy({ top: (r.top + r.bottom) / 2 - bottom / 2, behavior: 'auto' });
+    el.classList.remove('bar-nudge'); void el.offsetWidth; el.classList.add('bar-nudge');
+    clearTimeout(showDepthBar.t); showDepthBar.t = setTimeout(() => el.classList.remove('bar-nudge'), 3000);
+  }
+  const depthFor = hex => mode === 'hex' && chartDepth && chartDepth.hex === hex && chartDepth.steps.length
+    ? { steps: chartDepth.steps, onShowBar: showDepthBar } : null;
+  const cardDepth = depthFor(draftCol.hex), sheetDepth = depthFor(hexHex);
   // Desktop: once the visitor has moved the dot, the results beside the map follow it with no button press
   // (a pick with no close matches clears them and the card offers the nearest). A click (chip, map tap) updates
   // them at once; while a mouse button is held (dragging the dot or the depth bar) they wait for its release,
@@ -6170,9 +6242,9 @@ function App() {
               <div className="shade-side">
                 {/* Desktop only (the class hides it when the columns stack, where the bar under the map does this job) */}
                 <div className="results-empty-state">
-                  <ShadeCard color={draftCol} info={shadeInfo} committed={!!hexHex || chartMoved} onCommit={() => setHexHex(draftCol.hex)} onJump={jumpToNearestShade} onDraft={changeHexDraft} origin={hexOrigin} zoom={shadeZoom} onZoom={setShadeZoom} />
+                  <ShadeCard color={draftCol} info={shadeInfo} committed={!!hexHex || chartMoved} onCommit={() => setHexHex(draftCol.hex)} onJump={jumpToNearestShade} onDraft={changeHexDraft} origin={hexOrigin} zoom={shadeZoom} onZoom={setShadeZoom} depth={cardDepth} />
                 </div>
-                {hexHex && <ShadeSheet color={draftCol} info={shadeInfo} pinned={pinnedItems.length > 0} pending={draftCol.hex !== hexHex} onClose={closeShadeResults}>{resultsEl}</ShadeSheet>}
+                {hexHex && <ShadeSheet color={draftCol} info={shadeInfo} pinned={pinnedItems.length > 0} pending={draftCol.hex !== hexHex} depth={sheetDepth} onClose={closeShadeResults}>{resultsEl}</ShadeSheet>}
               </div>
             </>
           ) : mode === 'dupe' && !dataReady ? (

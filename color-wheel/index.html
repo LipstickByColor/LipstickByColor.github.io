@@ -100,7 +100,7 @@
   .shade-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
   /* Custom color results (ShadeSheet): under the card on desktop, a bottom sheet once the columns stack */
   .shade-sheet, .shade-sheet-body { display: flex; flex-direction: column; min-width: 0; }
-  .shade-sheet-head { display: none; }
+  .shade-sheet-head, .shade-sheet-note { display: none; }
   @media (max-width: 900px) {
     .shade-sheet {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; height: 56vh; height: 56dvh;
@@ -113,6 +113,16 @@
     .shade-sheet-head {
       flex: none; display: flex; align-items: center; gap: 8px; padding: 13px 6px 3px 16px; position: relative;
       border-bottom: 1px solid var(--border); touch-action: none; cursor: grab;
+    }
+    /* The lighter and deeper counts under the header (ShadeSheet's depth line): the header's line moves under it */
+    .shade-sheet-head:has(+ .shade-sheet-note) { border-bottom: none; }
+    .shade-sheet-note {
+      display: block; flex: none; padding: 0 16px 9px; border-bottom: 1px solid var(--border);
+      font-size: 13px; line-height: 1.35; color: var(--espresso);
+    }
+    .shade-sheet-note button {
+      font: inherit; color: inherit; padding: 0; border: none; background: none; cursor: pointer;
+      text-decoration: underline; text-underline-offset: 3px;
     }
     .shade-sheet-grab {
       position: absolute; top: 0; left: 50%; width: 140px; height: 20px; margin-left: -70px; padding: 0;
@@ -149,6 +159,10 @@
     body:has(.shade-sheet) { padding-bottom: 75vh; padding-bottom: 75dvh; }
   }
   @media (prefers-reduced-motion: reduce) { .shade-sheet, .sheet-filters { animation: none; } .shade-sheet { transition: none; } }
+  /* The color chart's depth bar, when the end of the results points to it (showDepthBar in app.jsx) */
+  @keyframes barNudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(200,120,144,0); } 50% { box-shadow: 0 0 0 8px rgba(200,120,144,0.45); } }
+  .bar-nudge { border-radius: 10px; animation: barNudge 0.9s ease-in-out 3; }
+  @media (prefers-reduced-motion: reduce) { .bar-nudge { animation: none; box-shadow: 0 0 0 4px var(--blush); } }
   /* Dupe finder search fields: the input has no outline of its own, so its frame shows focus.
      !important because the frame's border and shadow are inline styles in app.jsx. */
   .dupe-input:focus-within { border-color: var(--espresso) !important; box-shadow: 0 0 0 3px rgba(42,26,20,0.18) !important; }

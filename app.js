@@ -6870,6 +6870,30 @@ function shadeSummary(info) {
     cta: `See ${n} ${word} →`
   };
 }
+
+// The color chart says how many results are a step lighter and a step deeper (on the card on desktop, under
+// the results sheet's header on a phone), since visitors forget the depth bar finds more. A step is a change of 6 in lightness at
+// the same spot on the map: a little under twice CHART_RADIUS in CIEDE2000 at most depths, so a step's
+// lipsticks are mostly new and none in between are skipped. Counted as the button counts (shadeMatchInfo).
+const CHART_DEPTH_STEP = 6;
+function chartDepthSteps(hex, maxDeltaE) {
+  const [L, a, b] = hexToLab(hex);
+  return [['lighter', 1], ['deeper', -1]].map(([side, k]) => {
+    const L2 = L + k * CHART_DEPTH_STEP;
+    if (L2 < EXPLORER.LMIN || L2 > EXPLORER.LMAX) return null;
+    const c = draftColor({
+        L: L2,
+        ta: a,
+        tb: b
+      }),
+      info = shadeMatchInfo(c.hex, maxDeltaE);
+    return shadeSummary(info).noMatch ? null : {
+      side,
+      hex: c.hex,
+      count: info.count
+    };
+  }).filter(Boolean);
+}
 const EXPLORER_CTA = {
   fontFamily: 'Hanken Grotesk',
   fontSize: EXPLORER_TYPE.link,
@@ -7249,6 +7273,7 @@ function ShadeExplorer({
     };
   };
   const gradientBar = (id, ends, stops, at, input) => /*#__PURE__*/React.createElement("div", {
+    id: `chart-bar-${id}`,
     style: {
       display: 'flex',
       flexDirection: 'column',
@@ -8690,7 +8715,8 @@ function ShadeCard({
   committed,
   onCommit,
   onJump,
-  onDraft
+  onDraft,
+  depth
 }) {
   const TYPE = EXPLORER_TYPE,
     summary = shadeSummary(info);
@@ -8815,7 +8841,32 @@ function ShadeCard({
       lineHeight: 1.4,
       color: 'var(--espresso)'
     }
-  }, summary.text), summary.noMatch && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'inline-block',
+      padding: '3px 10px',
+      borderRadius: 20,
+      background: 'var(--cream-dark)'
+    }
+  }, summary.text), depth && !summary.noMatch && !summary.loading && depth.steps.map(s => /*#__PURE__*/React.createElement(React.Fragment, {
+    key: s.side
+  }, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true"
+  }, " \xB7 "), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: () => depth.onShowBar(s.side),
+    title: "Use the Lighter / Deeper bar to see them",
+    style: {
+      font: 'inherit',
+      color: 'inherit',
+      padding: 0,
+      border: 'none',
+      background: 'none',
+      cursor: 'pointer',
+      textDecoration: 'underline',
+      textUnderlineOffset: 3
+    }
+  }, `${s.count.toLocaleString('en-US')} a step ${s.side}`)))), summary.noMatch && /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       flexDirection: 'column',
@@ -8881,6 +8932,7 @@ function ShadeSheet({
   info,
   pinned,
   pending,
+  depth,
   onClose,
   children
 }) {
@@ -8945,6 +8997,19 @@ function ShadeSheet({
     }
     setDy(0);
   };
+  // The line under the header with how many results a step lighter and deeper have (depth, chartDepthSteps).
+  // The depth bar is behind the sheet, so a tap lowers the sheet and brings the bar into view above it to glow.
+  const showBar = () => {
+    const wait = tall ? SHEET_MOVE_MS + 40 : 0;
+    if (tall) lower();
+    setTimeout(() => depth.onShowBar('both', 'phone', document.querySelector('.shade-sheet')?.getBoundingClientRect().top ?? window.innerHeight), wait);
+  };
+  useEffect(() => {
+    if (isSheet && depth) window.gtag?.('event', 'chart_depth_more', {
+      action: 'seen',
+      layout: 'phone'
+    });
+  }, [isSheet, !!depth, color.hex]);
   const context = React.useMemo(() => isSheet ? {
     button,
     panel,
@@ -9035,8 +9100,13 @@ function ShadeSheet({
     style: {
       fontSize: TYPE.body,
       lineHeight: 1.3,
-      color: 'var(--espresso-mid)',
-      whiteSpace: 'nowrap'
+      color: 'var(--espresso)',
+      whiteSpace: 'nowrap',
+      alignSelf: 'flex-start',
+      marginTop: 2,
+      padding: '2px 10px',
+      borderRadius: 20,
+      background: 'var(--cream-dark)'
     }
   }, !count ? summary.text : count.n !== count.of ? `${count.n} of ${count.of} results` : `${count.n} ${count.n === 1 ? 'result' : 'results'}`)), /*#__PURE__*/React.createElement("span", {
     ref: setButton,
@@ -9050,7 +9120,12 @@ function ShadeSheet({
     "aria-label": "Close results",
     onClick: onClose,
     style: sheetIcon
-  }, "\xD7")), /*#__PURE__*/React.createElement("div", {
+  }, "\xD7")), depth && /*#__PURE__*/React.createElement("p", {
+    className: "shade-sheet-note"
+  }, `${depth.steps.map(s => `${s.count.toLocaleString('en-US')} ${s.side}`).join(' and ')} on the `, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: showBar
+  }, "Lighter / Deeper bar")), /*#__PURE__*/React.createElement("div", {
     ref: body,
     className: "shade-sheet-body",
     onScroll: onScroll
@@ -11434,6 +11509,47 @@ function App() {
       setFilterParams([]);
     }
   }
+  // How many results a step lighter and a step deeper than the dot have: on the card's results line on desktop,
+  // and under the phone's results sheet header (ShadeSheet). Counted once the dot stops, since each count goes
+  // through the catalogue as the button's does.
+  const [chartDepth, setChartDepth] = useState(null); // { hex, steps }
+  useEffect(() => {
+    if (mode !== 'hex' || !dataReady) return;
+    const hex = draftCol.hex;
+    const t = setTimeout(() => setChartDepth({
+      hex,
+      steps: chartDepthSteps(hex, tweaks.maxDeltaE)
+    }), 200);
+    return () => clearTimeout(t);
+  }, [draftCol.hex, mode, dataReady, tweaks.maxDeltaE]);
+  // The counts make the depth bar glow briefly (.bar-nudge in index.html), bringing it into view if it's away:
+  // into the window on desktop, and on a phone into the part above the results sheet (bottom, its top edge)
+  function showDepthBar(side, layout = 'desktop', bottom = window.innerHeight) {
+    const el = document.getElementById('chart-bar-depth');
+    if (!el) return;
+    window.gtag?.('event', 'chart_depth_more', {
+      action: 'show_bar',
+      side,
+      layout
+    });
+    // A jump, not a smooth scroll, so the glow isn't over before the bar arrives
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > bottom) window.scrollBy({
+      top: (r.top + r.bottom) / 2 - bottom / 2,
+      behavior: 'auto'
+    });
+    el.classList.remove('bar-nudge');
+    void el.offsetWidth;
+    el.classList.add('bar-nudge');
+    clearTimeout(showDepthBar.t);
+    showDepthBar.t = setTimeout(() => el.classList.remove('bar-nudge'), 3000);
+  }
+  const depthFor = hex => mode === 'hex' && chartDepth && chartDepth.hex === hex && chartDepth.steps.length ? {
+    steps: chartDepth.steps,
+    onShowBar: showDepthBar
+  } : null;
+  const cardDepth = depthFor(draftCol.hex),
+    sheetDepth = depthFor(hexHex);
   // Desktop: once the visitor has moved the dot, the results beside the map follow it with no button press
   // (a pick with no close matches clears them and the card offers the nearest). A click (chip, map tap) updates
   // them at once; while a mouse button is held (dragging the dot or the depth bar) they wait for its release,
@@ -12148,12 +12264,14 @@ function App() {
     onDraft: changeHexDraft,
     origin: hexOrigin,
     zoom: shadeZoom,
-    onZoom: setShadeZoom
+    onZoom: setShadeZoom,
+    depth: cardDepth
   })), hexHex && /*#__PURE__*/React.createElement(ShadeSheet, {
     color: draftCol,
     info: shadeInfo,
     pinned: pinnedItems.length > 0,
     pending: draftCol.hex !== hexHex,
+    depth: sheetDepth,
     onClose: closeShadeResults
   }, resultsEl))) : mode === 'dupe' && !dataReady ? /*#__PURE__*/React.createElement(CatalogueLoading, null) : mode === 'dupe' ? /*#__PURE__*/React.createElement(DupeFinder, {
     key: dupeResetKey,
