@@ -5558,8 +5558,10 @@ function App() {
   const [shadeZoom, setShadeZoom] = useState(() => { if (!nearbyLink) return null; const c = draftColor(hexDraft); return { a: c.a, b: c.b }; });
   const [shadeInfo, setShadeInfo] = useState(null);
   const [dupeProduct, setDupeProduct] = useState(null);
-  // Filters to open a dupe pick's results with (the popular shades have their own)
-  const dupePickFilters = React.useRef(null);
+  // Filters to open the next results with: a popular shade's own in the Dupe Finder, or those Back brings back
+  const nextFilters = React.useRef(null);
+  // Set while Back brings a lipstick back: not a new pick, so no event and no scroll to the results
+  const dupeFromBack = React.useRef(false);
   // Bumped to remount DupeFinder, clearing its brand/shade search back to step 1
   const [dupeResetKey, setDupeResetKey] = useState(0);
   const [pinnedItems, setPinnedItems] = useState([]);
@@ -5721,8 +5723,10 @@ function App() {
         name: `Similar to ${titleCase(dupeProduct.shade)}`,
         hex: dupeProduct.hex,
         sourceKey: `${dupeProduct.brand}|${dupeProduct.shade}`,
+        auto: dupeFromBack.current,
       });
-      window.gtag?.('event', 'select_color', { method: 'dupe', hex: dupeProduct.hex, brand: dupeProduct.brand, shade: dupeProduct.shade });
+      if (!dupeFromBack.current) window.gtag?.('event', 'select_color', { method: 'dupe', hex: dupeProduct.hex, brand: dupeProduct.brand, shade: dupeProduct.shade });
+      dupeFromBack.current = false;
     } else {
       setSelectedColor(null);
     }
@@ -5920,7 +5924,8 @@ function App() {
     if (!effectiveColor || !resultsRef.current) return;
     // Custom color opens its results in a sheet and scrolls the map into view itself (ShadeExplorer)
     if (window.innerWidth > 900 || mode === 'hex') return;
-    // A pick made for the visitor on opening From Favorites leaves the saved shades in view
+    // A pick made for the visitor on opening From Favorites leaves the saved shades in view, and Back
+    // to another tool leaves the page where it was
     if (effectiveColor.auto) return;
     // On a photo people tap around before they're happy: its "See matches" button goes to the results
     if (mode === 'photo') return;
@@ -5962,7 +5967,13 @@ function App() {
       // Compared decoded: links write a space as %20 and URLSearchParams as +, and rewriting one to the
       // other looks like a redirect to Google
       const same = new URLSearchParams(window.location.search).toString() === q.toString();
-      if (!same || path !== window.location.pathname) history.replaceState(history.state, '', url);
+      // What Back needs and the address doesn't say: the wheel color behind a lighter or deeper step, and
+      // the color whose results the chart has open
+      const was = history.state || {};
+      const kept = mode === 'wheel' && selectedColor ? { mode, pick: selectedColor.id, step: onAnchor ? 0 : toneIdx - toneRamp.anchorIdx }
+        : mode === 'hex' ? { mode, results: hexHex } : null;
+      const sameKept = !kept || Object.keys(kept).every(k => was[k] === kept[k]);
+      if (!same || !sameKept || path !== window.location.pathname) history.replaceState(kept || history.state, '', url);
     };
     backNav.syncUrl = write;
     // A change of tool is a new history entry (not when Back or Forward brought us here: that entry exists)
@@ -5977,9 +5988,10 @@ function App() {
     else push();
     document.title = MODE_PAGES[mode]?.title || HOME_TITLE;
     return () => clearTimeout(wait);
-  }, [sharedListKeys, mode, dupeProduct, effectiveColor?.hex, photoKey, photoView, toneIdx, selectedColor?.sourceKey, dataReady, filterParams, chartPicked, chartLinkHex]);
+  }, [sharedListKeys, mode, dupeProduct, effectiveColor?.hex, photoKey, photoView, toneIdx, selectedColor?.sourceKey, dataReady, filterParams, chartPicked, chartLinkHex, hexHex]);
 
-  // Back or Forward onto another tool's entry: show that tool, nothing picked
+  // Back or Forward onto another tool's entry: show that tool with what its address (and entry) says was
+  // picked, and its filters. None of it is a new pick, so it sends no select_color.
   const [firstMode] = useState(mode);
   const urlMode = React.useRef(mode), fromPop = React.useRef(false);
   useEffect(() => {
@@ -5988,10 +6000,46 @@ function App() {
       if (next === urlMode.current) return;
       fromPop.current = true;
       carriedPhoto.current = null;
-      setMode(next); setSelectedColor(null); clearPhoto(); setHexHex(null); setDupeProduct(null); setFilterParams([]);
+      const link = parseSharedLink(window.location.search);
+      let color = null, dupe = null, picks = null, results = null, step = 0;
+      if (next === 'dupe' && link?.type === 'dupe' && link.brand) dupe = findProduct(link.brand, link.shade);
+      else if (next === 'wheel' && link?.type === 'color') {
+        // On a lighter or deeper step the address has the step's color, so the entry's pick comes first
+        color = LIPSTICK_DATA.find(c => c.id === e.state?.pick) || LIPSTICK_DATA.find(c => c.hex.toLowerCase() === link.hex) || null;
+        step = color && e.state?.step || 0;
+      } else if (next === 'list' && link?.type === 'favorites' && link.pick) {
+        const saved = wishlist.find(p => p.brand === link.pick.brand && p.shade === link.pick.shade) || wishlist[wishlist.length - 1];
+        color = saved ? listSeed(saved) : null;
+      } else if (next === 'photo' && link?.type === 'photo') {
+        // The photo itself isn't kept. Colors saved from it get their hearts and names back
+        picks = link.picks.map(x => {
+          const saved = x && wishlist.find(p => p.photo && p.hex.toLowerCase() === x.hex);
+          return saved ? { ...x, saveId: saved.brand, name: saved.shade === saved.dated ? '' : saved.shade } : x;
+        });
+        step = link.step;
+      } else if (next === 'hex') {
+        // Stacked, the results would cover the map, so there only the dot comes back
+        results = chartWide() && e.state?.results || null;
+        const hex = link?.type === 'color' ? link.hex : results;
+        if (hex) {
+          setChartPicked(link?.type === 'color'); setChartLinkHex(hex);
+          if (hex.toLowerCase() !== draftCol.hex.toLowerCase()) {
+            const d = draftFromLab(hexToLab(hex));
+            setHexDraft(d); setHexOrigin(d); setShadeZoom(null);
+          }
+        }
+      }
+      const filters = color || dupe || picks || results ? filterParamsFrom(window.location.search) : [];
+      nextFilters.current = filters;
+      dupeFromBack.current = !!dupe;
+      if (results) hexOpening.current = true;
+      linkStep.current = step;
+      setMode(next); setSelectedColor(color && { ...color, auto:true }); setDupeProduct(dupe); setHexHex(results); setFilterParams(filters);
+      clearPhoto();
+      if (picks) { setPhotoPicks(picks); setPhotoView(link.show); }
     };
     return () => { backNav.onTool = null; };
-  }, []);
+  });
 
   // Photo match: each sample's matches, and all of them in one list, each lipstick once (with the distance
   // to the sample it's closest to) plus those between them, lightest to darkest. A sample's matches are kept while the others move.
@@ -6053,7 +6101,7 @@ function App() {
   if (dataStatus === 'error') return <DataLoadError />;
 
   // Custom color shows its pick on the card above the results, so they skip their own color header
-  const resultsEl = selectedColor && !dataReady ? <CatalogueLoading /> : <ResultsTable selectedColor={effectiveColor} matches={matches} totalProducts={REAL_PRODUCTS.length} pinnedItems={pinnedItems} togglePin={togglePin} wishlist={wishlist} toggleWishlist={toggleWishlist} toneRamp={toneRamp} toneIdx={toneIdx} setToneIdx={handleToneIdxChange} initialFilterParams={filterParams} presetFilters={dupePickFilters} onFiltersChange={setFilterParams} hideHeader={mode === 'hex' || mode === 'photo'} hideMatch={mode === 'wheel'} keepFilters={mode === 'wheel'}
+  const resultsEl = selectedColor && !dataReady ? <CatalogueLoading /> : <ResultsTable selectedColor={effectiveColor} matches={matches} totalProducts={REAL_PRODUCTS.length} pinnedItems={pinnedItems} togglePin={togglePin} wishlist={wishlist} toggleWishlist={toggleWishlist} toneRamp={toneRamp} toneIdx={toneIdx} setToneIdx={handleToneIdxChange} initialFilterParams={filterParams} presetFilters={nextFilters} onFiltersChange={setFilterParams} hideHeader={mode === 'hex' || mode === 'photo'} hideMatch={mode === 'wheel'} keepFilters={mode === 'wheel'}
     onCount={mode === 'photo' ? setPhotoCount : null} linkUrl={mode === 'photo' ? () => window.location.origin + viewUrl().url : null}
     photoChips={photoChips} onPhotoChip={k => { setPhotoView(k); window.gtag?.('event', 'photo_results_view', { view: k === 'all' ? 'all' : `sample_${k + 1}` }); }} />;
 
@@ -6253,7 +6301,7 @@ function App() {
             <DupeFinder
               key={dupeResetKey}
               product={dupeProduct}
-              onSelect={(p, filters) => { dupePickFilters.current = p && filters || null; setDupeProduct(p); }}
+              onSelect={(p, filters) => { nextFilters.current = p && filters || null; setDupeProduct(p); }}
               onUsePhoto={() => { setMode('photo'); setDupeProduct(null); }}
               onUseWheel={() => switchMode('wheel', 'dupe_no_results')}
               wishlist={wishlist} toggleWishlist={toggleWishlist}
