@@ -9271,13 +9271,15 @@ function DupeFinder({
     if (list.length || !q) return list.sort((a, b) => a.shade.localeCompare(b.shade));
     // The brand typed again in this box ("mac whirl", "bobbi brown blue"):
     // search what's left once the brand's words are dropped from the start or end
-    const all = normShade(q).split(' ');
+    // (with the spaces a search like "superstay190" is missing)
+    const typed = normShade(spaceSearch(q, search));
+    const all = typed.split(' ');
     const bk = brandKeys.find(x => x.b === brand);
     const isBrand = w => {
       const h = normSearch(w.join(' '));
       return !!bk && (h === bk.key || bk.heads.includes(h));
     };
-    let rest = normShade(q);
+    let rest = typed;
     for (let k = all.length - 1; k >= 1; k--) {
       if (isBrand(all.slice(0, k))) {
         rest = all.slice(k).join(' ');
@@ -9289,6 +9291,7 @@ function DupeFinder({
       }
     }
     if (rest !== normShade(q)) {
+      // the brand dropped, or spaces added
       const r = items.filter(x => x.key.includes(rest) || normShade(x.p.product).includes(rest)).map(x => x.p);
       if (r.length) return r.sort((a, b) => a.shade.localeCompare(b.shade));
     }
@@ -9300,7 +9303,7 @@ function DupeFinder({
     if (near.length) return near;
     // Extra words ("creamy blue raspberry 5")
     return looseShades(rest.split(' '), items);
-  }, [brand, shadeQuery, shadeIndex, brandKeys]);
+  }, [brand, shadeQuery, shadeIndex, brandKeys, search]);
 
   // Nothing in this brand: the search may name another brand ("mac" after
   // picking Bobbi Brown) or another brand's shade ("mac ruby woo"), so search

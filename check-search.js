@@ -25,6 +25,8 @@ const QUERIES = [
   'ysl', 'kat von d', 'smash box', 'loreal', 'elf', 'charlotte tilbury', 'charlotte tilbury pillow', 'tilbury',
   'colorbar', 'mac', 'nars', 'nars dolce vita', 'maybelline', 'maybelline super stay', 'fenty', 'red', 'nude',
   'pillow', 'velvet', 'teddy', 'whirl', 'mac whirl', 'mac velvet teddy', 'mac velvet', 'mac velvet te',
+  'maybelline190', 'maybelline 190', 'dior999', 'loreal 703', 'revlon+super+lustrous+674', 'mac/ruby woo', 'mac-ruby-woo',
+  'superstay190', 'covergirloutstain', 'cls607', 'nyx lippe mals01 rose',
 ];
 const TOP = 5;
 

@@ -131,6 +131,24 @@ const wordsHit = (rest, full) => {
   return words.every((w, i) => i === words.length - 1 ? have.some(h => h.startsWith(w)) : have.includes(w));
 };
 
+// Puts back the spaces missing from a search: signs typed in their place
+// ("revlon+super+lustrous+674", "mac/ruby woo", and hyphens when there are no
+// spaces at all, "mac-ruby-woo"), and a number typed right after a word
+// ("maybelline190", "dior#999"). Color codes and shade codes stay whole: ones
+// in the catalogue ("cls607", also half typed), and any that starts with a few
+// letters that aren't a word there ("mals01").
+function spaceSearch(query, { codes, wordSet }) {
+  const text = query.trim();
+  if (/^#?[0-9a-f]{6}$/i.test(text)) return text;
+  return (/\s/.test(text) ? text : text.replace(/[-–—]+/g, ' ')).replace(/[+_/|\\,;:]+/g, ' ')
+    .split(/\s+/).filter(Boolean)
+    .map(w => {
+      const typed = normSearch(w);
+      if (codes.some(c => c.startsWith(typed))) return w;
+      return w.replace(/(\p{L}{3,})[#-]?(?=\d)/u, (m, letters) => letters.length >= 5 || wordSet.has(normSearch(letters)) ? `${letters} ` : m);
+    }).join(' ');
+}
+
 // What the searches below read, built once per catalogue (products with brand,
 // product and shade). `heads` are the ways a brand can start a brand + shade
 // search: its first word (3+ letters, or the whole name: "w7"), first two
@@ -155,7 +173,11 @@ function shadeSearchIndex(products) {
       shadeNames.get(name).push(x);
     }
   }
-  return { brands, brandCounts, brandKeys, shadeIndex, shadeNames };
+  // Words that are letters then a number ("cls607", "spf15"), which spaceSearch leaves whole
+  const wordSet = new Set(brandKeys.flatMap(x => x.heads));
+  for (const x of shadeIndex) for (const w of x.full.split(' ')) wordSet.add(w);
+  const codes = [...wordSet].filter(w => /[a-z]{3}\d/.test(w));
+  return { brands, brandCounts, brandKeys, shadeIndex, shadeNames, wordSet, codes };
 }
 
 // Shades several brands use that people search for meaning one brand's: that
@@ -359,7 +381,10 @@ function findOneShade(query, { brandKeys, brandCounts, shadeIndex }, brandMatche
   // Shade numbers differ between markets and retailers ("174 nu insouciant" is
   // "nu insouciant" here): try again without words that have digits in them
   const noNumbers = words.filter(w => !/\d/.test(w));
-  if (noNumbers.length && noNumbers.length < words.length && noNumbers.some(w => w.replace(/[^a-z]/g, '').length >= 3)) {
+  // (not when only a brand is left: "maybelline 190" isn't every product with
+  // "maybelline" in its name)
+  const onlyBrand = brandKeys.some(x => x.heads.includes(normSearch(noNumbers.join(' '))));
+  if (!onlyBrand && noNumbers.length && noNumbers.length < words.length && noNumbers.some(w => w.replace(/[^a-z]/g, '').length >= 3)) {
     const again = findOneShade(noNumbers.join(' '), { brandKeys, brandCounts, shadeIndex }, brandMatches, true);
     if (again?.list.length) return again;
   }
@@ -416,8 +441,18 @@ function searchMentions(query, { brandKeys, brandCounts, shadeNames }) {
 // Words that name nothing are ignored ("rebel for my wedding").
 function findShades(typedQuery, index, brandMatches) {
   // No lipstick has "dupe" in its name, and the word upsets the order of results
-  const query = typedQuery.replace(/(^|\s)dupes?(?=\s|$)/gi, ' ').trim() || typedQuery;
+  const spaced = spaceSearch(typedQuery, index);
+  const query = spaced.replace(/(^|\s)dupes?(?=\s|$)/gi, ' ').trim() || spaced;
+  if (spaced !== typedQuery.trim()) brandMatches = matchBrands(spaced, index);
   const one = findOneShade(query, index, brandMatches);
+  // Nothing at all: the first word may be a brand (5+ letters) run into the
+  // next word ("covergirloutstain", "revlonimo")
+  if (!one && !brandMatches.length) {
+    const [, start, rest] = query.toLowerCase().match(/^(\S+)(.*)$/) || [];
+    const head = index.brandKeys.flatMap(x => x.heads).filter(h => h.length >= 5 && start?.length > h.length && start.startsWith(h))
+      .sort((a, b) => b.length - a.length)[0];
+    if (head) return findShades(`${head} ${start.slice(head.length)}${rest}`, index, []);
+  }
   // A lipstick with every word typed is the one meant: product names can hold
   // words that are also shades or brands ("soft matte lipstick m94")
   const all = normShade(query).split(' ');

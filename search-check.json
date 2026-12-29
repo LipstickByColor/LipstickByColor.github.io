@@ -637,6 +637,87 @@
    "shades": [
     "mac cosmetics / velvet teddy"
    ]
+  },
+  "maybelline190": {
+   "route": "brand_only",
+   "brands": [],
+   "shades": []
+  },
+  "maybelline 190": {
+   "route": "brand_only",
+   "brands": [],
+   "shades": []
+  },
+  "dior999": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "dior / 999",
+    "dior / 999 bloom",
+    "dior / 999 forever dior",
+    "dior / 999 matte",
+    "dior / 999 metallic"
+   ]
+  },
+  "loreal 703": {
+   "route": "brand_only",
+   "brands": [],
+   "shades": []
+  },
+  "revlon+super+lustrous+674": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "revlon / 002 beaming strawberry",
+    "revlon / 002 spiced cocoa",
+    "revlon / 003 glossed up rose",
+    "revlon / 004 cherries in the snow",
+    "revlon / 006 hot date"
+   ]
+  },
+  "mac/ruby woo": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / ruby woo",
+    "mac cosmetics / ruby woo-la-la"
+   ]
+  },
+  "mac-ruby-woo": {
+   "route": "brand_shade",
+   "brands": [],
+   "shades": [
+    "mac cosmetics / ruby woo",
+    "mac cosmetics / ruby woo-la-la"
+   ]
+  },
+  "superstay190": {
+   "route": "line",
+   "brands": [],
+   "shades": [
+    "maybelline / 100 charmed",
+    "maybelline / 120 punchy",
+    "maybelline / 125 keen",
+    "maybelline / 130 extra",
+    "maybelline / 145 rogue"
+   ]
+  },
+  "covergirloutstain": {
+   "route": "brand_only",
+   "brands": [],
+   "shades": []
+  },
+  "cls607": {
+   "route": "shade",
+   "brands": [],
+   "shades": [
+    "l.a. colors / cls607 hot tea"
+   ]
+  },
+  "nyx lippe mals01 rose": {
+   "route": "brand_only",
+   "brands": [],
+   "shades": []
   }
  }
 }
