@@ -3313,7 +3313,7 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
 
   if (!src) {
     const box = (
-      <div
+      <div className={samples.some(Boolean) ? 'photo-link-box' : undefined}
         onDragOver={e => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
@@ -3351,10 +3351,15 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
     );
     return (
       <div style={{ width:'100%', maxWidth:380, display:'flex', flexDirection:'column', gap:12 }}>
-        {/* Opened from a link: the samples, without the photo they came from */}
+        {/* Opened from a link: the samples, without the photo they came from. On phones a small button takes the
+            upload box's place, so the results follow right under the samples */}
         {samples.some(Boolean) && (
           <div style={{ display:'flex', flexDirection:'column', gap:12, marginBottom:8 }}>
-            <h2 style={{ fontFamily:'Gloock', fontWeight:400, fontSize:21, color:'var(--espresso)' }}>Colors from a photo</h2>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
+              <h2 style={{ fontFamily:'Gloock', fontWeight:400, fontSize:21, color:'var(--espresso)' }}>Colors from a photo</h2>
+              <button type="button" className="photo-link-upload" onClick={pickFile}>Upload photo</button>
+            </div>
+            {error && <p role="alert" className="photo-link-error">We couldn't open that file. Try a JPG or PNG, or take a screenshot of it and upload that.</p>}
             <div role="group" aria-label="Samples" style={{ display:'flex', gap:8 }}>
               {samples.map((x, i) => x && (
                 <div key={i} data-link-sample style={{ position:'relative', flex:'1 1 0', minWidth:0, maxWidth:122, padding:'6px 6px 8px', borderRadius:12, background:'#fff', border:'2px solid var(--border)', textAlign:'center', fontFamily:'Hanken Grotesk', color:'var(--espresso)' }}>
@@ -3366,7 +3371,6 @@ function PhotoPicker({ samples, active = 0, onActive, onSample, onClear, onSave,
               ))}
             </div>
             {nameInput && <div style={{ display:'flex' }}>{nameInput}</div>}
-            {seeButton}
           </div>
         )}
         {box}

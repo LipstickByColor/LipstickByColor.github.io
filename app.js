@@ -5879,6 +5879,7 @@ function PhotoPicker({
   }, matchCount == null ? 'See matches' : `See ${matchCount} ${matchCount === 1 ? 'match' : 'matches'}`);
   if (!src) {
     const box = /*#__PURE__*/React.createElement("div", {
+      className: samples.some(Boolean) ? 'photo-link-box' : undefined,
       onDragOver: e => {
         e.preventDefault();
         setDragOver(true);
@@ -5977,6 +5978,13 @@ function PhotoPicker({
         gap: 12,
         marginBottom: 8
       }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12
+      }
     }, /*#__PURE__*/React.createElement("h2", {
       style: {
         fontFamily: 'Gloock',
@@ -5984,7 +5992,14 @@ function PhotoPicker({
         fontSize: 21,
         color: 'var(--espresso)'
       }
-    }, "Colors from a photo"), /*#__PURE__*/React.createElement("div", {
+    }, "Colors from a photo"), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: "photo-link-upload",
+      onClick: pickFile
+    }, "Upload photo")), error && /*#__PURE__*/React.createElement("p", {
+      role: "alert",
+      className: "photo-link-error"
+    }, "We couldn't open that file. Try a JPG or PNG, or take a screenshot of it and upload that."), /*#__PURE__*/React.createElement("div", {
       role: "group",
       "aria-label": "Samples",
       style: {
@@ -6031,7 +6046,7 @@ function PhotoPicker({
       style: {
         display: 'flex'
       }
-    }, nameInput), seeButton), box, !samples.some(Boolean) && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h2", {
+    }, nameInput)), box, !samples.some(Boolean) && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("h2", {
       style: {
         fontFamily: 'Gloock',
         fontWeight: 400,

@@ -397,10 +397,15 @@
     .photo-picker > div { scroll-margin-top: 6px; }
     /* Phones: close enough together that the photo, the samples and the buttons fit one screen */
     @media (max-width: 900px) { .photo-picker.has-slots { gap: 6px; } }
-    .photo-see { display: none; }
+    .photo-see, .photo-link-upload, .photo-link-error { display: none; }
     .photo-all { width: 100%; min-height: 44px; margin-top: 12px; font-family: 'Hanken Grotesk'; font-size: 14px; font-weight: 600; color: var(--blush-deep); background: #fff; border: 1px solid var(--blush-deep); border-radius: 22px; cursor: pointer; }
     /* Phones, where the results are below the photo */
     @media (max-width: 900px) {
+      /* Samples from a link, with no photo: the results come right after them */
+      .photo-link-box { display: none !important; }
+      .photo-link-upload { display: block; flex: none; min-height: 44px; padding: 0 16px; font-family: 'Hanken Grotesk'; font-size: 14px; font-weight: 600; color: var(--blush-deep); background: #fff; border: 1px solid var(--blush-deep); border-radius: 22px; cursor: pointer; }
+      .photo-link-error { display: block; font-size: 14px; line-height: 1.5; font-weight: 600; color: var(--blush-deep); }
+      .app-main:has(.photo-link-box) { gap: 8px; }
       .photo-see { display: block; width: 100%; min-height: 44px; padding: 8px; font-family: 'Hanken Grotesk'; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 500; background: var(--blush-deep); color: #fff; border: 1px solid var(--blush-deep); border-radius: 22px; cursor: pointer; }
     }
     .sample-row { gap: 10px; max-width: 240px; align-self: flex-start; }
