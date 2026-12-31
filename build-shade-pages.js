@@ -456,10 +456,9 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
   // The last card in a row: the rest on the color wheel, with links that open it filtered by finish or format
   const moreCard = (c, base, title) => `
         <li><div class="card card-more">
-          <span class="more-eyebrow">On the color wheel</span>
           <a class="more-title" href="${wheelUrl(c, base)}">${title}</a>
           <p class="more-text">Filter by brand, format (e.g. liquid, pencil), finish (e.g. satin, matte), and more</p>
-          <a class="more-all" href="${wheelUrl(c, base)}">See all →</a>
+          <a class="more-all" href="${wheelUrl(c, base)}" aria-label="${title}">→</a>
         </div></li>`;
   const grid = (heading, sub, items, more = '', after = '') => !items.length ? '' : `
     <section class="matches">
@@ -471,10 +470,6 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
     </section>`;
   const seeMore = (href, text) => `<a class="pill" href="${href}">${text} →</a>`;
   const dual = pg.wheel.length > 1;
-  // How many the color wheel shows for the page's colors (what "See more" opens), rounded down like
-  // the page's other counts, exact under 50
-  const wheelShown = new Set(pg.wheel.flatMap(c => c.shown)).size;
-  const onWheel = wheelShown < 50 ? fmt(wheelShown) : roughly(wheelShown);
   const map = shadeMap(pg.family, pg.wheel, pg.slug);
   // A list with a row per wheel color (one row on most pages), each ending in a see-more card for its color;
   // on a two-color page each row is labeled with its color
@@ -483,9 +478,9 @@ function shadePage(pg, known, top, budget, colors, shareImg) {
       <h2>${heading}</h2>
       ${sub ? `<p class="sub">${sub}</p>` : ''}${pg.wheel.map(c => `${dual ? `
       <p class="row-head"><i aria-hidden="true" style="background:${c.hex}"></i><b>${esc(c.name)}</b>${key === 'top' ? `<span>${esc(c.lean)}</span>` : ''}</p>` : ''}
-      <ol class="grid${dual ? ' grid-row' : ''}"${dual ? ` aria-label="${esc(c.name)}"` : ''}>${c[key].map(card).join('')}${key === 'top'
-        ? moreCard(c, [], dual ? `More like ${esc(c.name)}` : `More ${esc(lc)} lipsticks`)
-        : moreCard(c, c.cheap ? [['price', '1']] : [], dual ? `More like ${esc(c.name)} under $15` : 'More under $15')}
+      <ol class="grid"${dual ? ` aria-label="${esc(c.name)}"` : ''}>${c[key].map(card).join('')}${key === 'top'
+        ? moreCard(c, [], dual ? `See all like ${esc(c.name)}` : `See all ${esc(lc)} lipsticks`)
+        : moreCard(c, c.cheap ? [['price', '1']] : [], dual ? `See all like ${esc(c.name)} under $15` : 'See all under $15')}
       </ol>`).join('')}${after ? `
       <p class="chart-line">${after}</p>` : ''}
     </section>`;
@@ -530,15 +525,14 @@ ${DETAIL_CSS}
 /* The last card in a row: the rest on the color wheel */
 .card.card-more{position:relative;background:#3A261E;border-color:#3A261E;color:#FAF6F1;padding:16px 14px;gap:12px;cursor:pointer}
 .card.card-more:hover{border-color:#3A261E;box-shadow:0 10px 28px rgba(42,26,20,.18)}
-/* See all covers the whole card, so a click anywhere on it opens the rest on the wheel; the title sits above it */
+/* The arrow's link covers the whole card, so a click anywhere on it opens the rest on the wheel; the title sits above it */
 .more-all::after{content:'';position:absolute;inset:0;border-radius:inherit}
 .more-title{position:relative;z-index:1}
 .card-more:hover .more-all{color:#E8B4C0}
-.more-eyebrow{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#E8B4C0}
 .more-title{font-family:'Gloock',serif;font-size:19px;line-height:1.15;color:#FAF6F1}
 .more-title:hover,.more-all:hover{color:#E8B4C0}
 .more-text{font-size:13px;line-height:1.5;color:#E6D6CC}
-.more-all{margin-top:auto;align-self:flex-end;font-size:14px;font-weight:600;color:#FAF6F1}
+.more-all{margin-top:auto;align-self:flex-end;font-size:19px;font-weight:600;color:#FAF6F1}
 .row-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:#5C3D30;margin-bottom:-6px}
 .grid+.row-head{margin-top:14px}
 .row-head i{width:18px;height:18px;border-radius:50%}
@@ -613,10 +607,6 @@ a.tile:hover,.tile-link:has(.stretch:hover){background:#4A3329;color:#FAF6F1}
 }
 @media (max-width:640px){
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  /* A two-color page's rows scroll sideways on phones, so both colors stay near the top */
-  .grid-row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 6px;scroll-padding:0 20px;scrollbar-width:none}
-  .grid-row::-webkit-scrollbar{display:none}
-  .grid-row>li{flex:0 0 42%;scroll-snap-align:start}
 }
 @media (max-width:540px){
   .swatches{padding:14px}
@@ -660,7 +650,7 @@ ${siteHead(false)}
 
   <div class="in">
 ${grid(`Popular ${esc(lc)} lipsticks`, '', known)}
-${rows(`${onWheel} ${esc(lc)} lipsticks`, '', 'top')}
+${rows(`${esc(Name)} lipsticks`, '', 'top')}
 ${budget.length ? rows(`${esc(Name)} lipsticks under $15`, '', 'budget') : ''}
 
     <div class="cta-wrap"><section class="near">
